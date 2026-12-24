@@ -112,3 +112,16 @@ def test_real_document_has_no_injection_signals():
     from rag_assistant.junk_filter import injection_signals
     doc = Path(__file__).parent.parent / "docs" / "Shop_demo_app_software_requirements.docx"
     assert [c.chunk_id for c in parse_docx(doc) if injection_signals(c.text)] == []
+
+
+def test_merge_flags_keeps_other_documents_decisions():
+    from rag_assistant.junk_filter import merge_flags
+
+    cached = {
+        "Shop::FR-01": JunkFlag("Shop::FR-01", "h", True, "x", "drop"),  # a person's decision
+        "New::p01": JunkFlag("New::p01", "old", False, "", "keep"),       # stale row of New
+    }
+    new = {"New::p02": JunkFlag("New::p02", "h2", False, "", "keep")}
+    merged = merge_flags(cached, new, "New")
+    assert set(merged) == {"Shop::FR-01", "New::p02"}
+    assert merged["Shop::FR-01"].decision == "drop"

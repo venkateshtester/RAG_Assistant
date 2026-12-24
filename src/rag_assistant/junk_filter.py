@@ -129,6 +129,12 @@ def screen_chunks(chunks: list[Chunk], flags: dict[str, JunkFlag]) -> tuple[list
     return safe, quarantined
 
 
+def merge_flags(cached: dict[str, JunkFlag], new: dict[str, JunkFlag], source_stem: str) -> dict[str, JunkFlag]:
+    """Replace one document's flags and keep every other document's flags (and decisions)."""
+    others = {k: v for k, v in cached.items() if not k.startswith(f"{source_stem}::")}
+    return others | new
+
+
 def load_flags(path: Path = FLAGS_FILE) -> dict[str, JunkFlag]:
     if not path.exists():
         return {}
@@ -152,7 +158,7 @@ if __name__ == "__main__":
 
     started = time.perf_counter()
     flags = flag_chunks(chunks, LLMClient(), cached)
-    save_flags(flags)
+    save_flags(merge_flags(cached, flags, doc.stem))
 
     flagged = [f for f in flags.values() if f.decision != "keep"]
     errors = [f for f in flags.values() if f.reason.startswith("LLM error")]

@@ -169,6 +169,57 @@ uv run python -W ignore evals/injection_eval.py     # prompt-injection smoke tes
 uv run --group eval python -W ignore evals/ragas_eval.py   # RAGAS with gemma as judge
 ```
 
+## Add a new requirements document
+
+Run these in order from the project folder. Ollama must be running for steps 3 and 7.
+
+```bash
+# 1. Copy the Word file into docs/ (no spaces in the name; never employer or personal documents)
+cp ~/Downloads/My_app_requirements.docx docs/
+
+# 2. Check the parse: chunk count by kind, and one sample chunk with its column names
+uv run python -m rag_assistant.ingest docs/My_app_requirements.docx
+
+# 3. LLM junk review (optional, about 1 s per chunk); results go to data/junk_flags.json
+uv run python -m rag_assistant.junk_filter docs/My_app_requirements.docx
+
+# 4. Look at what was flagged; set "decision" to "drop" or "keep" in data/junk_flags.json
+
+# 5. Add the document to the index (other documents stay; re-running replaces this one)
+uv run python -m rag_assistant.index docs/My_app_requirements.docx
+#    Any QUARANTINED line is a row that reads like an instruction to the AI.
+#    Read it; if it is a real requirement, set its decision to "approve" and re-run step 5.
+
+# 6. Smoke test: ask about one ID and one plain-language question from the new file
+uv run python -W ignore -m rag_assistant.cli "What are the acceptance criteria for FR-01?"
+
+# 7. Restart the API if it is running (it loads the index at start-up)
+uv run uvicorn rag_assistant.api:app --port 8000
+
+# 8. Add questions for the new file to evals/golden.jsonl, then re-run the evals
+#    and compare with the last results in evals/results/
+uv run python -W ignore evals/retrieval_eval.py
+uv run python -W ignore evals/answer_eval.py
+uv run pytest -q
+```
+
+What the parser expects from the Word file (step 2 shows if something is off):
+
+- Headings use the Word styles Heading 1 (title), Heading 2 and Heading 3 (sections).
+- Each table's first row holds the column names. Columns named `ID`, `Basis`, `Priority`
+  and `Severity` become metadata.
+- IDs look like `FR-01`, `BR-01`, `NFR-01` or `GAP-01` (two digits). Other ID styles
+  are indexed as plain text, without ID lookup.
+- Open questions start with `☐`.
+- Rows stay under 512 tokens; step 5 stops with an error if one is longer.
+
+Known limits with more than one document:
+
+- **IDs must be unique across documents.** If two files both have FR-01, ID lookup finds
+  only one of them, and the golden set cannot tell them apart.
+- **No remove command yet.** Removing or replacing a document from the admin side is
+  Step 5. To start clean: `rm -rf data/chroma`, then run step 5 for each document.
+
 ## Not done yet
 
 - **RAG vs whole document**: implemented (`answer_eval.py --mode full`, `num_ctx` 16384) but

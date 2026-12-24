@@ -189,4 +189,5 @@ if __name__ == "__main__":
     all_chunks = parse_docx(file)
     kinds = {k: sum(c.kind == k for c in all_chunks) for k in ("table_row", "paragraph", "open_question")}
     print(f"{len(all_chunks)} chunks from {file.name}: {kinds}\n")
-    print(next(c for c in all_chunks if c.req_id == "FR-24").text)
+    sample = next((c for c in all_chunks if c.kind == "table_row"), all_chunks[0] if all_chunks else None)
+    print(sample.text if sample else "No chunks found: check headings and tables.")
