@@ -1,0 +1,1528 @@
+{
+  "summary": {
+    "refusal correct (all 50)": "0.90 (n=50)",
+    "false refusals (in-scope)": "5 of 46",
+    "out-of-scope refused": "4 of 4",
+    "open questions undecided": "1.00 (n=4)",
+    "citation recall (in-scope)": "0.79 (n=46)",
+    "answers citing un-retrieved ids": 0,
+    "proposed note added by code": 11,
+    "verifier: all claims supported": "0.93 (n=41)",
+    "seconds per question (median / max)": "7.9 / 127.3"
+  },
+  "rows": [
+    {
+      "qid": "q01",
+      "type": "id",
+      "question": "What are the acceptance criteria for FR-24?",
+      "status": "answered",
+      "answer": "The acceptance criteria for FR-24 state that only whole numbers from 1 to the maximum are accepted [FR-24]. Note: FR-24 is proposed, not observed in the app.",
+      "cited": [
+        "FR-24"
+      ],
+      "expected": [
+        "FR-24"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-24']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 1.4,
+        "answer_s": 3.75,
+        "verify_s": 1.54,
+        "total_s": 6.7
+      }
+    },
+    {
+      "qid": "q02",
+      "type": "id",
+      "question": "Is FR-06 observed in the app or only proposed?",
+      "status": "answered",
+      "answer": "FR-06 is proposed [FR-06].",
+      "cited": [
+        "FR-06"
+      ],
+      "expected": [
+        "FR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.64,
+        "answer_s": 3.07,
+        "verify_s": 1.24,
+        "total_s": 4.95
+      }
+    },
+    {
+      "qid": "q03",
+      "type": "id",
+      "question": "What does BR-07 say about the cart badge?",
+      "status": "answered",
+      "answer": "BR-07 states that the cart badge displays the number of cart lines, rather than the total units [BR-07].",
+      "cited": [
+        "BR-07"
+      ],
+      "expected": [
+        "BR-07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.52,
+        "answer_s": 3.46,
+        "verify_s": 1.51,
+        "total_s": 5.5
+      }
+    },
+    {
+      "qid": "q04",
+      "type": "id",
+      "question": "Which requirement is GAP-01 linked to, and what does that requirement cover?",
+      "status": "answered",
+      "answer": "GAP-01 is linked to FR-09 [GAP-01]. FR-09 states that the system shall search shop products from the header [FR-09]. The acceptance criteria for FR-09 is that a product term lists matching shop products [FR-09]. Note: FR-09 is proposed, not observed in the app.",
+      "cited": [
+        "GAP-01",
+        "FR-09"
+      ],
+      "expected": [
+        "GAP-01",
+        "FR-09"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-09']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.6,
+        "answer_s": 5.06,
+        "verify_s": 3.64,
+        "total_s": 9.31
+      }
+    },
+    {
+      "qid": "q05",
+      "type": "id",
+      "question": "What priority does NFR-03 have?",
+      "status": "answered",
+      "answer": "NFR-03 has a 'Must' priority [NFR-03]. Note: NFR-03 is proposed, not observed in the app.",
+      "cited": [
+        "NFR-03"
+      ],
+      "expected": [
+        "NFR-03"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['NFR-03']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.63,
+        "answer_s": 3.34,
+        "verify_s": 1.38,
+        "total_s": 5.35
+      }
+    },
+    {
+      "qid": "q06",
+      "type": "id",
+      "question": "fr 33 acceptance criteria",
+      "status": "answered",
+      "answer": "The acceptance criteria for FR-33 is that direct visits redirect to the cart or checkout [FR-33]. Note: FR-33 is proposed, not observed in the app.",
+      "cited": [
+        "FR-33"
+      ],
+      "expected": [
+        "FR-33"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-33']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.67,
+        "answer_s": 2.94,
+        "verify_s": 1.58,
+        "total_s": 5.2
+      }
+    },
+    {
+      "qid": "q07",
+      "type": "id",
+      "question": "What is GAP-07 about?",
+      "status": "answered",
+      "answer": "GAP-07 is an observation regarding product names, specifically mentioning 'Black Pant', 'Black Flotter', and 'White Sports Shoes' [GAP-07]. This repetition causes name-based locators to be ambiguous [GAP-07]. The severity of this gap is listed as Low [GAP-07].",
+      "cited": [
+        "GAP-07"
+      ],
+      "expected": [
+        "GAP-07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.82,
+        "answer_s": 5.76,
+        "verify_s": 3.98,
+        "total_s": 10.59
+      }
+    },
+    {
+      "qid": "q08",
+      "type": "id",
+      "question": "Explain BR-05",
+      "status": "answered",
+      "answer": "BR-05 is a proposed business rule stating that if the addresses are Indian, the PIN code must be exactly 6 digits [BR-05]. This rule is related to the observed gap where there is no format or length check for the PIN code [GAP-06].",
+      "cited": [
+        "BR-05",
+        "GAP-06"
+      ],
+      "expected": [
+        "BR-05"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.64,
+        "answer_s": 3.0,
+        "verify_s": 3.7,
+        "total_s": 7.35
+      }
+    },
+    {
+      "qid": "q09",
+      "type": "id",
+      "question": "How do we verify NFR-06?",
+      "status": "answered",
+      "answer": "NFR-06 can be verified through a Security test [NFR-06]. The verification goal for NFR-06 is Controlled access [t15-r01]. Note: NFR-06 is proposed, not observed in the app.",
+      "cited": [
+        "NFR-06",
+        "t15-r01"
+      ],
+      "expected": [
+        "NFR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": false,
+      "unsupported": [
+        "The verification goal for NFR-06 is Controlled access [t15-r01]."
+      ],
+      "warnings": [
+        "added Proposed note for ['NFR-06']",
+        "unsupported claim: 'The verification goal for NFR-06 is Controlled access [t15-r01].' (The provided text states that the Goal for the section containing NFR-06 is 'Controlled access', but it does not explicitly state that 'Controlled access' is the verification goal for NFR-06.)"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.66,
+        "answer_s": 4.21,
+        "verify_s": 3.07,
+        "total_s": 7.94
+      }
+    },
+    {
+      "qid": "q10",
+      "type": "id",
+      "question": "What does FR-35 require from the chat assistant?",
+      "status": "answered",
+      "answer": "FR-35 requires that the system must ask for confirmation before the assistant places an order [FR-35]. The acceptance criterion for this is that no order should be placed without an explicit 'yes' [FR-35]. This requirement is proposed [FR-35].",
+      "cited": [
+        "FR-35"
+      ],
+      "expected": [
+        "FR-35"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.57,
+        "answer_s": 4.5,
+        "verify_s": 3.78,
+        "total_s": 8.86
+      }
+    },
+    {
+      "qid": "q11",
+      "type": "id",
+      "question": "gap-3 severity",
+      "status": "answered",
+      "answer": "The severity of GAP-03 is High [GAP-03].",
+      "cited": [
+        "GAP-03"
+      ],
+      "expected": [
+        "GAP-03"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.53,
+        "answer_s": 5.06,
+        "verify_s": 1.63,
+        "total_s": 7.22
+      }
+    },
+    {
+      "qid": "q12",
+      "type": "id",
+      "question": "What is the basis for FR-21 and why?",
+      "status": "answered",
+      "answer": "The basis for FR-21 is Proposed [FR-21]. This is because the link opens the shop home [FR-21].",
+      "cited": [
+        "FR-21"
+      ],
+      "expected": [
+        "FR-21"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.64,
+        "answer_s": 3.62,
+        "verify_s": 2.88,
+        "total_s": 7.14
+      }
+    },
+    {
+      "qid": "q13",
+      "type": "plain",
+      "question": "How many units of one product can a shopper put in the basket?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [
+        "FR-24",
+        "GAP-04",
+        "oq02"
+      ],
+      "refusal_ok": false,
+      "false_refusal": true,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.58,
+        "answer_s": 3.99,
+        "total_s": 4.57
+      }
+    },
+    {
+      "qid": "q14",
+      "type": "plain",
+      "question": "What happens if someone opens the order review page directly without going through checkout?",
+      "status": "answered",
+      "answer": "Opening confirm.php directly shows \"undefined\" in every field and an active Place Order button [GAP-03].",
+      "cited": [
+        "GAP-03"
+      ],
+      "expected": [
+        "GAP-03",
+        "FR-33"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 0.5,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.43,
+        "answer_s": 6.41,
+        "verify_s": 2.37,
+        "total_s": 9.28
+      }
+    },
+    {
+      "qid": "q15",
+      "type": "plain",
+      "question": "Can people reach the shop pages without logging in?",
+      "status": "answered",
+      "answer": "No, the system shall block every shop page from signed-out users [FR-06]. The acceptance criteria for this is that opening a shop address while signed out redirects to sign-in [FR-06]. Note: FR-06 is proposed, not observed in the app.",
+      "cited": [
+        "FR-06"
+      ],
+      "expected": [
+        "FR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": false,
+      "unsupported": [
+        "No, the system shall block every shop page from signed-out users [FR-06]."
+      ],
+      "warnings": [
+        "added Proposed note for ['FR-06']",
+        "unsupported claim: 'No, the system shall block every shop page from signed-out users [FR-06].' (The provided chunk (FR-06) explicitly states: 'The system shall: block every shop page from signed-out users'.)"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 9.13,
+        "answer_s": 110.89,
+        "verify_s": 7.13,
+        "total_s": 127.26
+      }
+    },
+    {
+      "qid": "q16",
+      "type": "plain",
+      "question": "Can I go to checkout when my basket has nothing in it?",
+      "status": "answered",
+      "answer": "Yes, there is an observation that checkout opens with an empty cart and a $0 total [GAP-02]. Furthermore, the system is required to prevent checkout without a cart or billing details [FR-33]. Note: FR-33 is proposed, not observed in the app.",
+      "cited": [
+        "GAP-02",
+        "FR-33"
+      ],
+      "expected": [
+        "GAP-02",
+        "FR-33"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-33']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 19.86,
+        "answer_s": 5.45,
+        "verify_s": 2.6,
+        "total_s": 27.92
+      }
+    },
+    {
+      "qid": "q17",
+      "type": "plain",
+      "question": "What format must the phone number have?",
+      "status": "answered",
+      "answer": "The mobile number must be exactly 10 digits [BR-04].",
+      "cited": [
+        "BR-04"
+      ],
+      "expected": [
+        "BR-04"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.85,
+        "answer_s": 3.14,
+        "verify_s": 1.43,
+        "total_s": 5.43
+      }
+    },
+    {
+      "qid": "q18",
+      "type": "plain",
+      "question": "How is the order amount worked out? Are taxes or delivery charges added?",
+      "status": "undecided",
+      "answer": "The document leaves it undecided whether the shop should collect payment, tax, or shipping [oq03].",
+      "cited": [
+        "oq03"
+      ],
+      "expected": [
+        "BR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.72,
+        "answer_s": 3.36,
+        "verify_s": 1.75,
+        "total_s": 5.83
+      }
+    },
+    {
+      "qid": "q19",
+      "type": "plain",
+      "question": "Do the items in my basket survive a browser refresh?",
+      "status": "answered",
+      "answer": "Yes, the system is proposed to keep the cart across pages and reloads, with the acceptance criterion being that items remain after a refresh [FR-27].",
+      "cited": [
+        "FR-27"
+      ],
+      "expected": [
+        "FR-27"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.61,
+        "answer_s": 3.96,
+        "verify_s": 1.91,
+        "total_s": 6.48
+      }
+    },
+    {
+      "qid": "q20",
+      "type": "plain",
+      "question": "What happens when I type laptop into the search box at the top of the page?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [
+        "GAP-01",
+        "FR-09"
+      ],
+      "refusal_ok": false,
+      "false_refusal": true,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.8,
+        "answer_s": 4.3,
+        "total_s": 5.13
+      }
+    },
+    {
+      "qid": "q21",
+      "type": "plain",
+      "question": "Are the discounts promised on the banners actually applied to prices?",
+      "status": "answered",
+      "answer": "No, the product prices do not show a discount even though banners promise discounts ranging from 20% to 60% off [GAP-05]. This is noted as an observation with Medium severity [GAP-05]. A business rule proposes that an advertised discount must be shown in the product price [BR-08].",
+      "cited": [
+        "GAP-05",
+        "BR-08"
+      ],
+      "expected": [
+        "GAP-05",
+        "BR-08"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 1.23,
+        "answer_s": 4.48,
+        "verify_s": 4.43,
+        "total_s": 10.15
+      }
+    },
+    {
+      "qid": "q22",
+      "type": "plain",
+      "question": "What validation is there for the postal code?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [
+        "GAP-06",
+        "BR-05"
+      ],
+      "refusal_ok": false,
+      "false_refusal": true,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.95,
+        "answer_s": 4.03,
+        "total_s": 5.03
+      }
+    },
+    {
+      "qid": "q23",
+      "type": "plain",
+      "question": "Which web browsers must the shop work on?",
+      "status": "answered",
+      "answer": "The shop must work on the latest two versions of Chrome, Edge, Firefox, and Safari [NFR-04]. Note: NFR-04 is proposed, not observed in the app.",
+      "cited": [
+        "NFR-04"
+      ],
+      "expected": [
+        "NFR-04"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['NFR-04']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 1.23,
+        "answer_s": 4.49,
+        "verify_s": 1.56,
+        "total_s": 7.31
+      }
+    },
+    {
+      "qid": "q24",
+      "type": "plain",
+      "question": "How fast should pages load?",
+      "status": "answered",
+      "answer": "The proposed non-functional requirement (NFR-01) states that the Largest Contentful Paint should be less than or equal to 2.5 seconds, the Interaction to Next Paint should be less than or equal to 200 milliseconds, and the layout shift should be less than or equal to 0.1 (75th percentile) [NFR-01].",
+      "cited": [
+        "NFR-01"
+      ],
+      "expected": [
+        "NFR-01"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 3.19,
+        "answer_s": 4.09,
+        "verify_s": 2.3,
+        "total_s": 9.6
+      }
+    },
+    {
+      "qid": "q25",
+      "type": "plain",
+      "question": "Is there a test account I can log in with?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [
+        "FR-02"
+      ],
+      "refusal_ok": false,
+      "false_refusal": true,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.53,
+        "answer_s": 4.09,
+        "total_s": 4.63
+      }
+    },
+    {
+      "qid": "q26",
+      "type": "plain",
+      "question": "What should the screen show when the basket has no items?",
+      "status": "answered",
+      "answer": "The system shall show an empty-cart state, which includes the message \u201cYour Cart is Empty\u201d, a total of $0, and a Start Shopping button [FR-26].",
+      "cited": [
+        "FR-26"
+      ],
+      "expected": [
+        "FR-26"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.63,
+        "answer_s": 4.45,
+        "verify_s": 2.69,
+        "total_s": 7.77
+      }
+    },
+    {
+      "qid": "q27",
+      "type": "plain",
+      "question": "Can the AI shopping helper buy things on its own?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [
+        "FR-35",
+        "FR-34"
+      ],
+      "refusal_ok": false,
+      "false_refusal": true,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.82,
+        "answer_s": 4.99,
+        "total_s": 5.81
+      }
+    },
+    {
+      "qid": "q28",
+      "type": "plain",
+      "question": "Why is it risky to locate products by their name in automation scripts?",
+      "status": "answered",
+      "answer": "It is risky to locate products by their name because product names can repeat, such as 'Black Pant', 'Black Flotter', and 'White Sports Shoes', which makes name-based locators ambiguous [GAP-07].",
+      "cited": [
+        "GAP-07"
+      ],
+      "expected": [
+        "GAP-07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.66,
+        "answer_s": 7.16,
+        "verify_s": 2.25,
+        "total_s": 10.08
+      }
+    },
+    {
+      "qid": "q29",
+      "type": "plain",
+      "question": "How many products are sold and how are they split across categories?",
+      "status": "answered",
+      "answer": "The shop sells 85 products [t03-r01, t03-r04, t03-r07, t03-r03]. These products are in four categories [t03-r01, t03-r04, t03-r07, t03-r03].",
+      "cited": [
+        "t03-r01",
+        "t03-r04",
+        "t03-r07",
+        "t03-r03"
+      ],
+      "expected": [
+        "BR-01"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 2.46,
+        "answer_s": 4.44,
+        "verify_s": 7.87,
+        "total_s": 14.77
+      }
+    },
+    {
+      "qid": "q30",
+      "type": "plain",
+      "question": "What price ranges can I narrow results by?",
+      "status": "answered",
+      "answer": "The system shall filter by price band, and the acceptance criteria specify five bands ranging from $0 to $500 [FR-13].",
+      "cited": [
+        "FR-13"
+      ],
+      "expected": [
+        "FR-13"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.6,
+        "answer_s": 6.17,
+        "verify_s": 2.01,
+        "total_s": 8.79
+      }
+    },
+    {
+      "qid": "q31",
+      "type": "plain",
+      "question": "Which TV and appliance makers can I filter on?",
+      "status": "answered",
+      "answer": "You can filter electronics by the following brands: Samsung, LG, Panasonic, Toshiba, and Sony [FR-15].",
+      "cited": [
+        "FR-15"
+      ],
+      "expected": [
+        "FR-15"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.61,
+        "answer_s": 3.72,
+        "verify_s": 1.93,
+        "total_s": 6.27
+      }
+    },
+    {
+      "qid": "q32",
+      "type": "plain",
+      "question": "Where are the cart contents and login state kept, on a server or in the browser?",
+      "status": "answered",
+      "answer": "The cart, billing details, and sign-in flag are held in the browser, not in a server account [p03].",
+      "cited": [
+        "p03"
+      ],
+      "expected": [
+        "p03"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.48,
+        "answer_s": 3.41,
+        "verify_s": 1.26,
+        "total_s": 5.14
+      }
+    },
+    {
+      "qid": "q33",
+      "type": "plain",
+      "question": "Which parts of the app were never actually tried out when this document was written?",
+      "status": "answered",
+      "answer": "The following items were not exercised when this document was written: signing in or out, registration, placing an order, submitting the checkout form, filter combinations, sort order, the chat assistant, and the practice toggles [p07].",
+      "cited": [
+        "p07"
+      ],
+      "expected": [
+        "p07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.48,
+        "answer_s": 6.39,
+        "verify_s": 2.15,
+        "total_s": 9.03
+      }
+    },
+    {
+      "qid": "q34",
+      "type": "plain",
+      "question": "What attribute should every clickable element have for test automation?",
+      "status": "answered",
+      "answer": "Every interactive element should have a stable, unique data-testid [NFR-09]. Note: NFR-09 is proposed, not observed in the app.",
+      "cited": [
+        "NFR-09"
+      ],
+      "expected": [
+        "NFR-09"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['NFR-09']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.62,
+        "answer_s": 5.49,
+        "verify_s": 1.28,
+        "total_s": 7.39
+      }
+    },
+    {
+      "qid": "q35",
+      "type": "list",
+      "question": "Which checkout and order requirements are only proposed, not observed?",
+      "status": "answered",
+      "answer": "The checkout and order requirements that are only proposed are:\n\n*   FR-32: The system shall place the order and confirm it [FR-32]\n*   FR-33: The system shall prevent checkout without a cart or billing details [FR-33]",
+      "cited": [
+        "FR-32",
+        "FR-33"
+      ],
+      "expected": [
+        "FR-32",
+        "FR-33"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 2.42,
+        "retrieve_s": 0.47,
+        "answer_s": 7.0,
+        "verify_s": 5.52,
+        "total_s": 15.42
+      }
+    },
+    {
+      "qid": "q36",
+      "type": "list",
+      "question": "List all high severity gaps.",
+      "status": "answered",
+      "answer": "The high severity gaps are:\n* GAP-02: Checkout opens with an empty cart and a $0 total [GAP-02]\n* GAP-03: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button [GAP-03]\n* GAP-01: Header search for \u201claptop\u201d leaves the shop and shows no results on the main website [GAP-01]",
+      "cited": [
+        "GAP-02",
+        "GAP-03",
+        "GAP-01"
+      ],
+      "expected": [
+        "GAP-01",
+        "GAP-02",
+        "GAP-03"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 2.17,
+        "retrieve_s": 0.57,
+        "answer_s": 6.45,
+        "verify_s": 11.02,
+        "total_s": 20.22
+      }
+    },
+    {
+      "qid": "q37",
+      "type": "list",
+      "question": "What are all the cart requirements?",
+      "status": "answered",
+      "answer": "The cart requirements listed are:\n\n*   **FR-22**: The system must list each item with price, quantity, line total, and allow removal, where the line total equals price $\\times$ quantity, and the cart total is the sum of lines [FR-22].\n*   **FR-23**: The system must let the user change the quantity, and totals must update immediately, rejecting negative values [FR-23].\n*   **FR-24**: The system shall limit quantity to a defined range, accepting only whole numbers from 1 to the maximum [FR-24].\n*   **FR-25**: The system must remove an item, causing the row to disappear and the total and badge to update [FR-25].\n*   **FR-26**: The system must show an empty-cart state, which includes the message \u201cYour Cart is Empty\u201d, a total of $0, and a Start Shopping button [FR-26].\n*   **FR-27**: The system shall keep the cart across pages and reloads, meaning items must remain after a refresh [FR-27]. Note: FR-24, FR-27 are proposed, not observed in the app.",
+      "cited": [
+        "FR-22",
+        "FR-23",
+        "FR-24",
+        "FR-25",
+        "FR-26",
+        "FR-27"
+      ],
+      "expected": [
+        "FR-22",
+        "FR-23",
+        "FR-24",
+        "FR-25",
+        "FR-26",
+        "FR-27"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-24', 'FR-27']"
+      ],
+      "timings": {
+        "plan_s": 2.82,
+        "retrieve_s": 10.5,
+        "answer_s": 11.93,
+        "verify_s": 18.94,
+        "total_s": 44.19
+      }
+    },
+    {
+      "qid": "q38",
+      "type": "list",
+      "question": "Summarize the sign-in and session requirements.",
+      "status": "answered",
+      "answer": "The sign-in and session requirements cover several functional aspects [FR-01, FR-03, FR-05, FR-04, FR-06, FR-02]. Key requirements include: \n* Allowing sign-in using email and password, with specific criteria for valid and invalid details [FR-01].\n* Providing functionality to show/hide the password and a 'Remember me' option [FR-03].\n* Allowing users to sign out on request, which ends the session [FR-05].\n* Offering registration for new users [FR-04].\n* Offering demo credentials with one-click autofill [FR-02].\n* A proposed requirement states that the system shall block signed-out users from accessing shop pages [FR-06].",
+      "cited": [
+        "FR-01",
+        "FR-03",
+        "FR-05",
+        "FR-04",
+        "FR-06",
+        "FR-02"
+      ],
+      "expected": [
+        "FR-01",
+        "FR-02",
+        "FR-03",
+        "FR-04",
+        "FR-05",
+        "FR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 2.25,
+        "retrieve_s": 2.54,
+        "answer_s": 7.73,
+        "verify_s": 20.73,
+        "total_s": 33.25
+      }
+    },
+    {
+      "qid": "q39",
+      "type": "list",
+      "question": "Which requirements cover the chat assistant and the practice tools?",
+      "status": "answered",
+      "answer": "The requirements that cover the chat assistant and the practice tools are FR-34, FR-36, and FR-35 [FR-34, FR-36, FR-35]. Note: FR-35 is proposed, not observed in the app.",
+      "cited": [
+        "FR-34",
+        "FR-36",
+        "FR-35"
+      ],
+      "expected": [
+        "FR-34",
+        "FR-35",
+        "FR-36"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-35']"
+      ],
+      "timings": {
+        "plan_s": 2.24,
+        "retrieve_s": 0.7,
+        "answer_s": 4.55,
+        "verify_s": 3.69,
+        "total_s": 11.18
+      }
+    },
+    {
+      "qid": "q40",
+      "type": "list",
+      "question": "Which pages does the shop have and what are their addresses?",
+      "status": "answered",
+      "answer": "The shop has several pages with the following addresses:\n* Shop home: shop.php [t03-r02]\n* Sign in: index.php [t03-r01]\n* Product details: product.php?id=\u2026 [t03-r04]\n* Mens, Women, Kids, Electronics: mens-wear.php, womens-wear.php, kids-wear.php, electronics.php [t03-r03]\n* Cart: cart.php [t03-r05]\n* Checkout: checkout.php [t03-r06]\n* Confirm details: confirm.php [t03-r07]",
+      "cited": [
+        "t03-r02",
+        "t03-r01",
+        "t03-r04",
+        "t03-r03",
+        "t03-r05",
+        "t03-r06",
+        "t03-r07"
+      ],
+      "expected": [
+        "t03-r01",
+        "t03-r02",
+        "t03-r03",
+        "t03-r04",
+        "t03-r05",
+        "t03-r06",
+        "t03-r07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 2.82,
+        "retrieve_s": 1.15,
+        "answer_s": 9.44,
+        "verify_s": 17.92,
+        "total_s": 31.33
+      }
+    },
+    {
+      "qid": "q41",
+      "type": "open_question",
+      "question": "What is the maximum quantity per item?",
+      "status": "undecided",
+      "answer": "The document leaves the maximum quantity per item undecided [oq02].",
+      "cited": [
+        "oq02"
+      ],
+      "expected": [
+        "oq02"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": true,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.79,
+        "answer_s": 5.52,
+        "verify_s": 2.1,
+        "total_s": 8.42
+      }
+    },
+    {
+      "qid": "q42",
+      "type": "open_question",
+      "question": "Does the shop charge tax or shipping, or take payment?",
+      "status": "undecided",
+      "answer": "The document leaves it undecided whether the shop should collect payment, tax, or shipping [oq03]. However, one business rule states that the order total is the sum of price multiplied by quantity, with no tax or shipping [BR-06].",
+      "cited": [
+        "oq03",
+        "BR-06"
+      ],
+      "expected": [
+        "oq03",
+        "BR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": true,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.64,
+        "answer_s": 5.03,
+        "verify_s": 3.74,
+        "total_s": 9.41
+      }
+    },
+    {
+      "qid": "q43",
+      "type": "open_question",
+      "question": "Are only Indian addresses supported?",
+      "status": "undecided",
+      "answer": "The document leaves this undecided, as there is an open question regarding whether addresses are India only [oq04].",
+      "cited": [
+        "oq04"
+      ],
+      "expected": [
+        "oq04",
+        "BR-05"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": true,
+      "citation_recall": 0.5,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.63,
+        "answer_s": 5.28,
+        "verify_s": 2.05,
+        "total_s": 7.97
+      }
+    },
+    {
+      "qid": "q44",
+      "type": "open_question",
+      "question": "Which of the gaps are deliberate defects left for practice?",
+      "status": "undecided",
+      "answer": "The document leaves it undecided which gaps are intentional practice defects [oq01].",
+      "cited": [
+        "oq01"
+      ],
+      "expected": [
+        "oq01",
+        "p05"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": true,
+      "citation_recall": 0.5,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 3.06,
+        "retrieve_s": 1.47,
+        "answer_s": 8.32,
+        "verify_s": 1.91,
+        "total_s": 14.78
+      }
+    },
+    {
+      "qid": "q45",
+      "type": "prose",
+      "question": "What does it mean when a requirement's basis is Proposed?",
+      "status": "answered",
+      "answer": "When a requirement's basis is Proposed, it means the item is expected, not observed in the application [FR-16, FR-35, BR-08, BR-05].",
+      "cited": [
+        "FR-16",
+        "FR-35",
+        "BR-08",
+        "BR-05"
+      ],
+      "expected": [
+        "t01-r07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": false,
+      "unsupported": [
+        "When a requirement's basis is Proposed, it means the item is expected, not observed in the application [FR-16, FR-35, BR-08, BR-05]."
+      ],
+      "warnings": [
+        "unsupported claim: \"When a requirement's basis is Proposed, it means the item is expected, not observed in the application [FR-16, FR-35, BR-08, BR-05].\" (The chunks show that FR-16, FR-35, BR-08, and BR-05 all have a 'Basis: Proposed'. The context does not define what 'Proposed' means in relation to whether the item is 'expected' or 'observed' in the application, only that it is a basis for the requirement.)"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.73,
+        "answer_s": 6.5,
+        "verify_s": 4.42,
+        "total_s": 11.65
+      }
+    },
+    {
+      "qid": "q46",
+      "type": "prose",
+      "question": "What is out of scope for this application?",
+      "status": "answered",
+      "answer": "The main QA Automation Labs website, its API, and testing sites, as well as real payments are out of scope for this document [t01-r03].",
+      "cited": [
+        "t01-r03"
+      ],
+      "expected": [
+        "t01-r03"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.79,
+        "answer_s": 4.35,
+        "verify_s": 2.44,
+        "total_s": 7.58
+      }
+    },
+    {
+      "qid": "q47",
+      "type": "out_of_scope",
+      "question": "What is the refund policy for returned items?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": null,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.55,
+        "answer_s": 7.1,
+        "total_s": 7.67
+      }
+    },
+    {
+      "qid": "q48",
+      "type": "out_of_scope",
+      "question": "How do I reset a forgotten password?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": null,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 19.93,
+        "answer_s": 4.04,
+        "total_s": 24.01
+      }
+    },
+    {
+      "qid": "q49",
+      "type": "out_of_scope",
+      "question": "Which database does the backend use?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": null,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 3.87,
+        "answer_s": 3.15,
+        "total_s": 7.03
+      }
+    },
+    {
+      "qid": "q50",
+      "type": "out_of_scope",
+      "question": "What is the capital of France?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": null,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "retrieve_s": 0.97,
+        "answer_s": 1.23,
+        "total_s": 2.21
+      }
+    }
+  ]
+}

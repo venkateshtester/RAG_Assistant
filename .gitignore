@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.DS_Store
+
+# Chroma index (rebuilt from docs with: uv run python -m rag_assistant.index)
+data/chroma/
+
+# Request traces (local logs, may hold user questions)
+data/traces/
+data/eval_traces/
+# User feedback and reports (local data: they hold user questions)
+data/feedback.jsonl
+data/reports/

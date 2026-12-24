@@ -1,0 +1,1984 @@
+{
+  "summary": {
+    "refusal correct (all 50)": "0.88 (n=50)",
+    "false refusals (in-scope)": "6 of 46",
+    "out-of-scope refused": "4 of 4",
+    "open questions undecided": "1.00 (n=4)",
+    "citation recall (in-scope)": "0.78 (n=46)",
+    "answers citing un-retrieved ids": 0,
+    "proposed note added by code": 12,
+    "verifier: all claims supported": "0.95 (n=40)",
+    "seconds per question (median / max)": "10.1 / 36.8",
+    "chunks per prompt (median)": 6.0
+  },
+  "rows": [
+    {
+      "qid": "q01",
+      "type": "id",
+      "question": "What are the acceptance criteria for FR-24?",
+      "status": "answered",
+      "answer": "The acceptance criteria for FR-24 state that only whole numbers from 1 to the maximum are accepted [FR-24]. Note: FR-24 is proposed, not observed in the app.",
+      "cited": [
+        "FR-24"
+      ],
+      "expected": [
+        "FR-24"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-24']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 1.26,
+        "answer_s": 3.4,
+        "verify_s": 1.86,
+        "total_s": 6.54
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-24\nThe system shall: limit quantity to a defined range\nAcceptance criteria: Only whole numbers from 1 to the maximum are accepted\nPriority: Must\nBasis: Proposed (see GAP-04)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-23\nThe system shall: let the user change quantity\nAcceptance criteria: Totals update at once. Negative values are rejected\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-04\nObservation: Quantity of 100,000 is accepted (total $15000000, no separators)\nSeverity: Medium\nRelated: FR-24\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-04\nThe system shall: offer registration to new users\nAcceptance criteria: Register link opens a form that creates an account\nPriority: Should\nBasis: Observed (link only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-25\nThe system shall: remove an item\nAcceptance criteria: Row disappears; total and badge update\nPriority: Must\nBasis: Observed"
+      ]
+    },
+    {
+      "qid": "q02",
+      "type": "id",
+      "question": "Is FR-06 observed in the app or only proposed?",
+      "status": "answered",
+      "answer": "FR-06 is proposed [FR-06].",
+      "cited": [
+        "FR-06"
+      ],
+      "expected": [
+        "FR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 0.67,
+        "answer_s": 3.92,
+        "verify_s": 1.22,
+        "total_s": 5.81
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-06\nThe system shall: block every shop page from signed-out users\nAcceptance criteria: Opening a shop address while signed out redirects to sign-in\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Controlled access\nRequirements: FR-01 to FR-06, NFR-06\nVerification: Test\nSuggested suite: Smoke, security\nSection note: Every requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-06\nArea: Security\nRequirement: HTTPS only; sessions and page access enforced by the server; inputs validated on the server; follow OWASP ASVS level 1\nHow to check: Security test\nPriority: Must\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-04\nThe system shall: offer registration to new users\nAcceptance criteria: Register link opens a form that creates an account\nPriority: Should\nBasis: Observed (link only)",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-08\nArea: Availability\nRequirement: 99% monthly uptime\nHow to check: Monitoring\nPriority: Could\nSection note: These are proposed targets. None has been measured on the site."
+      ]
+    },
+    {
+      "qid": "q03",
+      "type": "id",
+      "question": "What does BR-07 say about the cart badge?",
+      "status": "answered",
+      "answer": "BR-07 states that the cart badge displays the number of cart lines, rather than the total units [BR-07].",
+      "cited": [
+        "BR-07"
+      ],
+      "expected": [
+        "BR-07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 0.77,
+        "answer_s": 3.63,
+        "verify_s": 1.4,
+        "total_s": 5.8
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-07\nRule: Cart badge shows the number of cart lines, not total units\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Build a cart\nRequirements: FR-22 to FR-27, BR-06, BR-07\nVerification: Test\nSuggested suite: Smoke, boundary\nSection note: Every requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-08\nThe system shall: show a header with logo, menu, cart badge, logout and search on every shop page\nAcceptance criteria: All controls work at desktop and mobile widths\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.4 Product details\nID: FR-20\nThe system shall: add the product to the cart from this page\nAcceptance criteria: Cart badge updates without a page reload\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-25\nThe system shall: remove an item\nAcceptance criteria: Row disappears; total and badge update\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-09\nObservation: Product page has no size, colour or quantity choice\nSeverity: Low\nRelated: FR-20\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q04",
+      "type": "id",
+      "question": "Which requirement is GAP-01 linked to, and what does that requirement cover?",
+      "status": "answered",
+      "answer": "GAP-01 is linked to FR-09 [GAP-01]. FR-09 states that the system shall search shop products from the header [FR-09]. The acceptance criteria for FR-09 is that a product term lists matching shop products [FR-09]. Note: FR-09 is proposed, not observed in the app.",
+      "cited": [
+        "GAP-01",
+        "FR-09"
+      ],
+      "expected": [
+        "GAP-01",
+        "FR-09"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-09']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 0.8,
+        "answer_s": 5.6,
+        "verify_s": 2.95,
+        "total_s": 9.36
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-01\nObservation: Header search for \u201claptop\u201d leaves the shop and shows no results on the main website\nSeverity: High\nRelated: FR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-09\nThe system shall: search shop products from the header\nAcceptance criteria: A product term lists matching shop products\nPriority: Should\nBasis: Proposed (see GAP-01)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-24\nThe system shall: limit quantity to a defined range\nAcceptance criteria: Only whole numbers from 1 to the maximum are accepted\nPriority: Must\nBasis: Proposed (see GAP-04)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-33\nThe system shall: prevent checkout without a cart or billing details\nAcceptance criteria: Direct visits redirect to the cart or checkout\nPriority: Must\nBasis: Proposed (see GAP-02, GAP-03)",
+        "Document: Shop demo app software requirements\nSection: 1. Introduction\nItem: Wording\nDetail: \u201cShall\u201d marks a binding requirement. IDs: FR (functional), BR (business rule), NFR (non-functional), GAP\nSection note: This document states what the QA Automation Labs demo shop must do, so that it can be built, tested and automated. It was derived from the running application, so a product owner still needs to approve it.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-04\nObservation: Quantity of 100,000 is accepted (total $15000000, no separators)\nSeverity: Medium\nRelated: FR-24\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-02\nObservation: Checkout opens with an empty cart and a $0 total\nSeverity: High\nRelated: FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-03\nObservation: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button\nSeverity: High\nRelated: FR-31, FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q05",
+      "type": "id",
+      "question": "What priority does NFR-03 have?",
+      "status": "answered",
+      "answer": "NFR-03 has a 'Must' priority [NFR-03]. Note: NFR-03 is proposed, not observed in the app.",
+      "cited": [
+        "NFR-03"
+      ],
+      "expected": [
+        "NFR-03"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['NFR-03']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 0.64,
+        "answer_s": 3.53,
+        "verify_s": 1.26,
+        "total_s": 5.44
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-03\nArea: Accessibility\nRequirement: Meet WCAG 2.2 level AA, including keyboard use and labelled controls\nHow to check: axe scan and manual check\nPriority: Must\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-01\nArea: Performance\nRequirement: Largest Contentful Paint \u2264 2.5 s, Interaction to Next Paint \u2264 200 ms, layout shift \u2264 0.1 (75th percentile)\nHow to check: Lighthouse and field data\nPriority: Should\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-04\nArea: Compatibility\nRequirement: Latest two versions of Chrome, Edge, Firefox and Safari\nHow to check: Cross-browser run\nPriority: Must\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-02\nArea: Response\nRequirement: Search, filter and cart updates show within 1 s\nHow to check: Timed UI test\nPriority: Should\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-05\nArea: Responsiveness\nRequirement: Usable from 360 px width with no sideways scrolling or cut-off text\nHow to check: Device emulation\nPriority: Must\nSection note: These are proposed targets. None has been measured on the site."
+      ]
+    },
+    {
+      "qid": "q06",
+      "type": "id",
+      "question": "fr 33 acceptance criteria",
+      "status": "answered",
+      "answer": "The acceptance criteria for FR-33 is that direct visits redirect to the cart or checkout [FR-33]. Note: FR-33 is proposed, not observed in the app.",
+      "cited": [
+        "FR-33"
+      ],
+      "expected": [
+        "FR-33"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-33']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 0.71,
+        "answer_s": 3.9,
+        "verify_s": 1.33,
+        "total_s": 5.95
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-33\nThe system shall: prevent checkout without a cart or billing details\nAcceptance criteria: Direct visits redirect to the cart or checkout\nPriority: Must\nBasis: Proposed (see GAP-02, GAP-03)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-32\nThe system shall: place the order and confirm it\nAcceptance criteria: Confirmation with an order reference; cart is emptied\nPriority: Must\nBasis: Proposed (not submitted)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-30\nThe system shall: show the order total and items during checkout\nAcceptance criteria: Matches the cart\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-23\nThe system shall: let the user change quantity\nAcceptance criteria: Totals update at once. Negative values are rejected\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-16\nThe system shall: combine filters\nAcceptance criteria: Any value within a group, all groups together\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-02\nObservation: Checkout opens with an empty cart and a $0 total\nSeverity: High\nRelated: FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-03\nObservation: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button\nSeverity: High\nRelated: FR-31, FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q07",
+      "type": "id",
+      "question": "What is GAP-07 about?",
+      "status": "answered",
+      "answer": "GAP-07 is an observation regarding product names, specifically mentioning 'Black Pant', 'Black Flotter', and 'White Sports Shoes' [GAP-07]. This repetition causes name-based locators to be ambiguous [GAP-07]. The severity of this gap is listed as Low [GAP-07].",
+      "cited": [
+        "GAP-07"
+      ],
+      "expected": [
+        "GAP-07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 0.43,
+        "answer_s": 4.37,
+        "verify_s": 3.45,
+        "total_s": 8.25
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-07\nObservation: Product names repeat (Black Pant, Black Flotter, White Sports Shoes), which makes name-based locators ambiguous\nSeverity: Low\nRelated: NFR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nEvery requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-04\nObservation: Quantity of 100,000 is accepted (total $15000000, no separators)\nSeverity: Medium\nRelated: FR-24\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions > Questions for the product owner\nOpen question for the product owner. It is undecided: the document gives no answer. Question: Which gaps are intentional practice defects?",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions > Questions for the product owner\nOpen question for the product owner. It is undecided: the document gives no answer. Question: Are addresses India only?",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-09\nArea: Testability\nRequirement: Every interactive element has a stable, unique data-testid\nHow to check: DOM inspection\nPriority: Must\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-24\nThe system shall: limit quantity to a defined range\nAcceptance criteria: Only whole numbers from 1 to the maximum are accepted\nPriority: Must\nBasis: Proposed (see GAP-04)"
+      ]
+    },
+    {
+      "qid": "q08",
+      "type": "id",
+      "question": "Explain BR-05",
+      "status": "answered",
+      "answer": "BR-05 is a proposed business rule stating that if the addresses are Indian, the PIN code must be exactly 6 digits [BR-05]. This rule is related to the observed gap where there is no format or length check for the PIN code [GAP-06].",
+      "cited": [
+        "BR-05",
+        "GAP-06"
+      ],
+      "expected": [
+        "BR-05"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 0.65,
+        "answer_s": 5.16,
+        "verify_s": 3.42,
+        "total_s": 9.23
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-05\nRule: PIN code must be exactly 6 digits, if addresses are Indian\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-06\nObservation: PIN code has no format or length check\nSeverity: Medium\nRelated: BR-05\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-05\nObservation: Banners promise 20% to 60% off, but product prices show no discount\nSeverity: Medium\nRelated: BR-08\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Complete an order\nRequirements: FR-28 to FR-33, BR-03 to BR-05\nVerification: Test\nSuggested suite: End-to-end, negative\nSection note: Every requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-08\nRule: An advertised discount must show in the product price\nBasis: Proposed (see GAP-05)"
+      ]
+    },
+    {
+      "qid": "q09",
+      "type": "id",
+      "question": "How do we verify NFR-06?",
+      "status": "answered",
+      "answer": "NFR-06 can be checked using a Security test [NFR-06]. The verification goal for NFR-06 is Controlled access [t15-r01]. Note: NFR-06 is proposed, not observed in the app.",
+      "cited": [
+        "NFR-06",
+        "t15-r01"
+      ],
+      "expected": [
+        "NFR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": false,
+      "unsupported": [
+        "The verification goal for NFR-06 is Controlled access [t15-r01]."
+      ],
+      "warnings": [
+        "added Proposed note for ['NFR-06']",
+        "unsupported claim: 'The verification goal for NFR-06 is Controlled access [t15-r01].' (The provided text states that the Goal for the section containing NFR-06 is 'Controlled access', but it does not explicitly state that 'Controlled access' is the verification goal for NFR-06.)"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 0.79,
+        "answer_s": 4.86,
+        "verify_s": 3.05,
+        "total_s": 8.7
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-06\nArea: Security\nRequirement: HTTPS only; sessions and page access enforced by the server; inputs validated on the server; follow OWASP ASVS level 1\nHow to check: Security test\nPriority: Must\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Controlled access\nRequirements: FR-01 to FR-06, NFR-06\nVerification: Test\nSuggested suite: Smoke, security\nSection note: Every requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-08\nArea: Availability\nRequirement: 99% monthly uptime\nHow to check: Monitoring\nPriority: Could\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Quality targets\nRequirements: NFR-01 to NFR-10\nVerification: Test, analysis, inspection\nSuggested suite: Non-functional\nSection note: Every requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-05\nArea: Responsiveness\nRequirement: Usable from 360 px width with no sideways scrolling or cut-off text\nHow to check: Device emulation\nPriority: Must\nSection note: These are proposed targets. None has been measured on the site."
+      ]
+    },
+    {
+      "qid": "q10",
+      "type": "id",
+      "question": "What does FR-35 require from the chat assistant?",
+      "status": "answered",
+      "answer": "FR-35 requires that the system must ask for confirmation before the assistant places an order [FR-35]. The acceptance criterion for this is that no order should be placed without an explicit 'yes' [FR-35]. This requirement is proposed [FR-35].",
+      "cited": [
+        "FR-35"
+      ],
+      "expected": [
+        "FR-35"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 0.73,
+        "answer_s": 4.84,
+        "verify_s": 3.7,
+        "total_s": 9.28
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.7 Assistant and practice tools\nID: FR-35\nThe system shall: ask for confirmation before the assistant places an order\nAcceptance criteria: No order without an explicit yes\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.7 Assistant and practice tools\nID: FR-34\nThe system shall: provide a chat assistant to find products, manage the cart and order\nAcceptance criteria: Its cart matches the site cart; messages up to 300 characters\nPriority: Should\nBasis: Observed (not exercised)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.7 Assistant and practice tools\nID: FR-36\nThe system shall: provide locator inspector, dark mode and challenge mode controls\nAcceptance criteria: Each toggles on and off without breaking the flow\nPriority: Could\nBasis: Observed (controls only)",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Assistant and practice aids\nRequirements: FR-34 to FR-36\nVerification: Demonstration, test\nSuggested suite: Exploratory\nSection note: Every requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability > Not verified\nThese were not exercised: signing in or out, registration, placing an order, submitting the checkout form, filter combinations, sort order, the chat assistant and the practice toggles. The checkout validation rules come from the page\u2019s own script."
+      ]
+    },
+    {
+      "qid": "q11",
+      "type": "id",
+      "question": "gap-3 severity",
+      "status": "answered",
+      "answer": "The severity of GAP-03 is High [GAP-03].",
+      "cited": [
+        "GAP-03"
+      ],
+      "expected": [
+        "GAP-03"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 0.58,
+        "answer_s": 5.23,
+        "verify_s": 1.39,
+        "total_s": 7.2
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-03\nObservation: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button\nSeverity: High\nRelated: FR-31, FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-02\nObservation: Checkout opens with an empty cart and a $0 total\nSeverity: High\nRelated: FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-05\nObservation: Banners promise 20% to 60% off, but product prices show no discount\nSeverity: Medium\nRelated: BR-08\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-04\nObservation: Quantity of 100,000 is accepted (total $15000000, no separators)\nSeverity: Medium\nRelated: FR-24\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-01\nObservation: Header search for \u201claptop\u201d leaves the shop and shows no results on the main website\nSeverity: High\nRelated: FR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-31\nThe system shall: show the entered details for review before ordering\nAcceptance criteria: Every value matches the form\nPriority: Must\nBasis: Observed (screen only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-33\nThe system shall: prevent checkout without a cart or billing details\nAcceptance criteria: Direct visits redirect to the cart or checkout\nPriority: Must\nBasis: Proposed (see GAP-02, GAP-03)",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-08\nRule: An advertised discount must show in the product price\nBasis: Proposed (see GAP-05)"
+      ]
+    },
+    {
+      "qid": "q12",
+      "type": "id",
+      "question": "What is the basis for FR-21 and why?",
+      "status": "answered",
+      "answer": "The basis for FR-21 is Proposed [FR-21]. This is because the link opens the shop home [FR-21].",
+      "cited": [
+        "FR-21"
+      ],
+      "expected": [
+        "FR-21"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 0.0,
+        "retrieve_s": 0.43,
+        "answer_s": 5.47,
+        "verify_s": 2.9,
+        "total_s": 8.8
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.4 Product details\nID: FR-21\nThe system shall: provide a way back to the shop\nAcceptance criteria: Go To Back opens the previous listing\nPriority: Could\nBasis: Proposed (the link opens shop home)",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Find products\nRequirements: FR-07 to FR-21\nVerification: Test, inspection\nSuggested suite: Functional, regression\nSection note: Every requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-31\nThe system shall: show the entered details for review before ordering\nAcceptance criteria: Every value matches the form\nPriority: Must\nBasis: Observed (screen only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-04\nThe system shall: offer registration to new users\nAcceptance criteria: Register link opens a form that creates an account\nPriority: Should\nBasis: Observed (link only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-11\nThe system shall: show the number of products listed\nAcceptance criteria: Count equals the visible cards after search or filter\nPriority: Should\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-03\nObservation: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button\nSeverity: High\nRelated: FR-31, FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q13",
+      "type": "plain",
+      "question": "How many units of one product can a shopper put in the basket?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [
+        "FR-24",
+        "GAP-04",
+        "oq02"
+      ],
+      "refusal_ok": false,
+      "false_refusal": true,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.52,
+        "retrieve_s": 0.89,
+        "answer_s": 4.14,
+        "total_s": 7.56
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Shopper (simulated)\nGoal: Find products, fill a cart and place an order\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Product details\nAddress: product.php?id=\u2026\nJob: Show one product\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Cart\nAddress: cart.php\nJob: Change quantities and remove items\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-01\nRule: Catalogue holds 85 products: Men 20, Women 20, Kids 20, Electronics 25\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-07\nRule: Cart badge shows the number of cart lines, not total units\nBasis: Observed"
+      ]
+    },
+    {
+      "qid": "q14",
+      "type": "plain",
+      "question": "What happens if someone opens the order review page directly without going through checkout?",
+      "status": "answered",
+      "answer": "Opening confirm.php directly shows \"undefined\" in every field and an active Place Order button [GAP-03].",
+      "cited": [
+        "GAP-03"
+      ],
+      "expected": [
+        "GAP-03",
+        "FR-33"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 0.5,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.47,
+        "retrieve_s": 0.63,
+        "answer_s": 6.06,
+        "verify_s": 1.79,
+        "total_s": 10.95
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-03\nObservation: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button\nSeverity: High\nRelated: FR-31, FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-33\nThe system shall: prevent checkout without a cart or billing details\nAcceptance criteria: Direct visits redirect to the cart or checkout\nPriority: Must\nBasis: Proposed (see GAP-02, GAP-03)",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability > Not verified\nThese were not exercised: signing in or out, registration, placing an order, submitting the checkout form, filter combinations, sort order, the chat assistant and the practice toggles. The checkout validation rules come from the page\u2019s own script.",
+        "Document: Shop demo app software requirements\nSection: 1. Introduction\nItem: In scope\nDetail: Sign-in, catalogue, filters, product page, cart, checkout, order confirmation, on-page tools\nSection note: This document states what the QA Automation Labs demo shop must do, so that it can be built, tested and automated. It was derived from the running application, so a product owner still needs to approve it.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Checkout\nAddress: checkout.php\nJob: Collect billing details\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-31\nThe system shall: show the entered details for review before ordering\nAcceptance criteria: Every value matches the form\nPriority: Must\nBasis: Observed (screen only)",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-02\nObservation: Checkout opens with an empty cart and a $0 total\nSeverity: High\nRelated: FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q15",
+      "type": "plain",
+      "question": "Can people reach the shop pages without logging in?",
+      "status": "answered",
+      "answer": "No, the system shall block every shop page from signed-out users [FR-06]. Acceptance criteria for this is that opening a shop address while signed out redirects to sign-in [FR-06]. Note: FR-06 is proposed, not observed in the app.",
+      "cited": [
+        "FR-06"
+      ],
+      "expected": [
+        "FR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": false,
+      "unsupported": [
+        "No, the system shall block every shop page from signed-out users [FR-06]."
+      ],
+      "warnings": [
+        "added Proposed note for ['FR-06']",
+        "unsupported claim: 'No, the system shall block every shop page from signed-out users [FR-06].' (The provided chunk (FR-06) explicitly states, 'The system shall: block every shop page from signed-out users'.)"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.27,
+        "retrieve_s": 0.75,
+        "answer_s": 5.24,
+        "verify_s": 2.81,
+        "total_s": 11.07
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-06\nThe system shall: block every shop page from signed-out users\nAcceptance criteria: Opening a shop address while signed out redirects to sign-in\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-08\nThe system shall: show a header with logo, menu, cart badge, logout and search on every shop page\nAcceptance criteria: All controls work at desktop and mobile widths\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-01\nThe system shall: let a user sign in with email and password\nAcceptance criteria: Valid details open the shop home. Invalid details show an error and keep the user on the page\nPriority: Must\nBasis: Observed (form only)",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-01\nRule: Catalogue holds 85 products: Men 20, Women 20, Kids 20, Electronics 25\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-11\nThe system shall: show the number of products listed\nAcceptance criteria: Count equals the visible cards after search or filter\nPriority: Should\nBasis: Observed"
+      ]
+    },
+    {
+      "qid": "q16",
+      "type": "plain",
+      "question": "Can I go to checkout when my basket has nothing in it?",
+      "status": "answered",
+      "answer": "Yes, there is an observation that checkout opens with an empty cart and a $0 total [GAP-02]. Furthermore, the system is required to prevent checkout without a cart or billing details [FR-33]. Note: FR-33 is proposed, not observed in the app.",
+      "cited": [
+        "GAP-02",
+        "FR-33"
+      ],
+      "expected": [
+        "GAP-02",
+        "FR-33"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-33']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.63,
+        "retrieve_s": 0.9,
+        "answer_s": 5.31,
+        "verify_s": 3.67,
+        "total_s": 12.53
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-02\nObservation: Checkout opens with an empty cart and a $0 total\nSeverity: High\nRelated: FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-33\nThe system shall: prevent checkout without a cart or billing details\nAcceptance criteria: Direct visits redirect to the cart or checkout\nPriority: Must\nBasis: Proposed (see GAP-02, GAP-03)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-30\nThe system shall: show the order total and items during checkout\nAcceptance criteria: Matches the cart\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-26\nThe system shall: show an empty-cart state\nAcceptance criteria: Message \u201cYour Cart is Empty\u201d, total $0, Start Shopping button\nPriority: Should\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability > Not verified\nThese were not exercised: signing in or out, registration, placing an order, submitting the checkout form, filter combinations, sort order, the chat assistant and the practice toggles. The checkout validation rules come from the page\u2019s own script.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-03\nObservation: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button\nSeverity: High\nRelated: FR-31, FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q17",
+      "type": "plain",
+      "question": "What format must the phone number have?",
+      "status": "answered",
+      "answer": "The mobile number must be exactly 10 digits [BR-04].",
+      "cited": [
+        "BR-04"
+      ],
+      "expected": [
+        "BR-04"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 3.25,
+        "retrieve_s": 0.71,
+        "answer_s": 5.04,
+        "verify_s": 2.79,
+        "total_s": 11.8
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-04\nRule: Mobile number must be exactly 10 digits\nBasis: Observed (length check only)",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-05\nRule: PIN code must be exactly 6 digits, if addresses are Indian\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-01\nThe system shall: let a user sign in with email and password\nAcceptance criteria: Valid details open the shop home. Invalid details show an error and keep the user on the page\nPriority: Must\nBasis: Observed (form only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-28\nThe system shall: collect billing details\nAcceptance criteria: First name, last name, email, mobile, address, state, city, PIN required; middle name optional\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-12\nThe system shall: filter by type\nAcceptance criteria: Clothing: Formal, Footwear. Electronics: Mobile, Laptop, Fridge, TV, Monitor\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-06\nObservation: PIN code has no format or length check\nSeverity: Medium\nRelated: BR-05\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q18",
+      "type": "plain",
+      "question": "How is the order amount worked out? Are taxes or delivery charges added?",
+      "status": "answered",
+      "answer": "The order total is calculated as the sum of price multiplied by quantity, with no tax or shipping [BR-06]. The document leaves it undecided whether the shop should collect payment, tax, or shipping [oq03].",
+      "cited": [
+        "BR-06",
+        "oq03"
+      ],
+      "expected": [
+        "BR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "model said answered while citing an open question"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.88,
+        "retrieve_s": 0.83,
+        "answer_s": 5.19,
+        "verify_s": 4.75,
+        "total_s": 13.66
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-06\nRule: Order total = sum of price \u00d7 quantity, with no tax or shipping\nBasis: Observed (none shown)",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions > Questions for the product owner\nOpen question for the product owner. It is undecided: the document gives no answer. Question: Should the shop collect payment, tax or shipping?",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Confirm details\nAddress: confirm.php\nJob: Review and place the order\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Checkout\nAddress: checkout.php\nJob: Collect billing details\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Shopper (simulated)\nGoal: Find products, fill a cart and place an order\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars."
+      ]
+    },
+    {
+      "qid": "q19",
+      "type": "plain",
+      "question": "Do the items in my basket survive a browser refresh?",
+      "status": "answered",
+      "answer": "Yes, the system shall keep the cart across pages and reloads, with the acceptance criteria being that items remain after a refresh [FR-27]. Note: FR-27 is proposed, not observed in the app.",
+      "cited": [
+        "FR-27"
+      ],
+      "expected": [
+        "FR-27"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-27']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.53,
+        "retrieve_s": 1.21,
+        "answer_s": 4.92,
+        "verify_s": 2.62,
+        "total_s": 11.29
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-27\nThe system shall: keep the cart across pages and reloads\nAcceptance criteria: Items remain after refresh\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nEnvironment: web browser, no installation. Assumptions: no real payment, stock or delivery. The cart, billing details and sign-in flag are held in the browser, not in a server account.",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-07\nArea: Privacy\nRequirement: Billing details are not left in browser storage after order or logout\nHow to check: Storage inspection\nPriority: Should\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-26\nThe system shall: show an empty-cart state\nAcceptance criteria: Message \u201cYour Cart is Empty\u201d, total $0, Start Shopping button\nPriority: Should\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.4 Product details\nID: FR-20\nThe system shall: add the product to the cart from this page\nAcceptance criteria: Cart badge updates without a page reload\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-09\nObservation: Product page has no size, colour or quantity choice\nSeverity: Low\nRelated: FR-20\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q20",
+      "type": "plain",
+      "question": "What happens when I type laptop into the search box at the top of the page?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [
+        "GAP-01",
+        "FR-09"
+      ],
+      "refusal_ok": false,
+      "false_refusal": true,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 3.93,
+        "retrieve_s": 2.43,
+        "answer_s": 4.58,
+        "total_s": 10.96
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-01\nObservation: Header search for \u201claptop\u201d leaves the shop and shows no results on the main website\nSeverity: High\nRelated: FR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-08\nThe system shall: show a header with logo, menu, cart badge, logout and search on every shop page\nAcceptance criteria: All controls work at desktop and mobile widths\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-12\nThe system shall: filter by type\nAcceptance criteria: Clothing: Formal, Footwear. Electronics: Mobile, Laptop, Fridge, TV, Monitor\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-11\nThe system shall: show the number of products listed\nAcceptance criteria: Count equals the visible cards after search or filter\nPriority: Should\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-17\nThe system shall: search within a category by product name\nAcceptance criteria: A term with no match shows \u201cNo products found\u201d and a count of 0\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-09\nThe system shall: search shop products from the header\nAcceptance criteria: A product term lists matching shop products\nPriority: Should\nBasis: Proposed (see GAP-01)"
+      ]
+    },
+    {
+      "qid": "q21",
+      "type": "plain",
+      "question": "Are the discounts promised on the banners actually applied to prices?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [
+        "GAP-05",
+        "BR-08"
+      ],
+      "refusal_ok": false,
+      "false_refusal": true,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.63,
+        "retrieve_s": 0.72,
+        "answer_s": 5.24,
+        "total_s": 8.6
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-05\nObservation: Banners promise 20% to 60% off, but product prices show no discount\nSeverity: Medium\nRelated: BR-08\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-08\nRule: An advertised discount must show in the product price\nBasis: Proposed (see GAP-05)",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Site owner\nGoal: Keep the app stable and predictable for practice\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Confirm details\nAddress: confirm.php\nJob: Review and place the order\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Automation learner or tester\nGoal: Practise end-to-end test scripts on a realistic shopping flow\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars."
+      ]
+    },
+    {
+      "qid": "q22",
+      "type": "plain",
+      "question": "What validation is there for the postal code?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [
+        "GAP-06",
+        "BR-05"
+      ],
+      "refusal_ok": false,
+      "false_refusal": true,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.34,
+        "retrieve_s": 0.64,
+        "answer_s": 5.28,
+        "total_s": 8.27
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Complete an order\nRequirements: FR-28 to FR-33, BR-03 to BR-05\nVerification: Test\nSuggested suite: End-to-end, negative\nSection note: Every requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability > Not verified\nThese were not exercised: signing in or out, registration, placing an order, submitting the checkout form, filter combinations, sort order, the chat assistant and the practice toggles. The checkout validation rules come from the page\u2019s own script.",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-05\nRule: PIN code must be exactly 6 digits, if addresses are Indian\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-28\nThe system shall: collect billing details\nAcceptance criteria: First name, last name, email, mobile, address, state, city, PIN required; middle name optional\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-32\nThe system shall: place the order and confirm it\nAcceptance criteria: Confirmation with an order reference; cart is emptied\nPriority: Must\nBasis: Proposed (not submitted)",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-06\nObservation: PIN code has no format or length check\nSeverity: Medium\nRelated: BR-05\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q23",
+      "type": "plain",
+      "question": "Which web browsers must the shop work on?",
+      "status": "answered",
+      "answer": "The shop must work on the latest two versions of Chrome, Edge, Firefox, and Safari [NFR-04]. Note: NFR-04 is proposed, not observed in the app.",
+      "cited": [
+        "NFR-04"
+      ],
+      "expected": [
+        "NFR-04"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['NFR-04']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.26,
+        "retrieve_s": 0.58,
+        "answer_s": 4.98,
+        "verify_s": 1.62,
+        "total_s": 9.44
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-04\nArea: Compatibility\nRequirement: Latest two versions of Chrome, Edge, Firefox and Safari\nHow to check: Cross-browser run\nPriority: Must\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nEnvironment: web browser, no installation. Assumptions: no real payment, stock or delivery. The cart, billing details and sign-in flag are held in the browser, not in a server account.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-08\nThe system shall: show a header with logo, menu, cart badge, logout and search on every shop page\nAcceptance criteria: All controls work at desktop and mobile widths\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-07\nThe system shall: show four categories with offer banners and a link to each\nAcceptance criteria: Each Shop Now link opens its category\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-09\nThe system shall: search shop products from the header\nAcceptance criteria: A product term lists matching shop products\nPriority: Should\nBasis: Proposed (see GAP-01)",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-01\nObservation: Header search for \u201claptop\u201d leaves the shop and shows no results on the main website\nSeverity: High\nRelated: FR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q24",
+      "type": "plain",
+      "question": "How fast should pages load?",
+      "status": "answered",
+      "answer": "The proposed non-functional requirement (NFR-01) states that the Largest Contentful Paint should be less than or equal to 2.5 seconds, and the Interaction to Next Paint should be less than or equal to 200 milliseconds [NFR-01].",
+      "cited": [
+        "NFR-01"
+      ],
+      "expected": [
+        "NFR-01"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.51,
+        "retrieve_s": 0.61,
+        "answer_s": 5.11,
+        "verify_s": 2.23,
+        "total_s": 10.45
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-27\nThe system shall: keep the cart across pages and reloads\nAcceptance criteria: Items remain after refresh\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.4 Product details\nID: FR-20\nThe system shall: add the product to the cart from this page\nAcceptance criteria: Cart badge updates without a page reload\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-08\nThe system shall: show a header with logo, menu, cart badge, logout and search on every shop page\nAcceptance criteria: All controls work at desktop and mobile widths\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-01\nArea: Performance\nRequirement: Largest Contentful Paint \u2264 2.5 s, Interaction to Next Paint \u2264 200 ms, layout shift \u2264 0.1 (75th percentile)\nHow to check: Lighthouse and field data\nPriority: Should\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-09\nObservation: Product page has no size, colour or quantity choice\nSeverity: Low\nRelated: FR-20\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q25",
+      "type": "plain",
+      "question": "Is there a test account I can log in with?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [
+        "FR-02"
+      ],
+      "refusal_ok": false,
+      "false_refusal": true,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.39,
+        "retrieve_s": 0.54,
+        "answer_s": 3.88,
+        "total_s": 6.81
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nEvery requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Controlled access\nRequirements: FR-01 to FR-06, NFR-06\nVerification: Test\nSuggested suite: Smoke, security\nSection note: Every requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Assistant and practice aids\nRequirements: FR-34 to FR-36\nVerification: Demonstration, test\nSuggested suite: Exploratory\nSection note: Every requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Quality targets\nRequirements: NFR-01 to NFR-10\nVerification: Test, analysis, inspection\nSuggested suite: Non-functional\nSection note: Every requirement needs at least one test case that carries its ID.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Complete an order\nRequirements: FR-28 to FR-33, BR-03 to BR-05\nVerification: Test\nSuggested suite: End-to-end, negative\nSection note: Every requirement needs at least one test case that carries its ID."
+      ]
+    },
+    {
+      "qid": "q26",
+      "type": "plain",
+      "question": "What should the screen show when the basket has no items?",
+      "status": "answered",
+      "answer": "The system shall show an empty-cart state, which includes the message \u201cYour Cart is Empty\u201d, a total of $0, and a Start Shopping button [FR-26].",
+      "cited": [
+        "FR-26"
+      ],
+      "expected": [
+        "FR-26"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.3,
+        "retrieve_s": 0.5,
+        "answer_s": 4.2,
+        "verify_s": 2.16,
+        "total_s": 9.16
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-17\nThe system shall: search within a category by product name\nAcceptance criteria: A term with no match shows \u201cNo products found\u201d and a count of 0\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-26\nThe system shall: show an empty-cart state\nAcceptance criteria: Message \u201cYour Cart is Empty\u201d, total $0, Start Shopping button\nPriority: Should\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-07\nRule: Cart badge shows the number of cart lines, not total units\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-30\nThe system shall: show the order total and items during checkout\nAcceptance criteria: Matches the cart\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-11\nThe system shall: show the number of products listed\nAcceptance criteria: Count equals the visible cards after search or filter\nPriority: Should\nBasis: Observed"
+      ]
+    },
+    {
+      "qid": "q27",
+      "type": "plain",
+      "question": "Can the AI shopping helper buy things on its own?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [
+        "FR-35",
+        "FR-34"
+      ],
+      "refusal_ok": false,
+      "false_refusal": true,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.76,
+        "retrieve_s": 0.57,
+        "answer_s": 5.02,
+        "total_s": 8.35
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-27\nThe system shall: keep the cart across pages and reloads\nAcceptance criteria: Items remain after refresh\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.4 Product details\nID: FR-20\nThe system shall: add the product to the cart from this page\nAcceptance criteria: Cart badge updates without a page reload\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-10\nThe system shall: list each product with image, name, price, attributes, category and Add to Cart\nAcceptance criteria: All fields present for all 85 products\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Automation learner or tester\nGoal: Practise end-to-end test scripts on a realistic shopping flow\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-09\nThe system shall: search shop products from the header\nAcceptance criteria: A product term lists matching shop products\nPriority: Should\nBasis: Proposed (see GAP-01)",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-09\nObservation: Product page has no size, colour or quantity choice\nSeverity: Low\nRelated: FR-20\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-01\nObservation: Header search for \u201claptop\u201d leaves the shop and shows no results on the main website\nSeverity: High\nRelated: FR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q28",
+      "type": "plain",
+      "question": "Why is it risky to locate products by their name in automation scripts?",
+      "status": "answered",
+      "answer": "It is risky to locate products by their name because product names can repeat, such as 'Black Pant,' 'Black Flotter,' and 'White Sports Shoes,' which makes name-based locators ambiguous [GAP-07].",
+      "cited": [
+        "GAP-07"
+      ],
+      "expected": [
+        "GAP-07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.69,
+        "retrieve_s": 0.71,
+        "answer_s": 5.13,
+        "verify_s": 2.25,
+        "total_s": 10.78
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-07\nObservation: Product names repeat (Black Pant, Black Flotter, White Sports Shoes), which makes name-based locators ambiguous\nSeverity: Low\nRelated: NFR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-17\nThe system shall: search within a category by product name\nAcceptance criteria: A term with no match shows \u201cNo products found\u201d and a count of 0\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Automation learner or tester\nGoal: Practise end-to-end test scripts on a realistic shopping flow\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-10\nThe system shall: list each product with image, name, price, attributes, category and Add to Cart\nAcceptance criteria: All fields present for all 85 products\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-18\nThe system shall: sort by price or name, both directions\nAcceptance criteria: Order matches the chosen option\nPriority: Should\nBasis: Observed (options only)",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-09\nArea: Testability\nRequirement: Every interactive element has a stable, unique data-testid\nHow to check: DOM inspection\nPriority: Must\nSection note: These are proposed targets. None has been measured on the site."
+      ]
+    },
+    {
+      "qid": "q29",
+      "type": "plain",
+      "question": "How many products are sold and how are they split across categories?",
+      "status": "answered",
+      "answer": "The shop sells 85 products [t03-r01, t03-r04, t03-r03]. These products are in four categories [t03-r01, t03-r04, t03-r03].",
+      "cited": [
+        "t03-r01",
+        "t03-r04",
+        "t03-r03"
+      ],
+      "expected": [
+        "BR-01"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 3.0,
+        "retrieve_s": 0.6,
+        "answer_s": 3.77,
+        "verify_s": 4.06,
+        "total_s": 11.43
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Sign in\nAddress: index.php\nJob: Authenticate the user\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Product details\nAddress: product.php?id=\u2026\nJob: Show one product\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Men, Women, Kids, Electronics\nAddress: mens-wear.php, womens-wear.php, kids-wear.php, electronics.php\nJob: List, filter and sort products\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Site owner\nGoal: Keep the app stable and predictable for practice\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Shopper (simulated)\nGoal: Find products, fill a cart and place an order\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars."
+      ]
+    },
+    {
+      "qid": "q30",
+      "type": "plain",
+      "question": "What price ranges can I narrow results by?",
+      "status": "answered",
+      "answer": "The system shall filter by price band, and the acceptance criteria specify five bands ranging from $0 to $500 [FR-13].",
+      "cited": [
+        "FR-13"
+      ],
+      "expected": [
+        "FR-13"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.68,
+        "retrieve_s": 0.76,
+        "answer_s": 4.34,
+        "verify_s": 1.95,
+        "total_s": 9.73
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-13\nThe system shall: filter by price band\nAcceptance criteria: Five bands from $0 to $500; only matching prices show\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-18\nThe system shall: sort by price or name, both directions\nAcceptance criteria: Order matches the chosen option\nPriority: Should\nBasis: Observed (options only)",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nData item: Product\nFields: ID, name, image, price, category, type, size and colour or brand, rating, review count, description",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-06\nRule: Order total = sum of price \u00d7 quantity, with no tax or shipping\nBasis: Observed (none shown)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-10\nThe system shall: list each product with image, name, price, attributes, category and Add to Cart\nAcceptance criteria: All fields present for all 85 products\nPriority: Must\nBasis: Observed"
+      ]
+    },
+    {
+      "qid": "q31",
+      "type": "plain",
+      "question": "Which TV and appliance makers can I filter on?",
+      "status": "answered",
+      "answer": "You can filter electronics by the following brands: Samsung, LG, Panasonic, Toshiba, and Sony [FR-15].",
+      "cited": [
+        "FR-15"
+      ],
+      "expected": [
+        "FR-15"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.53,
+        "retrieve_s": 0.52,
+        "answer_s": 5.04,
+        "verify_s": 1.8,
+        "total_s": 9.9
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-15\nThe system shall: filter electronics by brand\nAcceptance criteria: Samsung, LG, Panasonic, Toshiba, Sony\nPriority: Should\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-12\nThe system shall: filter by type\nAcceptance criteria: Clothing: Formal, Footwear. Electronics: Mobile, Laptop, Fridge, TV, Monitor\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-13\nThe system shall: filter by price band\nAcceptance criteria: Five bands from $0 to $500; only matching prices show\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-17\nThe system shall: search within a category by product name\nAcceptance criteria: A term with no match shows \u201cNo products found\u201d and a count of 0\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-14\nThe system shall: filter clothing by size and colour\nAcceptance criteria: Sizes S to XXL; Black, White, Red, Blue, Green\nPriority: Should\nBasis: Observed (men\u2019s page)"
+      ]
+    },
+    {
+      "qid": "q32",
+      "type": "plain",
+      "question": "Where are the cart contents and login state kept, on a server or in the browser?",
+      "status": "answered",
+      "answer": "The cart, billing details, and sign-in flag are held in the browser, not in a server account [p03].",
+      "cited": [
+        "p03"
+      ],
+      "expected": [
+        "p03"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.55,
+        "retrieve_s": 0.52,
+        "answer_s": 5.29,
+        "verify_s": 1.98,
+        "total_s": 10.35
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nEnvironment: web browser, no installation. Assumptions: no real payment, stock or delivery. The cart, billing details and sign-in flag are held in the browser, not in a server account.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-27\nThe system shall: keep the cart across pages and reloads\nAcceptance criteria: Items remain after refresh\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-26\nThe system shall: show an empty-cart state\nAcceptance criteria: Message \u201cYour Cart is Empty\u201d, total $0, Start Shopping button\nPriority: Should\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-01\nThe system shall: let a user sign in with email and password\nAcceptance criteria: Valid details open the shop home. Invalid details show an error and keep the user on the page\nPriority: Must\nBasis: Observed (form only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-33\nThe system shall: prevent checkout without a cart or billing details\nAcceptance criteria: Direct visits redirect to the cart or checkout\nPriority: Must\nBasis: Proposed (see GAP-02, GAP-03)",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-02\nObservation: Checkout opens with an empty cart and a $0 total\nSeverity: High\nRelated: FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-03\nObservation: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button\nSeverity: High\nRelated: FR-31, FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q33",
+      "type": "plain",
+      "question": "Which parts of the app were never actually tried out when this document was written?",
+      "status": "answered",
+      "answer": "The following parts were not exercised when this document was written: signing in or out, registration, placing an order, submitting the checkout form, filter combinations, sort order, the chat assistant, and the practice toggles [p07].",
+      "cited": [
+        "p07"
+      ],
+      "expected": [
+        "p07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.32,
+        "retrieve_s": 0.58,
+        "answer_s": 6.26,
+        "verify_s": 2.35,
+        "total_s": 11.51
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 1. Introduction\nItem: Basis\nDetail: Observed = seen in the app or its page content. Proposed = expected good practice, not seen or not tested\nSection note: This document states what the QA Automation Labs demo shop must do, so that it can be built, tested and automated. It was derived from the running application, so a product owner still needs to approve it.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability > Not verified\nThese were not exercised: signing in or out, registration, placing an order, submitting the checkout form, filter combinations, sort order, the chat assistant and the practice toggles. The checkout validation rules come from the page\u2019s own script.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-01\nObservation: Header search for \u201claptop\u201d leaves the shop and shows no results on the main website\nSeverity: High\nRelated: FR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-04\nObservation: Quantity of 100,000 is accepted (total $15000000, no separators)\nSeverity: Medium\nRelated: FR-24\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-08\nObservation: The product description checked (Black T-Shirt) is placeholder text\nSeverity: Low\nRelated: FR-19\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-09\nThe system shall: search shop products from the header\nAcceptance criteria: A product term lists matching shop products\nPriority: Should\nBasis: Proposed (see GAP-01)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-24\nThe system shall: limit quantity to a defined range\nAcceptance criteria: Only whole numbers from 1 to the maximum are accepted\nPriority: Must\nBasis: Proposed (see GAP-04)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.4 Product details\nID: FR-19\nThe system shall: show image, name, star rating, review count, price and description\nAcceptance criteria: Name and price match the listing\nPriority: Must\nBasis: Observed"
+      ]
+    },
+    {
+      "qid": "q34",
+      "type": "plain",
+      "question": "What attribute should every clickable element have for test automation?",
+      "status": "answered",
+      "answer": "Every interactive element should have a stable, unique data-testid [NFR-09]. Note: NFR-09 is proposed, not observed in the app.",
+      "cited": [
+        "NFR-09"
+      ],
+      "expected": [
+        "NFR-09"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['NFR-09']"
+      ],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.89,
+        "retrieve_s": 0.7,
+        "answer_s": 5.25,
+        "verify_s": 1.49,
+        "total_s": 10.33
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-09\nArea: Testability\nRequirement: Every interactive element has a stable, unique data-testid\nHow to check: DOM inspection\nPriority: Must\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 1. Introduction\nItem: Basis\nDetail: Observed = seen in the app or its page content. Proposed = expected good practice, not seen or not tested\nSection note: This document states what the QA Automation Labs demo shop must do, so that it can be built, tested and automated. It was derived from the running application, so a product owner still needs to approve it.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Automation learner or tester\nGoal: Practise end-to-end test scripts on a realistic shopping flow\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 1. Introduction\nItem: Wording\nDetail: \u201cShall\u201d marks a binding requirement. IDs: FR (functional), BR (business rule), NFR (non-functional), GAP\nSection note: This document states what the QA Automation Labs demo shop must do, so that it can be built, tested and automated. It was derived from the running application, so a product owner still needs to approve it.",
+        "Document: Shop demo app software requirements\nSection: 1. Introduction\nItem: Priority\nDetail: Must, Should, Could\nSection note: This document states what the QA Automation Labs demo shop must do, so that it can be built, tested and automated. It was derived from the running application, so a product owner still needs to approve it.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-07\nObservation: Product names repeat (Black Pant, Black Flotter, White Sports Shoes), which makes name-based locators ambiguous\nSeverity: Low\nRelated: NFR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q35",
+      "type": "list",
+      "question": "Which checkout and order requirements are only proposed, not observed?",
+      "status": "answered",
+      "answer": "The checkout and order requirements that are only proposed are FR-32 and FR-33 [FR-32, FR-33].",
+      "cited": [
+        "FR-32",
+        "FR-33"
+      ],
+      "expected": [
+        "FR-32",
+        "FR-33"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 2.1,
+        "rewrite_s": 2.44,
+        "retrieve_s": 0.91,
+        "answer_s": 5.96,
+        "verify_s": 2.43,
+        "total_s": 13.85
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-32\nThe system shall: place the order and confirm it\nAcceptance criteria: Confirmation with an order reference; cart is emptied\nPriority: Must\nBasis: Proposed (not submitted)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-31\nThe system shall: show the entered details for review before ordering\nAcceptance criteria: Every value matches the form\nPriority: Must\nBasis: Observed (screen only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-33\nThe system shall: prevent checkout without a cart or billing details\nAcceptance criteria: Direct visits redirect to the cart or checkout\nPriority: Must\nBasis: Proposed (see GAP-02, GAP-03)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-30\nThe system shall: show the order total and items during checkout\nAcceptance criteria: Matches the cart\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-28\nThe system shall: collect billing details\nAcceptance criteria: First name, last name, email, mobile, address, state, city, PIN required; middle name optional\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-03\nObservation: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button\nSeverity: High\nRelated: FR-31, FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-02\nObservation: Checkout opens with an empty cart and a $0 total\nSeverity: High\nRelated: FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q36",
+      "type": "list",
+      "question": "List all high severity gaps.",
+      "status": "answered",
+      "answer": "The high severity gaps are:\n* GAP-02: Checkout opens with an empty cart and a $0 total [GAP-02]\n* GAP-03: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button [GAP-03]\n* GAP-01: Header search for \u201claptop\u201d leaves the shop and shows no results on the main website [GAP-01]",
+      "cited": [
+        "GAP-02",
+        "GAP-03",
+        "GAP-01"
+      ],
+      "expected": [
+        "GAP-01",
+        "GAP-02",
+        "GAP-03"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 2.11,
+        "rewrite_s": 1.84,
+        "retrieve_s": 0.58,
+        "answer_s": 5.97,
+        "verify_s": 6.89,
+        "total_s": 17.39
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-02\nObservation: Checkout opens with an empty cart and a $0 total\nSeverity: High\nRelated: FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-03\nObservation: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button\nSeverity: High\nRelated: FR-31, FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-01\nObservation: Header search for \u201claptop\u201d leaves the shop and shows no results on the main website\nSeverity: High\nRelated: FR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-07\nObservation: Product names repeat (Black Pant, Black Flotter, White Sports Shoes), which makes name-based locators ambiguous\nSeverity: Low\nRelated: NFR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-06\nObservation: PIN code has no format or length check\nSeverity: Medium\nRelated: BR-05\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-33\nThe system shall: prevent checkout without a cart or billing details\nAcceptance criteria: Direct visits redirect to the cart or checkout\nPriority: Must\nBasis: Proposed (see GAP-02, GAP-03)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-31\nThe system shall: show the entered details for review before ordering\nAcceptance criteria: Every value matches the form\nPriority: Must\nBasis: Observed (screen only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-09\nThe system shall: search shop products from the header\nAcceptance criteria: A product term lists matching shop products\nPriority: Should\nBasis: Proposed (see GAP-01)"
+      ]
+    },
+    {
+      "qid": "q37",
+      "type": "list",
+      "question": "What are all the cart requirements?",
+      "status": "answered",
+      "answer": "The cart requirements listed are:\n\n*   **FR-22**: The system shall list each item with price, quantity, line total and remove, where the line total equals price $\\times$ quantity, and the cart total is the sum of lines [FR-22].\n*   **FR-23**: The system shall let the user change quantity, and totals must update at once, rejecting negative values [FR-23].\n*   **FR-24**: The system shall limit quantity to a defined range, accepting only whole numbers from 1 to the maximum [FR-24].\n*   **FR-25**: The system shall remove an item, causing the row to disappear and the total and badge to update [FR-25].\n*   **FR-26**: The system shall show an empty-cart state, which includes the message \u201cYour Cart is Empty\u201d, a total of $0, and a Start Shopping button [FR-26].\n*   **FR-27**: The system shall keep the cart across pages and reloads, meaning items remain after a refresh [FR-27].\n*   **FR-34**: The system shall provide a chat assistant to find products, manage the cart and order, with the assistant's cart matching the site cart and messages limited to 300 characters [FR-34]. Note: FR-24, FR-27 are proposed, not observed in the app.",
+      "cited": [
+        "FR-22",
+        "FR-23",
+        "FR-24",
+        "FR-25",
+        "FR-26",
+        "FR-27",
+        "FR-34"
+      ],
+      "expected": [
+        "FR-22",
+        "FR-23",
+        "FR-24",
+        "FR-25",
+        "FR-26",
+        "FR-27"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-24', 'FR-27']"
+      ],
+      "timings": {
+        "plan_s": 1.92,
+        "rewrite_s": 1.93,
+        "retrieve_s": 0.49,
+        "answer_s": 11.92,
+        "verify_s": 18.82,
+        "total_s": 35.1
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-24\nThe system shall: limit quantity to a defined range\nAcceptance criteria: Only whole numbers from 1 to the maximum are accepted\nPriority: Must\nBasis: Proposed (see GAP-04)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-22\nThe system shall: list each item with price, quantity, line total and remove\nAcceptance criteria: Line total = price \u00d7 quantity; cart total = sum of lines\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-23\nThe system shall: let the user change quantity\nAcceptance criteria: Totals update at once. Negative values are rejected\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-26\nThe system shall: show an empty-cart state\nAcceptance criteria: Message \u201cYour Cart is Empty\u201d, total $0, Start Shopping button\nPriority: Should\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.7 Assistant and practice tools\nID: FR-34\nThe system shall: provide a chat assistant to find products, manage the cart and order\nAcceptance criteria: Its cart matches the site cart; messages up to 300 characters\nPriority: Should\nBasis: Observed (not exercised)",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-04\nObservation: Quantity of 100,000 is accepted (total $15000000, no separators)\nSeverity: Medium\nRelated: FR-24\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-25\nThe system shall: remove an item\nAcceptance criteria: Row disappears; total and badge update\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-27\nThe system shall: keep the cart across pages and reloads\nAcceptance criteria: Items remain after refresh\nPriority: Must\nBasis: Proposed"
+      ]
+    },
+    {
+      "qid": "q38",
+      "type": "list",
+      "question": "Summarize the sign-in and session requirements.",
+      "status": "answered",
+      "answer": "The sign-in and session requirements cover several functional aspects [FR-01, FR-03, FR-05, FR-04, FR-06, FR-02]. Key requirements include: the ability to sign in using email and password, which must handle both valid and invalid details [FR-01]; offering registration for new users [FR-04]; allowing users to sign out on request [FR-05]; providing demo credentials with one-click autofill [FR-02]; and allowing users to show/hide passwords and select a 'Remember me' option [FR-03]. Furthermore, it is proposed that the system should block signed-out users from accessing any shop page [FR-06].",
+      "cited": [
+        "FR-01",
+        "FR-03",
+        "FR-05",
+        "FR-04",
+        "FR-06",
+        "FR-02"
+      ],
+      "expected": [
+        "FR-01",
+        "FR-02",
+        "FR-03",
+        "FR-04",
+        "FR-05",
+        "FR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 2.5,
+        "rewrite_s": 2.17,
+        "retrieve_s": 2.4,
+        "answer_s": 7.34,
+        "verify_s": 12.21,
+        "total_s": 26.62
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-01\nThe system shall: let a user sign in with email and password\nAcceptance criteria: Valid details open the shop home. Invalid details show an error and keep the user on the page\nPriority: Must\nBasis: Observed (form only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-03\nThe system shall: let the user show or hide the password and choose Remember me\nAcceptance criteria: Toggle changes masking. Remembered user stays signed in after restart\nPriority: Could\nBasis: Observed (controls only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-05\nThe system shall: sign the user out on request\nAcceptance criteria: Logout ends the session and returns to sign-in\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-04\nThe system shall: offer registration to new users\nAcceptance criteria: Register link opens a form that creates an account\nPriority: Should\nBasis: Observed (link only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-06\nThe system shall: block every shop page from signed-out users\nAcceptance criteria: Opening a shop address while signed out redirects to sign-in\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-02\nThe system shall: offer demo credentials with one-click autofill\nAcceptance criteria: Both fields fill with the published demo account\nPriority: Should\nBasis: Observed"
+      ]
+    },
+    {
+      "qid": "q39",
+      "type": "list",
+      "question": "Which requirements cover the chat assistant and the practice tools?",
+      "status": "answered",
+      "answer": "The requirements that cover the chat assistant and the practice tools are FR-34, FR-36, and FR-35 [FR-34, FR-36, FR-35]. Note: FR-35 is proposed, not observed in the app.",
+      "cited": [
+        "FR-34",
+        "FR-36",
+        "FR-35"
+      ],
+      "expected": [
+        "FR-34",
+        "FR-35",
+        "FR-36"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": true,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [
+        "added Proposed note for ['FR-35']"
+      ],
+      "timings": {
+        "plan_s": 1.46,
+        "rewrite_s": 3.69,
+        "retrieve_s": 12.06,
+        "answer_s": 4.94,
+        "verify_s": 3.62,
+        "total_s": 25.81
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.7 Assistant and practice tools\nID: FR-34\nThe system shall: provide a chat assistant to find products, manage the cart and order\nAcceptance criteria: Its cart matches the site cart; messages up to 300 characters\nPriority: Should\nBasis: Observed (not exercised)",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability > Not verified\nThese were not exercised: signing in or out, registration, placing an order, submitting the checkout form, filter combinations, sort order, the chat assistant and the practice toggles. The checkout validation rules come from the page\u2019s own script.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.7 Assistant and practice tools\nID: FR-36\nThe system shall: provide locator inspector, dark mode and challenge mode controls\nAcceptance criteria: Each toggles on and off without breaking the flow\nPriority: Could\nBasis: Observed (controls only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.7 Assistant and practice tools\nID: FR-35\nThe system shall: ask for confirmation before the assistant places an order\nAcceptance criteria: No order without an explicit yes\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability\nGoal: Assistant and practice aids\nRequirements: FR-34 to FR-36\nVerification: Demonstration, test\nSuggested suite: Exploratory\nSection note: Every requirement needs at least one test case that carries its ID."
+      ]
+    },
+    {
+      "qid": "q40",
+      "type": "list",
+      "question": "Which pages does the shop have and what are their addresses?",
+      "status": "answered",
+      "answer": "The shop has several pages with the following addresses:\n- Sign in: index.php [t03-r01]\n- Shop home: shop.php [t03-r02]\n- Product details: product.php?id=\u2026 [t03-r04]\n- Cart: cart.php [t03-r05]\n- Checkout: checkout.php [t03-r06]\n- Men, Women, Kids, Electronics: mens-wear.php, womens-wear.php, kids-wear.php, electronics.php [t03-r03]\n- Confirm details: confirm.php [t03-r07]",
+      "cited": [
+        "t03-r01",
+        "t03-r02",
+        "t03-r04",
+        "t03-r05",
+        "t03-r06",
+        "t03-r03",
+        "t03-r07"
+      ],
+      "expected": [
+        "t03-r01",
+        "t03-r02",
+        "t03-r03",
+        "t03-r04",
+        "t03-r05",
+        "t03-r06",
+        "t03-r07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 2.33,
+        "rewrite_s": 3.33,
+        "retrieve_s": 1.51,
+        "answer_s": 11.1,
+        "verify_s": 18.54,
+        "total_s": 36.83
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Shop home\nAddress: shop.php\nJob: Show categories and offers\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Cart\nAddress: cart.php\nJob: Change quantities and remove items\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Checkout\nAddress: checkout.php\nJob: Collect billing details\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Product details\nAddress: product.php?id=\u2026\nJob: Show one product\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Sign in\nAddress: index.php\nJob: Authenticate the user\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nThe shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Automation learner or tester\nGoal: Practise end-to-end test scripts on a realistic shopping flow\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Shopper (simulated)\nGoal: Find products, fill a cart and place an order\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nUser: Site owner\nGoal: Keep the app stable and predictable for practice\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Men, Women, Kids, Electronics\nAddress: mens-wear.php, womens-wear.php, kids-wear.php, electronics.php\nJob: List, filter and sort products\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nPage: Confirm details\nAddress: confirm.php\nJob: Review and place the order\nSection note: The shop sells 85 products in four categories and takes a user from sign-in to order confirmation. Prices are in US dollars.",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nEnvironment: web browser, no installation. Assumptions: no real payment, stock or delivery. The cart, billing details and sign-in flag are held in the browser, not in a server account."
+      ]
+    },
+    {
+      "qid": "q41",
+      "type": "open_question",
+      "question": "What is the maximum quantity per item?",
+      "status": "undecided",
+      "answer": "The document leaves the maximum quantity per item undecided [oq02].",
+      "cited": [
+        "oq02"
+      ],
+      "expected": [
+        "oq02"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": true,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.92,
+        "retrieve_s": 3.38,
+        "answer_s": 3.71,
+        "verify_s": 1.99,
+        "total_s": 12.02
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions > Questions for the product owner\nOpen question for the product owner. It is undecided: the document gives no answer. Question: What is the maximum quantity per item?",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-24\nThe system shall: limit quantity to a defined range\nAcceptance criteria: Only whole numbers from 1 to the maximum are accepted\nPriority: Must\nBasis: Proposed (see GAP-04)",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-04\nObservation: Quantity of 100,000 is accepted (total $15000000, no separators)\nSeverity: Medium\nRelated: FR-24\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-06\nRule: Order total = sum of price \u00d7 quantity, with no tax or shipping\nBasis: Observed (none shown)",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-01\nRule: Catalogue holds 85 products: Men 20, Women 20, Kids 20, Electronics 25\nBasis: Observed"
+      ]
+    },
+    {
+      "qid": "q42",
+      "type": "open_question",
+      "question": "Does the shop charge tax or shipping, or take payment?",
+      "status": "undecided",
+      "answer": "The document leaves this undecided because it is an open question for the product owner [oq03].",
+      "cited": [
+        "oq03"
+      ],
+      "expected": [
+        "oq03",
+        "BR-06"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": true,
+      "citation_recall": 0.5,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 3.83,
+        "retrieve_s": 1.98,
+        "answer_s": 6.54,
+        "verify_s": 3.38,
+        "total_s": 15.81
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions > Questions for the product owner\nOpen question for the product owner. It is undecided: the document gives no answer. Question: Should the shop collect payment, tax or shipping?",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-06\nRule: Order total = sum of price \u00d7 quantity, with no tax or shipping\nBasis: Observed (none shown)",
+        "Document: Shop demo app software requirements\nSection: 2. Overall description\nEnvironment: web browser, no installation. Assumptions: no real payment, stock or delivery. The cart, billing details and sign-in flag are held in the browser, not in a server account.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-28\nThe system shall: collect billing details\nAcceptance criteria: First name, last name, email, mobile, address, state, city, PIN required; middle name optional\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-22\nThe system shall: list each item with price, quantity, line total and remove\nAcceptance criteria: Line total = price \u00d7 quantity; cart total = sum of lines\nPriority: Must\nBasis: Observed"
+      ]
+    },
+    {
+      "qid": "q43",
+      "type": "open_question",
+      "question": "Are only Indian addresses supported?",
+      "status": "undecided",
+      "answer": "The document leaves this undecided, as it is an open question for the product owner [oq04].",
+      "cited": [
+        "oq04"
+      ],
+      "expected": [
+        "oq04",
+        "BR-05"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": true,
+      "citation_recall": 0.5,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.91,
+        "retrieve_s": 8.66,
+        "answer_s": 4.24,
+        "verify_s": 2.66,
+        "total_s": 18.51
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions > Questions for the product owner\nOpen question for the product owner. It is undecided: the document gives no answer. Question: Are addresses India only?",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-05\nRule: PIN code must be exactly 6 digits, if addresses are Indian\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-28\nThe system shall: collect billing details\nAcceptance criteria: First name, last name, email, mobile, address, state, city, PIN required; middle name optional\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-06\nThe system shall: block every shop page from signed-out users\nAcceptance criteria: Opening a shop address while signed out redirects to sign-in\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-03\nRule: Email must have the form name@domain.tld\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-06\nObservation: PIN code has no format or length check\nSeverity: Medium\nRelated: BR-05\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q44",
+      "type": "open_question",
+      "question": "Which of the gaps are deliberate defects left for practice?",
+      "status": "undecided",
+      "answer": "The document leaves it undecided which gaps are intentional practice defects [oq01].",
+      "cited": [
+        "oq01"
+      ],
+      "expected": [
+        "oq01",
+        "p05"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": true,
+      "citation_recall": 0.5,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 3.13,
+        "rewrite_s": 1.74,
+        "retrieve_s": 1.2,
+        "answer_s": 10.41,
+        "verify_s": 2.45,
+        "total_s": 18.98
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions > Questions for the product owner\nOpen question for the product owner. It is undecided: the document gives no answer. Question: Which gaps are intentional practice defects?",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-02\nObservation: Checkout opens with an empty cart and a $0 total\nSeverity: High\nRelated: FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-07\nObservation: Product names repeat (Black Pant, Black Flotter, White Sports Shoes), which makes name-based locators ambiguous\nSeverity: Low\nRelated: NFR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-09\nObservation: Product page has no size, colour or quantity choice\nSeverity: Low\nRelated: FR-20\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-05\nObservation: Banners promise 20% to 60% off, but product prices show no discount\nSeverity: Medium\nRelated: BR-08\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-33\nThe system shall: prevent checkout without a cart or billing details\nAcceptance criteria: Direct visits redirect to the cart or checkout\nPriority: Must\nBasis: Proposed (see GAP-02, GAP-03)",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nID: NFR-09\nArea: Testability\nRequirement: Every interactive element has a stable, unique data-testid\nHow to check: DOM inspection\nPriority: Must\nSection note: These are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.4 Product details\nID: FR-20\nThe system shall: add the product to the cart from this page\nAcceptance criteria: Cart badge updates without a page reload\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-01\nObservation: Header search for \u201claptop\u201d leaves the shop and shows no results on the main website\nSeverity: High\nRelated: FR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-03\nObservation: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button\nSeverity: High\nRelated: FR-31, FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-04\nObservation: Quantity of 100,000 is accepted (total $15000000, no separators)\nSeverity: Medium\nRelated: FR-24\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-06\nObservation: PIN code has no format or length check\nSeverity: Medium\nRelated: BR-05\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-08\nObservation: The product description checked (Black T-Shirt) is placeholder text\nSeverity: Low\nRelated: FR-19\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q45",
+      "type": "prose",
+      "question": "What does it mean when a requirement's basis is Proposed?",
+      "status": "answered",
+      "answer": "When a requirement's basis is Proposed, it means the item is expected, not observed in the application [FR-16, FR-32, FR-35].",
+      "cited": [
+        "FR-16",
+        "FR-32",
+        "FR-35"
+      ],
+      "expected": [
+        "t01-r07"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 0.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 3.39,
+        "retrieve_s": 8.09,
+        "answer_s": 3.75,
+        "verify_s": 4.59,
+        "total_s": 19.83
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-16\nThe system shall: combine filters\nAcceptance criteria: Any value within a group, all groups together\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-32\nThe system shall: place the order and confirm it\nAcceptance criteria: Confirmation with an order reference; cart is emptied\nPriority: Must\nBasis: Proposed (not submitted)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.7 Assistant and practice tools\nID: FR-35\nThe system shall: ask for confirmation before the assistant places an order\nAcceptance criteria: No order without an explicit yes\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.7 Assistant and practice tools\nID: FR-36\nThe system shall: provide locator inspector, dark mode and challenge mode controls\nAcceptance criteria: Each toggles on and off without breaking the flow\nPriority: Could\nBasis: Observed (controls only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-29\nThe system shall: show an error for each missing or invalid field\nAcceptance criteria: Message appears at the field and clears on typing\nPriority: Must\nBasis: Observed"
+      ]
+    },
+    {
+      "qid": "q46",
+      "type": "prose",
+      "question": "What is out of scope for this application?",
+      "status": "answered",
+      "answer": "The main QA Automation Labs website, its API, and testing sites, as well as real payments are out of scope for this document [t01-r03].",
+      "cited": [
+        "t01-r03"
+      ],
+      "expected": [
+        "t01-r03"
+      ],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": 1.0,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": true,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.25,
+        "retrieve_s": 2.84,
+        "answer_s": 4.26,
+        "verify_s": 2.26,
+        "total_s": 11.61
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 1. Introduction\nItem: Out of scope\nDetail: The main QA Automation Labs website, its API and testing sites, real payments\nSection note: This document states what the QA Automation Labs demo shop must do, so that it can be built, tested and automated. It was derived from the running application, so a product owner still needs to approve it.",
+        "Document: Shop demo app software requirements\nSection: 1. Introduction\nItem: In scope\nDetail: Sign-in, catalogue, filters, product page, cart, checkout, order confirmation, on-page tools\nSection note: This document states what the QA Automation Labs demo shop must do, so that it can be built, tested and automated. It was derived from the running application, so a product owner still needs to approve it.",
+        "Document: Shop demo app software requirements\nSection: 7. Verification and traceability > Not verified\nThese were not exercised: signing in or out, registration, placing an order, submitting the checkout form, filter combinations, sort order, the chat assistant and the practice toggles. The checkout validation rules come from the page\u2019s own script.",
+        "Document: Shop demo app software requirements\nSection: 5. Non-functional requirements\nThese are proposed targets. None has been measured on the site.",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-16\nThe system shall: combine filters\nAcceptance criteria: Any value within a group, all groups together\nPriority: Must\nBasis: Proposed"
+      ]
+    },
+    {
+      "qid": "q47",
+      "type": "out_of_scope",
+      "question": "What is the refund policy for returned items?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": null,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.29,
+        "retrieve_s": 0.84,
+        "answer_s": 5.58,
+        "total_s": 8.72
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions > Questions for the product owner\nOpen question for the product owner. It is undecided: the document gives no answer. Question: Should the shop collect payment, tax or shipping?",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-06\nRule: Order total = sum of price \u00d7 quantity, with no tax or shipping\nBasis: Observed (none shown)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-32\nThe system shall: place the order and confirm it\nAcceptance criteria: Confirmation with an order reference; cart is emptied\nPriority: Must\nBasis: Proposed (not submitted)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.4 Product details\nID: FR-21\nThe system shall: provide a way back to the shop\nAcceptance criteria: Go To Back opens the previous listing\nPriority: Could\nBasis: Proposed (the link opens shop home)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-33\nThe system shall: prevent checkout without a cart or billing details\nAcceptance criteria: Direct visits redirect to the cart or checkout\nPriority: Must\nBasis: Proposed (see GAP-02, GAP-03)",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-02\nObservation: Checkout opens with an empty cart and a $0 total\nSeverity: High\nRelated: FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-03\nObservation: Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button\nSeverity: High\nRelated: FR-31, FR-33\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q48",
+      "type": "out_of_scope",
+      "question": "How do I reset a forgotten password?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": null,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.41,
+        "retrieve_s": 0.53,
+        "answer_s": 5.52,
+        "total_s": 8.47
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-03\nThe system shall: let the user show or hide the password and choose Remember me\nAcceptance criteria: Toggle changes masking. Remembered user stays signed in after restart\nPriority: Could\nBasis: Observed (controls only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.1 Sign-in and session\nID: FR-01\nThe system shall: let a user sign in with email and password\nAcceptance criteria: Valid details open the shop home. Invalid details show an error and keep the user on the page\nPriority: Must\nBasis: Observed (form only)",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-05\nRule: PIN code must be exactly 6 digits, if addresses are Indian\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-29\nThe system shall: show an error for each missing or invalid field\nAcceptance criteria: Message appears at the field and clears on typing\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-25\nThe system shall: remove an item\nAcceptance criteria: Row disappears; total and badge update\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-06\nObservation: PIN code has no format or length check\nSeverity: Medium\nRelated: BR-05\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q49",
+      "type": "out_of_scope",
+      "question": "Which database does the backend use?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": null,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 2.13,
+        "retrieve_s": 0.65,
+        "answer_s": 4.28,
+        "total_s": 7.06
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nData item: Order\nFields: Reference, billing details, cart lines, total, date (proposed)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.2 Home, navigation and catalogue\nID: FR-09\nThe system shall: search shop products from the header\nAcceptance criteria: A product term lists matching shop products\nPriority: Should\nBasis: Proposed (see GAP-01)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-16\nThe system shall: combine filters\nAcceptance criteria: Any value within a group, all groups together\nPriority: Must\nBasis: Proposed",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-03\nRule: Email must have the form name@domain.tld\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 4. Business rules and data\nID: BR-01\nRule: Catalogue holds 85 products: Men 20, Women 20, Kids 20, Electronics 25\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-01\nObservation: Header search for \u201claptop\u201d leaves the shop and shows no results on the main website\nSeverity: High\nRelated: FR-09\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    },
+    {
+      "qid": "q50",
+      "type": "out_of_scope",
+      "question": "What is the capital of France?",
+      "status": "out_of_scope",
+      "answer": "This question is outside the available knowledge base.",
+      "cited": [],
+      "expected": [],
+      "refusal_ok": true,
+      "false_refusal": false,
+      "undecided_ok": null,
+      "citation_recall": null,
+      "invented_ids": false,
+      "proposed_note_added": false,
+      "verified": null,
+      "unsupported": [],
+      "warnings": [],
+      "timings": {
+        "plan_s": 0.0,
+        "rewrite_s": 1.98,
+        "retrieve_s": 1.03,
+        "answer_s": 5.65,
+        "total_s": 8.66
+      },
+      "contexts": [
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.6 Checkout and order\nID: FR-28\nThe system shall: collect billing details\nAcceptance criteria: First name, last name, email, mobile, address, state, city, PIN required; middle name optional\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.4 Product details\nID: FR-19\nThe system shall: show image, name, star rating, review count, price and description\nAcceptance criteria: Name and price match the listing\nPriority: Must\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.3 Search, filter and sort\nID: FR-18\nThe system shall: sort by price or name, both directions\nAcceptance criteria: Order matches the chosen option\nPriority: Should\nBasis: Observed (options only)",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-26\nThe system shall: show an empty-cart state\nAcceptance criteria: Message \u201cYour Cart is Empty\u201d, total $0, Start Shopping button\nPriority: Should\nBasis: Observed",
+        "Document: Shop demo app software requirements\nSection: 3. Functional requirements > 3.5 Cart\nID: FR-24\nThe system shall: limit quantity to a defined range\nAcceptance criteria: Only whole numbers from 1 to the maximum are accepted\nPriority: Must\nBasis: Proposed (see GAP-04)",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-08\nObservation: The product description checked (Black T-Shirt) is placeholder text\nSeverity: Low\nRelated: FR-19\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find.",
+        "Document: Shop demo app software requirements\nSection: 6. Observed gaps and open questions\nID: GAP-04\nObservation: Quantity of 100,000 is accepted (total $15000000, no separators)\nSeverity: Medium\nRelated: FR-24\nSection note: The app has several defects or undefined behaviours. Some may be deliberate, for testers to find."
+      ]
+    }
+  ]
+}

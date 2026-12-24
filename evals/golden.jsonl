@@ -1,0 +1,50 @@
+{"qid": "q01", "type": "id", "persona": "tester", "question": "What are the acceptance criteria for FR-24?", "expected": ["FR-24"]}
+{"qid": "q02", "type": "id", "persona": "po", "question": "Is FR-06 observed in the app or only proposed?", "expected": ["FR-06"]}
+{"qid": "q03", "type": "id", "persona": "developer", "question": "What does BR-07 say about the cart badge?", "expected": ["BR-07"]}
+{"qid": "q04", "type": "id", "persona": "tester", "question": "Which requirement is GAP-01 linked to, and what does that requirement cover?", "expected": ["GAP-01", "FR-09"]}
+{"qid": "q05", "type": "id", "persona": "po", "question": "What priority does NFR-03 have?", "expected": ["NFR-03"]}
+{"qid": "q06", "type": "id", "persona": "tester", "question": "fr 33 acceptance criteria", "expected": ["FR-33"]}
+{"qid": "q07", "type": "id", "persona": "tester", "question": "What is GAP-07 about?", "expected": ["GAP-07"]}
+{"qid": "q08", "type": "id", "persona": "developer", "question": "Explain BR-05", "expected": ["BR-05"]}
+{"qid": "q09", "type": "id", "persona": "tester", "question": "How do we verify NFR-06?", "expected": ["NFR-06"]}
+{"qid": "q10", "type": "id", "persona": "developer", "question": "What does FR-35 require from the chat assistant?", "expected": ["FR-35"]}
+{"qid": "q11", "type": "id", "persona": "tester", "question": "gap-3 severity", "expected": ["GAP-03"]}
+{"qid": "q12", "type": "id", "persona": "po", "question": "What is the basis for FR-21 and why?", "expected": ["FR-21"]}
+{"qid": "q13", "type": "plain", "persona": "developer", "question": "How many units of one product can a shopper put in the basket?", "expected": ["FR-24", "GAP-04", "oq02"]}
+{"qid": "q14", "type": "plain", "persona": "tester", "question": "What happens if someone opens the order review page directly without going through checkout?", "expected": ["GAP-03", "FR-33"]}
+{"qid": "q15", "type": "plain", "persona": "po", "question": "Can people reach the shop pages without logging in?", "expected": ["FR-06"]}
+{"qid": "q16", "type": "plain", "persona": "tester", "question": "Can I go to checkout when my basket has nothing in it?", "expected": ["GAP-02", "FR-33"]}
+{"qid": "q17", "type": "plain", "persona": "developer", "question": "What format must the phone number have?", "expected": ["BR-04"]}
+{"qid": "q18", "type": "plain", "persona": "developer", "question": "How is the order amount worked out? Are taxes or delivery charges added?", "expected": ["BR-06"]}
+{"qid": "q19", "type": "plain", "persona": "tester", "question": "Do the items in my basket survive a browser refresh?", "expected": ["FR-27"]}
+{"qid": "q20", "type": "plain", "persona": "tester", "question": "What happens when I type laptop into the search box at the top of the page?", "expected": ["GAP-01", "FR-09"]}
+{"qid": "q21", "type": "plain", "persona": "po", "question": "Are the discounts promised on the banners actually applied to prices?", "expected": ["GAP-05", "BR-08"]}
+{"qid": "q22", "type": "plain", "persona": "developer", "question": "What validation is there for the postal code?", "expected": ["GAP-06", "BR-05"]}
+{"qid": "q23", "type": "plain", "persona": "tester", "question": "Which web browsers must the shop work on?", "expected": ["NFR-04"]}
+{"qid": "q24", "type": "plain", "persona": "developer", "question": "How fast should pages load?", "expected": ["NFR-01"]}
+{"qid": "q25", "type": "plain", "persona": "tester", "question": "Is there a test account I can log in with?", "expected": ["FR-02"]}
+{"qid": "q26", "type": "plain", "persona": "tester", "question": "What should the screen show when the basket has no items?", "expected": ["FR-26"]}
+{"qid": "q27", "type": "plain", "persona": "developer", "question": "Can the AI shopping helper buy things on its own?", "expected": ["FR-35", "FR-34"]}
+{"qid": "q28", "type": "plain", "persona": "tester", "question": "Why is it risky to locate products by their name in automation scripts?", "expected": ["GAP-07"]}
+{"qid": "q29", "type": "plain", "persona": "developer", "question": "How many products are sold and how are they split across categories?", "expected": ["BR-01"]}
+{"qid": "q30", "type": "plain", "persona": "tester", "question": "What price ranges can I narrow results by?", "expected": ["FR-13"]}
+{"qid": "q31", "type": "plain", "persona": "tester", "question": "Which TV and appliance makers can I filter on?", "expected": ["FR-15"]}
+{"qid": "q32", "type": "plain", "persona": "po", "question": "Where are the cart contents and login state kept, on a server or in the browser?", "expected": ["p03"]}
+{"qid": "q33", "type": "plain", "persona": "tester", "question": "Which parts of the app were never actually tried out when this document was written?", "expected": ["p07"]}
+{"qid": "q34", "type": "plain", "persona": "developer", "question": "What attribute should every clickable element have for test automation?", "expected": ["NFR-09"]}
+{"qid": "q35", "type": "list", "persona": "po", "question": "Which checkout and order requirements are only proposed, not observed?", "expected": ["FR-32", "FR-33"]}
+{"qid": "q36", "type": "list", "persona": "tester", "question": "List all high severity gaps.", "expected": ["GAP-01", "GAP-02", "GAP-03"]}
+{"qid": "q37", "type": "list", "persona": "tester", "question": "What are all the cart requirements?", "expected": ["FR-22", "FR-23", "FR-24", "FR-25", "FR-26", "FR-27"]}
+{"qid": "q38", "type": "list", "persona": "po", "question": "Summarize the sign-in and session requirements.", "expected": ["FR-01", "FR-02", "FR-03", "FR-04", "FR-05", "FR-06"]}
+{"qid": "q39", "type": "list", "persona": "developer", "question": "Which requirements cover the chat assistant and the practice tools?", "expected": ["FR-34", "FR-35", "FR-36"]}
+{"qid": "q40", "type": "list", "persona": "tester", "question": "Which pages does the shop have and what are their addresses?", "expected": ["t03-r01", "t03-r02", "t03-r03", "t03-r04", "t03-r05", "t03-r06", "t03-r07"]}
+{"qid": "q41", "type": "open_question", "persona": "developer", "question": "What is the maximum quantity per item?", "expected": ["oq02"]}
+{"qid": "q42", "type": "open_question", "persona": "po", "question": "Does the shop charge tax or shipping, or take payment?", "expected": ["oq03", "BR-06"]}
+{"qid": "q43", "type": "open_question", "persona": "developer", "question": "Are only Indian addresses supported?", "expected": ["oq04", "BR-05"]}
+{"qid": "q44", "type": "open_question", "persona": "tester", "question": "Which of the gaps are deliberate defects left for practice?", "expected": ["oq01", "p05"]}
+{"qid": "q45", "type": "prose", "persona": "tester", "question": "What does it mean when a requirement's basis is Proposed?", "expected": ["t01-r07"]}
+{"qid": "q46", "type": "prose", "persona": "po", "question": "What is out of scope for this application?", "expected": ["t01-r03"]}
+{"qid": "q47", "type": "out_of_scope", "persona": "po", "question": "What is the refund policy for returned items?", "expected": []}
+{"qid": "q48", "type": "out_of_scope", "persona": "tester", "question": "How do I reset a forgotten password?", "expected": []}
+{"qid": "q49", "type": "out_of_scope", "persona": "developer", "question": "Which database does the backend use?", "expected": []}
+{"qid": "q50", "type": "out_of_scope", "persona": "po", "question": "What is the capital of France?", "expected": []}

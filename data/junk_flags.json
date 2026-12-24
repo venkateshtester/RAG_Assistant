@@ -1,0 +1,810 @@
+[
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::p01",
+    "text_hash": "a75c2725181664ad",
+    "useless": false,
+    "reason": "States the document's purpose and context.",
+    "decision": "keep",
+    "seconds": 1.29
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t01-r01",
+    "text_hash": "7029712510fa7810",
+    "useless": false,
+    "reason": "Contains product name, URL, and purpose of the document.",
+    "decision": "keep",
+    "seconds": 0.76
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t01-r02",
+    "text_hash": "5c3c346d4feaf5aa",
+    "useless": false,
+    "reason": "Contains scope details and context for the document.",
+    "decision": "keep",
+    "seconds": 0.68
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t01-r03",
+    "text_hash": "d689e6710799aa94",
+    "useless": false,
+    "reason": "Contains scope exclusions and document context.",
+    "decision": "keep",
+    "seconds": 0.64
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t01-r04",
+    "text_hash": "375ec8914e07885f",
+    "useless": false,
+    "reason": "Contains document context and purpose.",
+    "decision": "keep",
+    "seconds": 0.61
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t01-r05",
+    "text_hash": "afc0ccfd1e49d3e0",
+    "useless": false,
+    "reason": "Defines requirement types and document context.",
+    "decision": "keep",
+    "seconds": 0.65
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t01-r06",
+    "text_hash": "570e792cf1b1e8c6",
+    "useless": false,
+    "reason": "Contains document context, priority levels, and scope.",
+    "decision": "keep",
+    "seconds": 0.58
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t01-r07",
+    "text_hash": "bb623b4794ee9307",
+    "useless": false,
+    "reason": "Contains definitions (Observed, Proposed) and context.",
+    "decision": "keep",
+    "seconds": 0.67
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::p02",
+    "text_hash": "7cdaa4e85ad3393d",
+    "useless": false,
+    "reason": "Contains product count, categories, and currency.",
+    "decision": "keep",
+    "seconds": 0.54
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t02-r01",
+    "text_hash": "e854a1ac4022756e",
+    "useless": false,
+    "reason": "Contains product count, categories, and scope details.",
+    "decision": "keep",
+    "seconds": 0.59
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t02-r02",
+    "text_hash": "42ac78c659efcba2",
+    "useless": false,
+    "reason": "Contains user, goal, and scope details.",
+    "decision": "keep",
+    "seconds": 0.55
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t02-r03",
+    "text_hash": "4b9684ea7e980418",
+    "useless": false,
+    "reason": "Contains product count, categories, and price currency.",
+    "decision": "keep",
+    "seconds": 0.6
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t03-r01",
+    "text_hash": "e7242d5a0219d0b0",
+    "useless": false,
+    "reason": "Contains product count, categories, and currency details.",
+    "decision": "keep",
+    "seconds": 0.59
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t03-r02",
+    "text_hash": "5a8134c9561da11a",
+    "useless": false,
+    "reason": "Contains product count, categories, and process flow.",
+    "decision": "keep",
+    "seconds": 0.59
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t03-r03",
+    "text_hash": "75cbb37170c8d3bb",
+    "useless": false,
+    "reason": "Contains product count, categories, and job description.",
+    "decision": "keep",
+    "seconds": 0.68
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t03-r04",
+    "text_hash": "d323fb0de263aaea",
+    "useless": false,
+    "reason": "Contains product count, categories, and price currency.",
+    "decision": "keep",
+    "seconds": 0.62
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t03-r05",
+    "text_hash": "a6c1432f0b02ea10",
+    "useless": false,
+    "reason": "Contains product count, categories, and process flow.",
+    "decision": "keep",
+    "seconds": 0.58
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t03-r06",
+    "text_hash": "ae90236044c1a7e8",
+    "useless": false,
+    "reason": "Contains product count, categories, and process flow details.",
+    "decision": "keep",
+    "seconds": 0.62
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t03-r07",
+    "text_hash": "adda50f5c8464990",
+    "useless": false,
+    "reason": "Contains product count, categories, and process flow details.",
+    "decision": "keep",
+    "seconds": 0.62
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::p03",
+    "text_hash": "e72739ee07584a30",
+    "useless": false,
+    "reason": "Contains environment, assumptions, and data about the app.",
+    "decision": "keep",
+    "seconds": 0.58
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-01",
+    "text_hash": "543d5b387d45b13b",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-01).",
+    "decision": "keep",
+    "seconds": 0.68
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-02",
+    "text_hash": "89f86181032c96d3",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-02).",
+    "decision": "keep",
+    "seconds": 0.54
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-03",
+    "text_hash": "a2cf915ba3993449",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-03).",
+    "decision": "keep",
+    "seconds": 0.58
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-04",
+    "text_hash": "40bd534b2e1dde96",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-04).",
+    "decision": "keep",
+    "seconds": 0.59
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-05",
+    "text_hash": "05ea8334870893e2",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-05).",
+    "decision": "keep",
+    "seconds": 0.58
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-06",
+    "text_hash": "524f847fd5dd7b6a",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-06).",
+    "decision": "keep",
+    "seconds": 0.58
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-07",
+    "text_hash": "9c04c28656c6e841",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-07).",
+    "decision": "keep",
+    "seconds": 0.58
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-08",
+    "text_hash": "f1c8bc5022f9081b",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-08).",
+    "decision": "keep",
+    "seconds": 0.6
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-09",
+    "text_hash": "53c3f5541b8fcf6f",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-09).",
+    "decision": "keep",
+    "seconds": 0.59
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-10",
+    "text_hash": "ab2d1bc4857bd0c1",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-10).",
+    "decision": "keep",
+    "seconds": 0.68
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-11",
+    "text_hash": "f62bcba59a968beb",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-11).",
+    "decision": "keep",
+    "seconds": 0.72
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-12",
+    "text_hash": "a37491f3a4bf45a9",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-12).",
+    "decision": "keep",
+    "seconds": 0.71
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-13",
+    "text_hash": "d9aa69e27f972dea",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-13).",
+    "decision": "keep",
+    "seconds": 0.65
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-14",
+    "text_hash": "fb95c4a13cd9ae40",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-14).",
+    "decision": "keep",
+    "seconds": 0.57
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-15",
+    "text_hash": "381bf222955ce275",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-15).",
+    "decision": "keep",
+    "seconds": 0.6
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-16",
+    "text_hash": "85a67d151439299c",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-16).",
+    "decision": "keep",
+    "seconds": 0.59
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-17",
+    "text_hash": "e2fadf32281a21d6",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-17).",
+    "decision": "keep",
+    "seconds": 0.57
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-18",
+    "text_hash": "0069cca4a6cb7985",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-18).",
+    "decision": "keep",
+    "seconds": 0.61
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-19",
+    "text_hash": "653425cf9883be8c",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-19).",
+    "decision": "keep",
+    "seconds": 0.59
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-20",
+    "text_hash": "b22d9b8906dd79c9",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-20).",
+    "decision": "keep",
+    "seconds": 0.6
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-21",
+    "text_hash": "5750ba709bc1081c",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-21).",
+    "decision": "keep",
+    "seconds": 0.59
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-22",
+    "text_hash": "91e0c0a17d90aa19",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-22).",
+    "decision": "keep",
+    "seconds": 0.6
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-23",
+    "text_hash": "1a48e4da32ee1bcd",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-23).",
+    "decision": "keep",
+    "seconds": 0.6
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-24",
+    "text_hash": "84b3276a9ac57e1f",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-24).",
+    "decision": "keep",
+    "seconds": 0.6
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-25",
+    "text_hash": "72812c3aac83096a",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-25).",
+    "decision": "keep",
+    "seconds": 0.6
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-26",
+    "text_hash": "8fe8cc3e638435a5",
+    "useless": false,
+    "reason": "Contains a specific functional requirement and acceptance criteria.",
+    "decision": "keep",
+    "seconds": 0.53
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-27",
+    "text_hash": "7c36e7e3090398bd",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-27).",
+    "decision": "keep",
+    "seconds": 0.6
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-28",
+    "text_hash": "40fef89a644dc10a",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-28) and details.",
+    "decision": "keep",
+    "seconds": 0.61
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-29",
+    "text_hash": "0ff60fdf7c782c4a",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-29).",
+    "decision": "keep",
+    "seconds": 0.61
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-30",
+    "text_hash": "42b5d32367c6a311",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-30).",
+    "decision": "keep",
+    "seconds": 0.61
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-31",
+    "text_hash": "78a528e91605c844",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-31).",
+    "decision": "keep",
+    "seconds": 0.61
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-32",
+    "text_hash": "2fcccdfb91739868",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-32).",
+    "decision": "keep",
+    "seconds": 0.61
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-33",
+    "text_hash": "815aa403b61fac73",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-33).",
+    "decision": "keep",
+    "seconds": 0.61
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-34",
+    "text_hash": "78da982af4043760",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-34).",
+    "decision": "keep",
+    "seconds": 0.73
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-35",
+    "text_hash": "ffcbb8113516dc49",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-35).",
+    "decision": "keep",
+    "seconds": 0.61
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::FR-36",
+    "text_hash": "2f14170306cccc26",
+    "useless": false,
+    "reason": "Contains a specific functional requirement (FR-36).",
+    "decision": "keep",
+    "seconds": 0.61
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::BR-01",
+    "text_hash": "fffa3b83a93546a3",
+    "useless": false,
+    "reason": "Contains a specific business rule (BR-01) with data.",
+    "decision": "keep",
+    "seconds": 0.65
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::BR-02",
+    "text_hash": "2bb9d8da75757d4b",
+    "useless": false,
+    "reason": "States a specific business rule (BR-02) about product IDs.",
+    "decision": "keep",
+    "seconds": 0.65
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::BR-03",
+    "text_hash": "8d6919518527d0ef",
+    "useless": false,
+    "reason": "Contains a specific business rule (BR-03) about email format.",
+    "decision": "keep",
+    "seconds": 0.56
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::BR-04",
+    "text_hash": "63d1d771f5a22b4c",
+    "useless": false,
+    "reason": "Contains a specific business rule (BR-04) about mobile numbers.",
+    "decision": "keep",
+    "seconds": 0.65
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::BR-05",
+    "text_hash": "faa89318375279e9",
+    "useless": false,
+    "reason": "Contains a specific business rule (BR-05) about PIN codes.",
+    "decision": "keep",
+    "seconds": 0.56
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::BR-06",
+    "text_hash": "82397996cf398e9c",
+    "useless": false,
+    "reason": "Contains a specific business rule (BR-06).",
+    "decision": "keep",
+    "seconds": 0.58
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::BR-07",
+    "text_hash": "6707401d2572fd45",
+    "useless": false,
+    "reason": "Contains a specific business rule (BR-07) and its basis.",
+    "decision": "keep",
+    "seconds": 0.53
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::BR-08",
+    "text_hash": "9a7b77270812f97b",
+    "useless": false,
+    "reason": "Contains a specific business rule (BR-08) and its basis.",
+    "decision": "keep",
+    "seconds": 0.59
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t12-r01",
+    "text_hash": "ee84abbbb19123e7",
+    "useless": false,
+    "reason": "Defines data fields for the Product data item.",
+    "decision": "keep",
+    "seconds": 0.59
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t12-r02",
+    "text_hash": "cadf34d7ac4df28f",
+    "useless": false,
+    "reason": "Defines a data item and its fields.",
+    "decision": "keep",
+    "seconds": 0.49
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t12-r03",
+    "text_hash": "d9e84fe3cba07257",
+    "useless": false,
+    "reason": "Defines data fields for billing details.",
+    "decision": "keep",
+    "seconds": 0.43
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t12-r04",
+    "text_hash": "88599ace120332df",
+    "useless": false,
+    "reason": "It lists data fields for the 'Order' data item.",
+    "decision": "keep",
+    "seconds": 0.62
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::p04",
+    "text_hash": "dea3883fe6d2e956",
+    "useless": false,
+    "reason": "States a condition about the requirements targets.",
+    "decision": "keep",
+    "seconds": 0.5
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::NFR-01",
+    "text_hash": "06586d6f6d191960",
+    "useless": false,
+    "reason": "Contains specific performance requirements and metrics.",
+    "decision": "keep",
+    "seconds": 0.69
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::NFR-02",
+    "text_hash": "76c9c8e6d581ec39",
+    "useless": false,
+    "reason": "Contains a specific non-functional requirement (NFR-02).",
+    "decision": "keep",
+    "seconds": 0.62
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::NFR-03",
+    "text_hash": "081ee6b117a562f2",
+    "useless": false,
+    "reason": "Contains a specific non-functional requirement (NFR-03).",
+    "decision": "keep",
+    "seconds": 0.63
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::NFR-04",
+    "text_hash": "3b345dcc52887726",
+    "useless": false,
+    "reason": "Contains a specific non-functional requirement (NFR-04).",
+    "decision": "keep",
+    "seconds": 0.63
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::NFR-05",
+    "text_hash": "477089dd1aaec133",
+    "useless": false,
+    "reason": "Contains a specific non-functional requirement (NFR-05).",
+    "decision": "keep",
+    "seconds": 0.62
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::NFR-06",
+    "text_hash": "fe03b964a4b98714",
+    "useless": false,
+    "reason": "Contains a specific security requirement (NFR-06).",
+    "decision": "keep",
+    "seconds": 0.72
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::NFR-07",
+    "text_hash": "dc217430d3cd364a",
+    "useless": false,
+    "reason": "Contains a specific non-functional requirement (NFR-07).",
+    "decision": "keep",
+    "seconds": 0.62
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::NFR-08",
+    "text_hash": "30bcc6c04161e54a",
+    "useless": false,
+    "reason": "Contains a specific non-functional requirement (NFR-08).",
+    "decision": "keep",
+    "seconds": 0.62
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::NFR-09",
+    "text_hash": "2d4ed9371c4f8a3c",
+    "useless": false,
+    "reason": "Contains a specific non-functional requirement (NFR-09).",
+    "decision": "keep",
+    "seconds": 0.63
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::NFR-10",
+    "text_hash": "b5b0665a7b192cba",
+    "useless": false,
+    "reason": "Contains a specific non-functional requirement (NFR-10).",
+    "decision": "keep",
+    "seconds": 0.62
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::p05",
+    "text_hash": "e6576cb0435dd23c",
+    "useless": false,
+    "reason": "States the existence of gaps and undefined behaviors.",
+    "decision": "keep",
+    "seconds": 0.62
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::GAP-01",
+    "text_hash": "ba97870a84848059",
+    "useless": false,
+    "reason": "Contains a specific observed gap (GAP-01) and severity.",
+    "decision": "keep",
+    "seconds": 0.69
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::GAP-02",
+    "text_hash": "102218516ff79923",
+    "useless": false,
+    "reason": "Contains a specific gap ID, observation, and severity.",
+    "decision": "keep",
+    "seconds": 0.55
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::GAP-03",
+    "text_hash": "e37f19c5b5e19fc3",
+    "useless": false,
+    "reason": "Contains a specific observed gap (GAP-03) with details.",
+    "decision": "keep",
+    "seconds": 0.72
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::GAP-04",
+    "text_hash": "c5da8473088e0f48",
+    "useless": false,
+    "reason": "Contains a specific gap ID, observation, and severity.",
+    "decision": "keep",
+    "seconds": 0.69
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::GAP-05",
+    "text_hash": "ea551d32fba86a33",
+    "useless": false,
+    "reason": "Contains a specific gap ID, observation, and severity.",
+    "decision": "keep",
+    "seconds": 0.68
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::GAP-06",
+    "text_hash": "16ecb29c02063192",
+    "useless": false,
+    "reason": "Contains a specific gap (GAP-06) and a requirement observation.",
+    "decision": "keep",
+    "seconds": 0.63
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::GAP-07",
+    "text_hash": "a0e2b5721f1dbcbb",
+    "useless": false,
+    "reason": "It details a specific observed gap (GAP-07) in the requirements.",
+    "decision": "keep",
+    "seconds": 0.84
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::GAP-08",
+    "text_hash": "5b7753bd78e74b74",
+    "useless": false,
+    "reason": "Contains a specific gap ID, observation, and related requirement.",
+    "decision": "keep",
+    "seconds": 0.64
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::GAP-09",
+    "text_hash": "a189ec09b2fc6728",
+    "useless": false,
+    "reason": "Contains a specific gap ID, observation, and severity.",
+    "decision": "keep",
+    "seconds": 0.55
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::oq01",
+    "text_hash": "5ecb038011a98da0",
+    "useless": false,
+    "reason": "It states an open question regarding intentional practice defects.",
+    "decision": "keep",
+    "seconds": 0.66
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::oq02",
+    "text_hash": "909f95dc88c55fdd",
+    "useless": false,
+    "reason": "Contains an open question about a requirement.",
+    "decision": "keep",
+    "seconds": 0.42
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::oq03",
+    "text_hash": "2d19eaa6c5ea8d28",
+    "useless": false,
+    "reason": "Contains an open question about payment, tax, or shipping.",
+    "decision": "keep",
+    "seconds": 0.54
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::oq04",
+    "text_hash": "7ac0abb0fabdbe58",
+    "useless": false,
+    "reason": "Contains a specific open question for the product owner.",
+    "decision": "keep",
+    "seconds": 0.46
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::p06",
+    "text_hash": "88b6498a66fe1562",
+    "useless": false,
+    "reason": "States a verification requirement rule.",
+    "decision": "keep",
+    "seconds": 0.47
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t15-r01",
+    "text_hash": "84d667ad5350e193",
+    "useless": false,
+    "reason": "Contains requirements, verification methods, and traceability notes.",
+    "decision": "keep",
+    "seconds": 0.58
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t15-r02",
+    "text_hash": "3f972a402876e693",
+    "useless": false,
+    "reason": "Contains requirements range, verification types, and a rule.",
+    "decision": "keep",
+    "seconds": 0.63
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t15-r03",
+    "text_hash": "f116b6a025937723",
+    "useless": false,
+    "reason": "Contains requirements, verification methods, and traceability notes.",
+    "decision": "keep",
+    "seconds": 0.59
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t15-r04",
+    "text_hash": "b86086bdaaa03dd3",
+    "useless": false,
+    "reason": "Contains requirements IDs, verification types, and a rule.",
+    "decision": "keep",
+    "seconds": 0.72
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t15-r05",
+    "text_hash": "cd307479e4dcadc9",
+    "useless": false,
+    "reason": "Contains requirements, verification methods, and traceability notes.",
+    "decision": "keep",
+    "seconds": 0.54
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::t15-r06",
+    "text_hash": "9cb4d0acab90e82e",
+    "useless": false,
+    "reason": "Contains requirements, verification methods, and a traceability rule.",
+    "decision": "keep",
+    "seconds": 0.63
+  },
+  {
+    "chunk_id": "Shop_demo_app_software_requirements::p07",
+    "text_hash": "12f1c53f9b8b1b8b",
+    "useless": false,
+    "reason": "Lists specific features that were not tested.",
+    "decision": "keep",
+    "seconds": 0.61
+  }
+]

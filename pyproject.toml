@@ -1,0 +1,39 @@
+[project]
+name = "rag-assistant"
+version = "0.1.0"
+description = "Local RAG assistant that answers requirement questions with citations and measures its own accuracy"
+readme = "README.md"
+authors = [
+    { name = "venkateshtester" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "chromadb>=1.5.9",
+    "fastapi>=0.168.4",
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4",
+    "python-docx>=1.2.0",
+    "rank-bm25>=0.2.2",
+    "sentence-transformers>=6.3.0",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+rag-assistant = "rag_assistant:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+eval = [
+    "openai>=3.76.1",
+    "ragas>=0.4.4",
+]
+
+[tool.pytest.ini_options]
+markers = ["ollama: calls the real local model (run with: uv run pytest -m ollama)"]
+addopts = "-m 'not ollama'"
