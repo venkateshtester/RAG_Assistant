@@ -39,3 +39,7 @@ automation/playwright-report/
 automation/test-results/
 automation/.mcp/
 data/script_runs/
+
+# Only on this Mac: editor settings, old test case copies
+.vscode/
+docs/testcases-*.xlsx
