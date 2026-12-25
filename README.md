@@ -143,6 +143,7 @@ The full red-team suite (jailbreak sets, PII, severity ranking) belongs to Flags
 
 ## Run it
 
+The three agents in simple words: [src/README.md](src/README.md).
 Step-by-step commands for each agent: [docs/agent_flows.md](docs/agent_flows.md).
 
 Requires macOS or Linux, [uv](https://docs.astral.sh/uv/), and [Ollama](https://ollama.com)
