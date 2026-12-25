@@ -12,7 +12,7 @@ from script_agent.explore import Explorer
 from script_agent.learn import Library, as_line, compare, prompt_text, read_lines, refresh, tag
 from script_agent.pr import blob_sha, make_plan, open_pr
 from script_agent.weekly import weekly
-from test_script_agent import CLICK, DATA, ENTER, FILLS, SITE, FakeBrowser, case, excel
+from test_script_agent import CLICK, DATA, ENTER, FILLS, SITE, FakeBrowser, Model, case, excel
 
 SCRIPT = '''test("TC-1 Sign in", async ({ signInPage, page }) => {
     await test.step("1. Enter the valid email and password", async () => {
@@ -210,7 +210,7 @@ def test_only_a_few_similar_examples_reach_the_model():
     library = Library([example(n, *CLICK) for n in range(5)] + [example(9, "Sort by price", "Cheapest first")])
     assert len(library.pick("check", *CLICK, "positive")) == 3 and library.pick("act", *CLICK, "positive") == []
     assert prompt_text([]) == ""
-    llm = FakeLLMClient([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
+    llm = Model([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
     Explorer(llm, FakeBrowser(), SITE, DATA, library=library).run(case(ENTER, CLICK))
     taught = ["CORRECTIONS" in c["user"] for c in llm.calls]
     assert taught == [False, False, False, False, True, False]  # only the check of the similar step

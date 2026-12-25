@@ -28,6 +28,9 @@
 - **R-S29** [code] When a step only types and expects only that the field accepts it, code reads the field itself; the model is not asked. An expected result that names a number, a text, an error or a page always goes to the model.
 - **R-S30** [code] A test case that has not changed since its script passed is not written again: the script is run twice, and only a failure starts a new exploration (--fresh writes it anyway).
 - **R-S31** [code] A step that does something (click, select, enter, ...) is never passed over as "nothing to do": the agent acts, or the Tester is asked.
+- **R-S32** [prompt+code] A check must agree with the expected result of the test case, not only with the page. Code compares quoted messages, named pages (page_words in automation/conventions.json) and numbers; for the rest a separate question asks SAME or DIFFERENT. A quoted message or named page that is not there is a possible defect; any other disagreement is asked.
+- **R-S33** [code] A checkbox that lies under its own label is ticked by clicking that label, as a person does.
+- **R-S34** [code] When an element's text changed and the new text is a part of the old one ("25 products" became "5 products"), the script checks the whole text, not a part of it.
 
 ## Pull request, reviews and learning
 - **R-S23** [code] A pull request holds only scripts that passed and have not changed since, with the page objects, fixtures and test data they need; everything else is listed as not included.

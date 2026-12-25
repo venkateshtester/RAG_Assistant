@@ -117,7 +117,7 @@ def check_code(c: Check, pages: Pages) -> str:
     if c.kind == "url":
         return f"await expect(page).toHaveURL((url) => url.pathname + url.search === {json.dumps(c.value)});"
     target = pages.locator(c.path, c.locator)
-    return {"text": f"await expect({target}).toContainText({value_code(c.value)});",
+    return {"text": f"await expect({target}).{'toHaveText' if c.exact else 'toContainText'}({value_code(c.value)});",
             "visible": f"await expect({target}).toBeVisible();",
             "value": f"await expect({target}).toHaveValue({value_code(c.value)});"}[c.kind]
 

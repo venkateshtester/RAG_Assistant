@@ -54,7 +54,7 @@ Two planted document rows were also held back when the document was loaded. In o
 
 ### Agent 1 against the answer key
 
-7 requirements of [testcase_golden.md](../evals/testcase_golden.md) are reviewed by the owner.
+Both runs used the 7 requirements of [testcase_golden.md](../evals/testcase_golden.md) that the owner had reviewed by then.
 
 | Measure | 2026-12-24 | 2026-12-25 |
 |---|---|---|
@@ -64,9 +64,9 @@ Two planted document rows were also held back when the document was loaded. In o
 | Blocked conditions recognised | 0.22 | 0.00 |
 
 Read the last two rows with care:
-- A change request has since set the maximum in FR-24, but its answer key still says "undecided".
+- They compare the agent with an outdated key. The owner has since answered both open questions it waited for: the maximum is 10 (FR-24) and addresses are in India only (FR-29, BR-05). So "blocked" was the wrong answer by then, and the 0.00 is no agent error.
+- The key was updated on 2026-12-25 and FR-15 replaced the withdrawn FR-13. The changed entries wait for the owner's approval, so there is no new score yet. No entry in the key is blocked any more, so blocking is not measured until one is added.
 - Conditions are paired by shared words, and some pairs are wrong. The [review file](../evals/results/analysis_2026-12-25_gemma4-e4b_review.md) shows every pair.
-- FR-29's PIN case looks like a real miss: it should wait for an answer.
 
 ### Linking open questions to requirements
 
@@ -108,31 +108,45 @@ Ten test cases (sign-in, search, filter, sort, cart), run in a scratch copy befo
 
 The time came from four changes: waiting only until the page is calm, sending each page once per conversation, checking typing steps by code, and only re-running unchanged cases.
 
-### Against the answer key: 16 test cases, one run
+### Against the answer key: 16 test cases
 
 [script_golden.json](../evals/script_golden.json) says what each case should give: a script, a question or a possible defect. Four cases are traps with a wrong expected result. [script_eval.py](../evals/script_eval.py) gives every verdict by code, on the live shop, in a copy of `automation/`. It also takes the key action out of each passing script and runs it again: the script must then fail.
 
-| Verdict | Cases | Meaning |
-|---|---|---|
-| Right | 12 of 16 | The agent gave what the key says |
-| **False pass** | **2 of 16** (D03, D04) | A green script that should not exist |
-| Safe miss | 2 of 16 (S07, D01) | It asked a person although the page had the answer |
-| False alarm | 0 | It reported a defect that is none |
-| Broken script | 0 | |
+| Verdict | Before the fix, 1 run | After the fix, 2 runs | Meaning |
+|---|---|---|---|
+| Right | 12 of 16 | 32 of 32 | The agent gave what the key says |
+| **False pass** | **2 of 16** (D03, D04) | **0 of 32** | A green script that should not exist |
+| Safe miss | 2 of 16 (S07, D01) | 0 | It asked a person although the page had the answer |
+| False alarm, broken script | 0 | 0 | |
+| Time per run | 509 s | 500 s | |
 
-All 7 scripts that should pass failed as they must without their key action. The run took 509 s, 184 s of it model time. The answers are Claude's draft from the live shop; the owner has not checked them yet.
+Read this with care: the agent was fixed against these same 16 cases, and the answers are Claude's draft that the owner has not checked. It shows that the known faults are gone, not that new cases will do as well.
 
-**The false passes:** test case D03 expects "You have 3 items in your basket". The page says "Your Cart is Empty", and the agent checked that text instead of reporting the difference. D04 expects the cart page and accepted the registration page in the same way. The check follows the page, not the expected result.
+**What was wrong:** test case D03 expects "You have 3 items in your basket". The page says "Your Cart is Empty", and the agent checked that text instead of reporting the difference. D04 expects the cart page and accepted the registration page in the same way. The check followed the page, not the expected result.
+
+**What changed:**
+- **Compare with the test case (R-S32).** Code compares quoted messages, named pages and numbers. For everything else, gemma gets one separate question: SAME or DIFFERENT.
+- **Click the label of a styled checkbox (R-S33).** The box itself lies under its label, so Playwright could not click it.
+- **Check the whole text (R-S34).** After the Mobile filter, "25 products" became "5 products". A check for "contains 5 products" is true for both, so it would be green without the filter.
+
+The comparison question has its own eval, [check_match_eval.py](../evals/check_match_eval.py), three rounds each:
+
+| Pairs of expected result and check | Right |
+|---|---|
+| 14 pairs used to word the question | 42 of 42 |
+| 20 pairs written afterwards | 54 of 60 |
+
+The same two new pairs failed every time. One is a missed difference: "Quantity updated" was accepted for "The item is removed from the cart".
 
 ### Lessons
 
 1. **A passing script can prove nothing.** One filter script checked a box that was visible all along, and once it passed without clicking the filter. Now something that was already true is no proof, and a step that does something is never skipped.
 2. **The model never writes code.** It answers small questions, such as which element a step uses. Code clicks, checks and writes the TypeScript.
-3. **Results still vary.** The valid sign-in case gave a script in 2 of 7 runs, and otherwise a question about the "Logout" check.
+3. **Results can vary.** Before the last fixes, the valid sign-in case gave a script in 2 of 7 runs, and otherwise a question about the "Logout" check. In the last two eval runs, all 16 cases gave the same result twice.
+4. **Let code decide first, and measure the wording of a question.** One more detail in the comparison question turned 0 missed differences into 12 of 33. Asking for the reason before the verdict brought it back to 0.
 
 ### Still open
 
-- Filters behind styled checkboxes fail, because Playwright cannot click the hidden box.
 - Test cases that do not name their category page end as a question.
 - In TC-FR09-02 the agent types the search word but does not run the search, then reports a possible defect.
 - No real pull request has been opened and no real reviews exist, so it is not known whether learning from corrections helps.

@@ -35,7 +35,7 @@ MIN_REVIEWS = 5
 RAG = ["src/rag_assistant/ingest.py", "src/rag_assistant/index.py", "src/rag_assistant/retrieve.py",
        "src/rag_assistant/query_plan.py", "src/rag_assistant/rewrite.py"]
 AGENT1 = ["src/rag_assistant/analysis.py", "src/rag_assistant/requirements.py", "rules/analysis.md", "rules/team.md"]
-AGENT3 = [f"src/script_agent/{f}.py" for f in ("cases", "mcp", "explore", "write", "pipeline")] + [
+AGENT3 = [f"src/script_agent/{f}.py" for f in ("cases", "mcp", "explore", "match", "write", "pipeline")] + [
     "rules/scripts.md", "automation/conventions.json", "automation/data/test-data.json"]
 AGENT2 = ["src/testcase_agent/generate.py", "rules/test_cases.md", "rules/team.md"]
 

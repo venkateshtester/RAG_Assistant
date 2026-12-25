@@ -3,7 +3,8 @@
 For every step the model answers two small questions, one plain line each (S8):
   1. ACT:   which element does this step use?          FILL | f1e35 | {{VALID_EMAIL}}
   2. CHECK: what on the page proves the expected result?   URL   or   TEXT | f1e90 | Invalid email
-Code performs the actions, and accepts a check only when the page itself confirms it (R-S05, R-S06).
+Code performs the actions, and accepts a check only when the page itself confirms it (R-S05, R-S06)
+and when it agrees with the expected result of the test case (R-S32).
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from rag_assistant.rules import load_rules, prompt_rules
 from script_agent.cases import AutoCase, CaseStep, Doubt
 from script_agent.config import CASE_SECONDS, MAX_RETRIES, SNAPSHOT_CHARS, Site, TestData
 from script_agent.learn import Library, prompt_text
+from script_agent.match import COMPARE, checks_differ, page_differs, readable
 from script_agent.mcp import Browser, BrowserError, Snapshot, bare
 
 SYSTEM = """You help to run a manual test case in a browser, one step at a time. You see the page as a snapshot: first in full,
@@ -73,6 +75,7 @@ TALK_CHARS = 32_000  # a longer conversation starts again, so that it always fit
 # The last words of each question. The instructions hold both kinds, and gemma mixed them up without this.
 ACT_LINES = "\nWhich actions do this step? Only lines with FILL, CLICK, SELECT, PRESS, OPEN, NONE or STUCK:"
 CHECK_LINES = "\nThe step is done. What proves the expected result? Only lines with URL, TEXT, VISIBLE, VALUE, MISMATCH or UNCLEAR:"
+NEWS_LINES = 10  # how many new lines a repeated question shows again
 LOOK_EVERY = 0.25  # seconds between two looks at a page that may still be changing
 REF = re.compile(r"\[ref=(\w+)\]")
 NAME = re.compile(r"^\{\{(\w+)\}\}$")
@@ -93,6 +96,8 @@ class Check:
     locator: str = ""
     value: str = ""
     title: str = ""  # of the page, for the self-review
+    shown: str = ""  # what the element said, for the comparison with the expected result
+    exact: bool = False  # the whole text must match: "5 products" is also a part of "25 products" (R-S34)
     proves: bool = True  # it was not already true before the step's action
 
     def words(self) -> str:
@@ -138,6 +143,7 @@ class Explorer:
         self.trace, self.library = trace, library or Library()
         rules = prompt_rules(load_rules(), "scripts")  # R-S13..R-S15 and the team's own rules
         self.system = SYSTEM + rules  # the same for every question and test case, so a model reads it once
+        self.names = site.conventions.get("page_words", {})  # how test cases name the pages (R-S32)
         self.talk: History = []  # the questions and replies about the page as it is now
         self.shown: Snapshot | None = None  # what the model has seen of it
 
@@ -300,7 +306,7 @@ class Explorer:
             if kind in ("CLICK", "SELECT"):
                 same_words(sr.step.action, snap.line(ref) + " ".join(line[2:]))
             if kind == "CLICK":
-                action.locator = self.browser.click(ref)
+                action.locator = self.browser.click(self.browser.label_of(ref, snap) or ref)
             else:
                 action.value = self.known_value(line[2], run, sr.step)
                 do = self.browser.fill if kind == "FILL" else self.browser.select
@@ -358,18 +364,25 @@ class Explorer:
         if self.typed_only(run, sr, before, after):
             return True
         was = before.path if before else "none, the browser was just opened"
-        why = ""
+        why, disagrees = "", False
         for attempt in range(MAX_RETRIES + 1):
             if attempt:
                 after = self.browser.snapshot()  # a late message may be there by now
             moved = "the step CHANGED the page" if was != after.path else "the step stayed on the same page"
-            about = self.site.conventions["site_map"].get(after.path, after.title)
+            about = self.about_page(after)
             question = (f"QUESTION CHECK{examples}\nADDRESS BEFORE THE STEP: {was}\n"
                         f"ADDRESS AFTER THE STEP: {after.path} ({about}): {moved}\n{self.about_step(run, step)}\n"
                         f"EXPECTED RESULT: {step.expected}{problem}")
-            reply = self.ask_about_page(run, after, question, f"check {step.no}", again=problem)
-            lines = parse_lines(reply,
-                                {"URL": 2, "TEXT": 3, "VISIBLE": 2, "VALUE": 3, "MISMATCH": 1, "UNCLEAR": 1})
+            for _ in range(4):  # a redirect may still be on its way
+                if not (other := page_differs(step.expected, after, self.names)):
+                    break
+                self.browser.wait(0.5)
+                after = self.browser.snapshot()
+            if other:  # code can see it: no question (R-S32)
+                lines = [["MISMATCH", other]]
+            else:
+                reply = self.ask_about_page(run, after, question, f"check {step.no}", again=problem)
+                lines = parse_lines(reply, {"URL": 2, "TEXT": 3, "VISIBLE": 2, "VALUE": 3, "MISMATCH": 1, "UNCLEAR": 1})
             if not lines:
                 why = "the reply had none of the allowed lines"
             elif lines[0][0] in ("MISMATCH", "UNCLEAR"):
@@ -402,17 +415,44 @@ class Explorer:
                         sr.checks.append(check)
                     self.trace({"event": "check", "case": run.case.id, "step": step.no, "check": check.words(),
                                 "proves": check.proves})
+                if (sr.checks and sr.actions and after.path != was and ABOUT_A_PAGE.search(step.expected)
+                        and not any(c.kind == "url" for c in sr.checks)):
+                    # R-S17: a headline may change any day; the address is the steadier proof.
+                    sr.checks.insert(0, Check("url", after.path, value=after.path, title=after.title))
                 if sr.checks:
-                    if (sr.actions and after.path != was and ABOUT_A_PAGE.search(step.expected)
-                            and not any(c.kind == "url" for c in sr.checks)):
-                        # R-S17: a headline may change any day; the address is the steadier proof.
-                        sr.checks.insert(0, Check("url", after.path, value=after.path, title=after.title))
-                    return True
+                    why = self.differs(sr, after)
+                    if not why:
+                        return True
+                    disagrees, sr.checks = True, []
+                    self.trace({"event": "check rejected", "case": run.case.id, "step": step.no, "why": why})
+                    problem = (f"\n\nYour last check does not prove the expected result: {why}. Check what the test case expects: "
+                               f"{step.expected}\nIf the page shows something else instead, write MISMATCH | <what it shows>.")
+                    sr.retries += 1
+                    continue
             problem = f"\n\nYour last check was rejected: {why}. Choose a different one, or write UNCLEAR | <why>."
+            if "already on the page" in why and before and (fresh := after.new_lines(before)):
+                problem += "\nNew or changed since the step:\n" + self.data.mask("\n".join(fresh[:NEWS_LINES]))
             sr.retries += 1
         run.doubt(f"step {step.no} check", f'Step {step.no} "{step.action}" expects "{step.expected}", but the agent found '
                                            f"no sure way to check it ({why}). What exactly should the page show?")
-        return step.no < len(run.case.steps)  # a setup step may go on unchecked; the last one may not
+        # A setup step may go on unchecked; the last one may not, nor one where the page seems to disagree.
+        return step.no < len(run.case.steps) and not disagrees
+
+    def differs(self, sr: StepRun, after: Snapshot) -> str:
+        """Why the checks do not agree with the test case, or ''. They are true on the page, but the page may
+        be the wrong one: without this, the script tests what the app does, not what it should do (R-S32)."""
+        step = sr.step
+        reason = checks_differ(step.expected, sr.checks, self.names)
+        if reason is not None:
+            return reason
+        about = self.about_page(after)
+        reply = self.ask(COMPARE, f"STEP: {step.action}\nEXPECTED: {step.expected}\nFOUND: after the step the browser is on "
+                         f"{after.path}, the {about}; there {self.data.mask(' and '.join(found(c, about) for c in sr.checks))}",
+                         f"compare {step.no}")
+        if re.search(r"VERDICT\W*SAME\b", reply, re.I):
+            return ""
+        m = re.search(r"^\W*FOUND\W+(.+)$", reply, re.M | re.I)
+        return f"it shows something else ({m[1].strip()})" if m else "the comparison gave no clear answer"
 
     def typed_only(self, run: CaseRun, sr: StepRun, before: Snapshot | None, after: Snapshot) -> bool:
         """The step only typed and expects only that the fields take it: read the fields, ask nobody (R-S29)."""
@@ -439,19 +479,27 @@ class Explorer:
             if must_be_new and not is_new:
                 raise BrowserError("the address is the same as before the step, so it proves nothing")
             return Check("url", after.path, value=after.path, title=after.title, proves=is_new)
+        if kind in ("TEXT", "VISIBLE") and not after.line(line[1]):  # the model wrote the text instead of the ref
+            named = [m[1] for ln in after.lines if readable(ln) == line[1].strip('"') and (m := REF.search(ln))]
+            if len(named) == 1:
+                line = [kind, named[0], line[1]]
         ref = self.known_ref(line[1], after)
-        is_new = before is None or bare(after.line(ref)) not in before.seen()
+        exact, is_new = False, before is None or bare(after.line(ref)) not in before.seen()
         # A ticked box is a changed line, but the box was visible all along, and so was its text.
         was = before.line(ref) if before and before.path == after.path else ""
         if was and (kind == "VISIBLE" or kind == "TEXT" and self.value(line[2].strip('"')) in was):
-            is_new = False
+            # "25 products" became "5 products": that is news, but only a check of the whole text sees it (R-S34).
+            now = readable(after.line(ref))
+            is_new = exact = kind == "TEXT" and now != readable(was) and now == self.value(line[2].strip('"'))
         if must_be_new and not is_new:
             raise BrowserError("that was already on the page before the step, so it proves nothing")
         locator, shown = self.browser.inspect(ref)
         if not shown["visible"]:
             raise BrowserError("that element is not visible")
+        label = re.search(r'"((?:[^"\\]|\\.)*)"', after.line(ref))
+        says = " ".join((shown["text"] or (label[1] if label else "")).split())
         if kind == "VISIBLE":
-            return Check("visible", after.path, locator, proves=is_new)
+            return Check("visible", after.path, locator, proves=is_new, shown=says)
         text = line[2].strip('"')
         for name in self.data.secret:
             if text == self.data.values[name]:
@@ -461,14 +509,17 @@ class Explorer:
             if shown["value"] != real:
                 raise BrowserError(f"the field does not hold {text}")
             return Check("value", after.path, locator, text, proves=is_new)
-        label = re.search(r'"((?:[^"\\]|\\.)*)"', after.line(ref))
         if real and not shown["text"] and label and real in label[1]:  # an icon button: its label is all it has
-            return Check("visible", after.path, locator, proves=is_new)
+            return Check("visible", after.path, locator, proves=is_new, shown=says)
         if not real or " ".join(real.split()) not in " ".join(shown["text"].split()):
             raise BrowserError(f'the element does not show "{text}"')
+        if exact:
+            if says != real:
+                raise BrowserError("a part of that text was already on the page before the step, so it proves nothing")
+            return Check("text", after.path, locator, text, proves=True, shown=says, exact=True)
         if text in locator:  # "the heading named X shows X" says no more than "it is visible"
-            return Check("visible", after.path, locator, proves=is_new)
-        return Check("text", after.path, locator, text, proves=is_new)
+            return Check("visible", after.path, locator, proves=is_new, shown=says)
+        return Check("text", after.path, locator, text, proves=is_new, shown=says)
 
     # ---- self-review ------------------------------------------------------------------------
 
@@ -543,6 +594,12 @@ class Explorer:
         return "SITE MAP:\n" + "".join(f"{a} = {about}\n" for a, about in self.site.conventions["site_map"].items()
                                         if a not in refused)
 
+    def about_page(self, snap: Snapshot) -> str:
+        """The page in words. One page can have two addresses: / and /index.php are both the sign-in page."""
+        site_map, names = self.site.conventions["site_map"], self.site.conventions["page_names"]
+        same = [about for path, about in site_map.items() if path in names and names[path] == names.get(snap.path)]
+        return site_map.get(snap.path) or (same[0] if same else snap.title)
+
     def about_step(self, run: CaseRun, step: CaseStep) -> str:
         done = "; ".join(f"{s.step.no}. {s.step.action}" for s in run.steps if s.step.no < step.no) or "none"
         return (f"TEST DATA NAMES:\n{self.data.prompt(step.action)}\n"
@@ -554,6 +611,13 @@ class Explorer:
         self.trace({"event": "model", "what": what, "reply": self.data.mask(reply.text), "model": reply.model,
                     "prompt_tokens": reply.prompt_tokens, "cached_tokens": reply.cached_tokens, "output_tokens": reply.output_tokens, "seconds": reply.seconds})
         return reply.text
+
+
+def found(c: Check, about: str) -> str:
+    """A check in plain words, for the comparison: what the page says, not how the script finds it."""
+    return {"url": f"the address is {c.value} ({about})", "text": f'the page shows "{c.value}"',
+            "visible": f'"{c.shown[:120]}" is visible' if c.shown else f"{c.locator} is visible",
+            "value": f"the field holds {c.value}"}[c.kind]
 
 
 def later(case: AutoCase, step: CaseStep) -> str:

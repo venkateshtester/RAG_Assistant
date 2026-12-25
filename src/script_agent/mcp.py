@@ -169,6 +169,25 @@ class Browser:
     def click(self, target: str) -> str:
         return locator_in(self._call("browser_click", target=target), "click")
 
+    def label_of(self, ref: str, snap: Snapshot) -> str:
+        """A styled checkbox lies under its label, so a person clicks the label. Its ref, or '' for anything
+        else. Playwright waits 5 s and gives up on the box itself (R-S33)."""
+        if not re.search(r"^\s*- (checkbox|radio)\b", snap.line(ref)):
+            return ""
+        box = self._string(ref, COVERED)
+        if not box:
+            return ""
+        at = snap.lines.index(snap.line(ref))
+        for line in snap.lines[at + 1:at + 4]:
+            near = re.search(r"\[ref=(\w+)\]", line)
+            if near and self._string(near[1], "e => e.closest('label')?.control?.id ?? ''") == box:
+                return near[1]
+        return f"label[for={json.dumps(box)}]"
+
+    def _string(self, target: str, function: str) -> str:
+        found = re.search(r"### Result\n(\".*?\")\n", self._call("browser_evaluate", target=target, function=function) + "\n")
+        return json.loads(found[1]) if found else ""
+
     def select(self, target: str, option: str) -> str:
         return locator_in(self._call("browser_select_option", target=target, values=[option]), "selectOption")
 
@@ -186,6 +205,10 @@ class Browser:
         return locator_in(text, "evaluate"), json.loads(found[1])
 
 
+# The id of a box whose own label is what a click at its middle would hit.
+COVERED = """e => { if (!e.id || !e.labels?.length) return ''; e.scrollIntoView({block: 'center'});
+const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+return hit !== e && [...e.labels].some(l => l.contains(hit)) ? e.id : ''; }"""
 STRINGS = re.compile(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"")
 
 

@@ -4,12 +4,13 @@
   "model": "gemma4:e4b",
   "files": {
    "src/script_agent/cases.py": "9f397768ea",
-   "src/script_agent/mcp.py": "f9b0e4e6e6",
-   "src/script_agent/explore.py": "b4d5674e16",
-   "src/script_agent/write.py": "5905f1b811",
+   "src/script_agent/mcp.py": "3eebde6b17",
+   "src/script_agent/explore.py": "6ea8d8713a",
+   "src/script_agent/match.py": "3de0b96e74",
+   "src/script_agent/write.py": "c958ae08fa",
    "src/script_agent/pipeline.py": "cdb381ef8c",
-   "rules/scripts.md": "ab0d578c94",
-   "automation/conventions.json": "483858540d",
+   "rules/scripts.md": "16ff3a461c",
+   "automation/conventions.json": "447c0f221c",
    "automation/data/test-data.json": "08762057e0"
   },
   "golden": "34356f0490"

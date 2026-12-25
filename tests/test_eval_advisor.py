@@ -47,6 +47,7 @@ def test_agent_change_and_model_change_are_named(tmp_path, monkeypatch):
 
 def test_new_requirements_alone_need_no_eval_but_a_changed_golden_needs_a_fix_first(tmp_path, monkeypatch):
     monkeypatch.setattr(ea, "FEEDBACK", tmp_path / "none.jsonl")
+    monkeypatch.setattr(ea, "golden_entries", lambda: {"FR-24": True})  # approved, whatever the real key says today
     before = lookup()
     stamps = current_stamps(before)
     after = lookup(CR_02)  # CR-02 changes FR-24, a golden requirement

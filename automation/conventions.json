@@ -12,6 +12,16 @@
     "/product.php?id=21": "product details page of the Black T-Shirt",
     "/cart.php": "shopping cart page"
   },
+  "page_words": {
+    "(sign|log)[- ]?in (page|form)|returned to (the )?(sign|log)[- ]?in": ["/", "/index.php"],
+    "(registration|register|sign[- ]?up) (page|form)": ["/register.php"],
+    "\\bcart (page|view)": ["/cart.php"],
+    "\\bshop (home ?)?page|\\bshop home\\b": ["/shop.php"],
+    "(?<!shop )\\bhome ?page": ["/", "/index.php", "/shop.php"],
+    "\\belectronics page": ["/electronics.php"],
+    "\\bcategory page|product listing page": ["/mens-wear.php", "/womens-wear.php", "/kids-wear.php", "/electronics.php"],
+    "\\bproduct (details? )?page": ["/product.php"]
+  },
   "signed_out_areas": ["Sign-in and session"],
   "sign_in": {
     "path": "/",

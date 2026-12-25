@@ -6,18 +6,20 @@ from types import SimpleNamespace
 import pytest
 from openpyxl import Workbook, load_workbook
 
-from rag_assistant.llm import FakeLLMClient, LLMError, RunStopped
+from rag_assistant.llm import FakeLLMClient, LLMError, LLMReply, RunStopped
 from script_agent import pipeline
 from script_agent.cases import AutoCase, CaseStep, Doubt, check_case, read_cases, write_doubts
 from script_agent.config import Site, TestData
-from script_agent.explore import Explorer, parse_lines, same_words
-from script_agent.mcp import BrowserError, Snapshot, locator_in
+from script_agent.explore import Check, Explorer, parse_lines, same_words
+from script_agent.match import COMPARE, checks_differ, page_differs
+from script_agent.mcp import Browser, BrowserError, Snapshot, locator_in
 from script_agent.providers import make_client
-from script_agent.write import Pages, code_review, edited_by_person, property_name, spec, write_spec
+from script_agent.write import Pages, check_code, code_review, edited_by_person, property_name, spec, write_spec
 
 SITE = Site("https://shop.test", {
     "bot_check_title": "Checking your browser", "page_names": {"/": "SignInPage"},
     "site_map": {"/": "sign-in page", "/cart.php": "cart page"},
+    "page_words": {"sign[- ]?in page": ["/"], "shop home page": ["/shop.php"], "cart page": ["/cart.php"]},
     "signed_out_areas": ["Sign-in and session"],
     "sign_in": {"path": "/", "email": "e", "password": "p", "submit": "s", "lands_on": "/shop.php"}})
 DATA = TestData({"VALID_EMAIL": "user@shop.test", "VALID_PASSWORD": "demo", "WRONG_PASSWORD": "nope-123"},
@@ -33,6 +35,20 @@ def page(path: str, *lines: str) -> str:
 LOGIN = ('- heading "Sign in" [ref=e1]', '- textbox "Email" [ref=e2]', '- textbox "Password" [ref=e3]', '- button "Login" [ref=e4]')
 
 
+class Model(FakeLLMClient):
+    """The fake model; it finds every check fitting (R-S32) unless a test gives `verdicts`."""
+
+    def __init__(self, replies, verdicts=()):
+        super().__init__(replies)
+        self.verdicts, self.compared = list(verdicts), []
+
+    def chat(self, system, user, schema=None, history=None):
+        if system != COMPARE:
+            return super().chat(system, user, schema, history)
+        self.compared.append(user)
+        return LLMReply(text=self.verdicts.pop(0) if self.verdicts else "VERDICT: SAME", model="fake")
+
+
 class FakeBrowser:
     """A two-page shop: a right password opens /shop.php, a wrong one shows an alert."""
 
@@ -43,6 +59,7 @@ class FakeBrowser:
     def __exit__(self, *_): pass
     def open(self, path): pass
     def wait(self, seconds): pass
+    def label_of(self, ref, snap): return ""
 
     def snapshot(self):
         shown = [ln + (f": {self.fields[r]}" if (r := ln.split("ref=")[1][:-1]) in self.fields else "") for ln in self.lines]
@@ -77,7 +94,7 @@ FILLS = "FILL | e2 | {{VALID_EMAIL}}\nFILL | e3 | {{VALID_PASSWORD}}"
 
 
 def explore(c, replies):
-    browser, llm = FakeBrowser(), FakeLLMClient(replies)
+    browser, llm = FakeBrowser(), Model(replies)
     return Explorer(llm, browser, SITE, DATA).run(c), browser, llm
 
 
@@ -191,9 +208,36 @@ def test_a_box_that_was_there_before_proves_nothing_when_it_is_ticked():
             return "getByText('Mobile')"
     b = Filter()
     b.lines = ['- checkbox "Mobile" [ref=e5]', '- text "9 products" [ref=e8]']
-    llm = FakeLLMClient(["CLICK | e5", "YES", "VISIBLE | e5", "TEXT | e5 | Mobile", "TEXT | e9 | 3 products", "1 | OK"])
+    llm = Model(["CLICK | e5", "YES", "VISIBLE | e5", "TEXT | e5 | Mobile", "TEXT | e9 | 3 products", "1 | OK"])
     run = Explorer(llm, b, SITE, DATA).run(case(("Select the 'Mobile' filter", "Only mobiles are listed")))
     assert run.outcome == "ready" and run.steps[0].retries == 2 and run.steps[0].checks[0].locator == "getByTestId('e9')"
+
+
+def test_a_count_that_is_a_part_of_the_old_one_is_checked_as_a_whole(tmp_path):
+    """R-S34: 'contains "5 products"' is also true for "25 products", so the script was green without the filter."""
+    class Filter(FakeBrowser):
+        def click(self, ref):
+            self.lines = ['- checkbox "Mobile" [checked] [ref=e5]', '- generic [ref=e8]: 5 products']
+            return "getByText('Mobile')"
+        def inspect(self, ref):
+            return "getByText('5 products')", {"text": "5 products", "value": "", "visible": True}
+    b = Filter()
+    b.lines = ['- checkbox "Mobile" [ref=e5]', '- generic [ref=e8]: 25 products']
+    b.snapshot = lambda: Snapshot.parse(page("/", *b.lines))
+    llm = Model(["CLICK | e5", "YES", "TEXT | e8 | products", "TEXT | e8 | 5 products", "1 | OK"])
+    run = Explorer(llm, b, SITE, DATA).run(case(("Select the 'Mobile' filter", "Only mobiles are listed")))
+    check = run.steps[0].checks[0]
+    assert run.outcome == "ready" and check.exact and check.proves and run.steps[0].retries == 1
+    assert "New or changed since the step" in llm.calls[3]["user"] and "5 products" in llm.calls[3]["user"]
+    (tmp_path / "pages").mkdir()
+    assert '.toHaveText("5 products")' in check_code(check, Pages(tmp_path, SITE))
+
+
+def test_a_text_without_its_ref_is_found_when_it_is_there_once():
+    run, *_ = explore(case(("Verify the heading", "The heading is shown")), ["TEXT | Sign in |", "1 | OK"])
+    assert run.outcome == "ready" and run.steps[0].checks[0].locator == "getByTestId('e1')"
+    run, *_ = explore(case(("Verify the heading", "The heading is shown")), ["TEXT | Goodbye |"] * 3)
+    assert run.outcome == "doubt"  # the page still decides (R-S05)
 
 
 def test_a_last_step_that_only_looks_does_not_replace_the_missing_proof():
@@ -215,6 +259,93 @@ def test_not_navigating_is_retried_and_never_called_a_defect():
     run, *_ = explore(case(("Navigate to the cart page", "The cart is displayed")),
                       ["NONE", "MISMATCH | this is the sign-in page", "NONE", "MISMATCH | still the sign-in page"])
     assert run.outcome == "doubt" and "defect" not in run.doubts[0].text
+
+
+def test_the_check_must_be_what_the_test_case_expects_not_what_the_page_shows():
+    """R-S32: 'the link opens the cart' passed because the script checked the page it really got."""
+    for expected in ("The cart page is opened", 'The message "You have 3 items" is shown'):
+        run, _, llm = explore(case(ENTER, ("Click the sign in button", expected)), [FILLS, "YES", "CLICK | e4", "YES"])
+        assert run.outcome == "mismatch" and "Is this a defect" in run.doubts[0].text and run.steps[1].checks == []
+        assert len(llm.calls) == 4  # code saw it: the model was not asked what proves it
+
+
+def test_a_check_that_disagrees_is_asked_again_and_never_becomes_a_script():
+    """R-S32"""
+    step = ("Click the sign in button", "The user is greeted")
+    replies = [FILLS, "YES", "CLICK | e4", "YES", "VISIBLE | f2", "VISIBLE | f1", "1 | OK"]
+    llm = Model(list(replies), ["EXPECTED: a greeting\nFOUND: a logout button\nVERDICT: DIFFERENT", "VERDICT: SAME"])
+    run = Explorer(llm, FakeBrowser(), SITE, DATA).run(case(ENTER, step))
+    assert run.outcome == "ready" and [c.shown for c in run.steps[1].checks] == ["Shop"]
+    assert "a logout button" in llm.calls[5]["user"] and "The user is greeted" in llm.calls[5]["user"]
+    for replies_after in (["VISIBLE | f2"] * 3, ["VISIBLE | f2", "UNCLEAR | no greeting"]):
+        for steps in ([ENTER, step], [ENTER, step, ("Verify the shop", "The shop home page is shown")]):
+            llm = Model([*replies[:4], *replies_after], ["VERDICT: DIFFERENT"] * 3)
+            run = Explorer(llm, FakeBrowser(), SITE, DATA).run(case(*steps))
+            assert run.outcome == "doubt" and len(run.steps) == 2  # also a step in the middle stops the case
+
+
+def snap(path, *lines):
+    return Snapshot.parse(page(path, *lines))
+
+
+@pytest.mark.parametrize("expected, path, differs", [
+    ("The cart page is opened", "/register.php", True), ("The cart page is opened", "/cart.php?x=1", False),
+    ("The cart page is not opened", "/register.php", False), ("The cart page link is blue", "/", False),
+    ("The user returned from the cart page to the shop home page", "/", False),  # two pages named: code cannot tell
+    ('Message "Your Cart is Empty" is shown', "/cart.php", False), ("Message “your cart is empty!” is shown", "/cart.php", False),
+    ('Message "You have 3 items" is shown', "/cart.php", True), ('The message "You have 3 items" is not shown', "/cart.php", False),
+    ('The price "$5.00" is shown', "/cart.php", False), ('The price "$500" is shown', "/cart.php", True),
+    ("Only 'Laptop' items are shown", "/cart.php", False), ("The category's page and the user's name are shown", "/", False)])
+def test_code_sees_another_page_or_a_missing_message(expected, path, differs):
+    """R-S32"""
+    now = snap(path, '- generic [ref=e1]: Your Cart is Empty', '- text: $5.00')
+    assert bool(page_differs(expected, now, SITE.conventions["page_words"])) == differs
+
+
+def test_code_compares_quotes_numbers_and_pages_and_leaves_the_rest_to_the_model():
+    """R-S32"""
+    def result(expected, *checks):
+        return checks_differ(expected, list(checks), SITE.conventions["page_words"])
+    empty = Check("text", "/", "getByTestId('m')", "Your Cart is Empty")
+    assert result('"Your Cart is Empty" is shown', empty) == ""
+    assert result('The "Start Shopping" button is shown', Check("visible", "/", "getByTestId('start-shopping-btn')")) == ""
+    assert "not checked" in result('"Total" and "Your Cart is Empty" are shown', empty)
+    assert "another number" in result("The total $25 is shown", Check("text", "/", "x", "Total: $0"))
+    assert result("The total 1,000 is shown", Check("text", "/", "x", "Total: 1000")) is None
+    assert result("The cart page is opened", Check("url", "/cart.php", value="/cart.php")) == ""
+    assert result("The cart page is opened", empty) is None and result("An error is shown", empty) is None
+
+
+def test_a_page_with_two_addresses_is_described_the_same_way():
+    site = Site(SITE.base_url, {**SITE.conventions, "page_names": {"/": "SignInPage", "/index.php": "SignInPage"}})
+    about = Explorer(Model([]), None, site, DATA).about_page
+    assert about(snap("/index.php")) == about(snap("/")) == "sign-in page"
+    assert about(snap("/cart.php")) == "cart page" and about(snap("/other.php")) == "T/other.php"
+
+
+def test_the_comparison_never_sees_a_login_detail():
+    class Greets(FakeBrowser):
+        def click(self, ref):
+            super().click(ref)
+            self.lines = ['- heading "Hello user@shop.test" [ref=f1]']
+            return "getByTestId('b')"
+    llm = Model([FILLS, "YES", "CLICK | e4", "YES", "VISIBLE | f1", "1 | OK"])
+    Explorer(llm, Greets(), SITE, DATA).run(case(ENTER, ("Click the sign in button", "The user is greeted")))
+    assert "Hello" in llm.compared[0] and "user@shop.test" not in llm.compared[0]
+
+
+def test_a_box_under_its_label_is_ticked_by_clicking_the_label():
+    """R-S33"""
+    class Styled(Browser):
+        def __init__(self, covered=True): self.covered = covered
+        def _call(self, tool, target="", function=""):
+            box = target == "e5" and self.covered or target == "e6"
+            return f'### Result\n"{"box-1" if box else ""}"\n### Ran Playwright code'
+    now = snap("/", '- checkbox "Mobile" [ref=e5]', '- generic [ref=e6]: Mobile', '- button "Go" [ref=e7]')
+    assert Styled().label_of("e5", now) == "e6"
+    assert Styled(covered=False).label_of("e5", now) == "" and Styled().label_of("e7", now) == ""
+    alone = snap("/", '- checkbox "Mobile" [ref=e5]', '- button "Go" [ref=e7]')
+    assert Styled().label_of("e5", alone) == 'label[for="box-1"]'
 
 
 def test_nothing_is_clicked_when_the_second_question_says_no():
@@ -289,7 +420,7 @@ def test_a_field_that_does_not_keep_the_value_goes_to_the_model():
         def fill(self, ref, text):
             self.fields[ref] = "10"
             return f"getByTestId('{ref}-input')"
-    llm = FakeLLMClient(["FILL | e2 | 11", "YES", "MISMATCH | the field shows 10"])
+    llm = Model(["FILL | e2 | 11", "YES", "MISMATCH | the field shows 10"])
     run = Explorer(llm, Clears(), SITE, DATA).run(case(("Enter 11", "The field accepts the value")))
     assert run.outcome == "mismatch" and run.steps[0].checks == []
 
@@ -300,10 +431,10 @@ def test_an_icon_button_is_checked_by_its_label():
         def inspect(self, ref):
             locator, shown = super().inspect(ref)
             return locator, {**shown, "text": "" if ref == "f2" else shown["text"]}
-    llm = FakeLLMClient([FILLS, "YES", "CLICK | e4", "YES", "TEXT | f2 | Logout", "1 | OK"])
+    llm = Model([FILLS, "YES", "CLICK | e4", "YES", "TEXT | f2 | Logout", "1 | OK"])
     run = Explorer(llm, Icon(), SITE, DATA).run(case(ENTER, CLICK))
     assert run.outcome == "ready" and [c.kind for c in run.steps[1].checks] == ["url", "visible"] and run.steps[1].retries == 0
-    llm = FakeLLMClient([FILLS, "YES", "CLICK | e4", "YES", *["TEXT | f2 | Goodbye"] * 3])
+    llm = Model([FILLS, "YES", "CLICK | e4", "YES", *["TEXT | f2 | Goodbye"] * 3])
     assert Explorer(llm, Icon(), SITE, DATA).run(case(ENTER, CLICK)).outcome == "doubt"  # a wrong label still fails
 
 
@@ -346,7 +477,7 @@ def test_a_refused_element_is_not_tried_again():
             self.clicks.append(ref)
             raise BrowserError("Timeout 5000ms exceeded")
     browser = Covered()
-    run = Explorer(FakeLLMClient(["CLICK | e4", "YES", "CLICK | e4", "CLICK | e4"]), browser, SITE, DATA).run(case(CLICK))
+    run = Explorer(Model(["CLICK | e4", "YES", "CLICK | e4", "CLICK | e4"]), browser, SITE, DATA).run(case(CLICK))
     assert browser.clicks == ["e4"] and run.outcome == "doubt"
 
 
@@ -461,7 +592,7 @@ def test_the_whole_run_reports_what_playwright_said(tmp_path, monkeypatch, error
     for r in (2, 3):
         wb.active.cell(r, 4, "Sign-in and session")
     wb.save(x)
-    llm = FakeLLMClient([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
+    llm = Model([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
     results, warnings, trace = pipeline.generate(x, llm, root=root, say=lambda _: None, browser_factory=FakeBrowser)
     out = pipeline.save(results, warnings, x, "fake", tmp_path / "out")
     assert results[0].status == status and results[0].script.exists()
@@ -491,7 +622,7 @@ def test_an_unchanged_case_is_only_run_again(tmp_path, monkeypatch):
         return x
 
     def go(x, **options):
-        llm = FakeLLMClient([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
+        llm = Model([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
         results, *_ = pipeline.generate(x, llm, root=root, say=lambda _: None, browser_factory=FakeBrowser, **options)
         return results[0], len(llm.calls)
 

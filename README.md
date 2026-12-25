@@ -97,8 +97,8 @@ Measured on 2026-12-24 and 2026-12-25 with local gemma4. The samples are small: 
 | Time per question, median | 10 s |
 | Agent 1, acceptance criteria covered | 0.93 |
 | Agent 3, test cases that ended with a passing script | 6 of 10 |
-| Agent 3, right result against a draft answer key | 12 of 16 |
-| Agent 3, false passes (a green script that should not exist) | 2 of 16, both open |
+| Agent 3, right result against a draft answer key | 12 of 16 before the fix, 16 of 16 after it, in two runs |
+| Agent 3, false passes (a green script that should not exist) | 2 of 16 before the fix, 0 after it |
 
 All tables, and what went wrong on the way: **[docs/findings.md](docs/findings.md)**.
 
@@ -106,9 +106,9 @@ All tables, and what went wrong on the way: **[docs/findings.md](docs/findings.m
 
 - gemma4:e4b is a small model. It lists too many conditions, mislabels some, and can answer differently next time. The rules and human reviews are there for that reason.
 - Requirements must be Word tables with IDs such as FR-01. PDFs, emails and tickets are not read.
-- Agent 3 can write a green script for a test case whose expected result is wrong: it checks what the page shows, not what the test case says. Read each script before you trust it.
-- Agent 3's answer key is a draft that nobody has checked yet.
-- Agent 1's answer key is partly out of date, so its scores need a new run.
+- Agent 3 compares its checks with the expected result, but the comparison is not perfect: it got 18 of 20 new examples right. Read each script before you trust it.
+- Agent 3's answer key is a draft that nobody has checked yet, and the agent was fixed against these same 16 cases. New cases may do worse.
+- Agent 1's answer key was updated, but 6 of its 10 entries still need the owner's approval. Its scores need a new run after that.
 - Not tried yet: Claude or OpenAI with a real key, a real pull request from Agent 3, and the API with the real model.
 - Not measured yet: RAGAS on the assistant's answers, and RAG against sending the whole document.
 - Not built yet: chat page, follow-up questions, removing a document.

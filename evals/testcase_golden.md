@@ -21,14 +21,16 @@ What the eval will compare (per requirement):
 - the conditions the agent wrote that are not in the golden set (candidate "unnecessary" cases)
 
 ## FR-24
-reviewed: yes
+reviewed: no
 C | positive | AC1 | quantity 1 is accepted | the lower limit is inside the range | none
 C | boundary | AC1 | quantity 0 is rejected | just below the lower limit must fail | none
-C | boundary | AC1 | a quantity equal to the maximum is accepted | the upper limit is inside the range | oq02
-C | boundary | AC1 | a quantity one above the maximum is rejected | just above the upper limit must fail | oq02
+C | boundary | AC1 | quantity 10 is accepted | the upper limit is inside the range | none
+C | boundary | AC1 | quantity 11 is rejected | just above the upper limit must fail | none
 C | negative | AC1 | a decimal quantity such as 1.5 is rejected | only whole numbers are allowed | none
-C | negative | GAP-04 | quantity 100,000 is rejected | GAP-04 shows it is accepted today; whether it breaks the limit depends on the maximum | oq02
+C | negative | GAP-04 | quantity 100,000 is rejected | GAP-04 shows it is accepted today; the maximum is 10 | none
 GAP | how the user enters the quantity (stepper or text box) is not described
+> Updated 2026-12-25: CR-02 and note CN-001 set the maximum to 10, so nothing waits for an answer any more. The old entry was approved while the maximum was undecided. Please check it.
+> Check: in the review file you answered "accept 100,000" for FR-24. That contradicts CR-02 (1 to 10). This key follows CR-02.
 
 ## FR-06
 reviewed: yes
@@ -51,12 +53,12 @@ C | positive | AC1 | each line total equals price × quantity | the core calcula
 C | positive | AC2 | with two or more items the cart total equals the sum of the line totals | the total must add up across lines | none
 > Note: "remove" is in the requirement statement but has no criterion here. FR-25 covers it.
 
-## FR-13
+## FR-15
 reviewed: no
-C | positive | AC1 | the filter offers five price bands covering $0 to $500 | the criterion names five bands | none
-C | positive | AC2 | choosing a band shows only products priced inside it | the core filter rule | none
-C | boundary | AC2 | a product priced exactly on a band edge appears in <UNDEFINED: which band> | band edges are not defined | none
-GAP | the five band ranges are not listed
+C | positive | AC1 | the brand filter offers Samsung, LG, Panasonic, Toshiba and Sony | the criterion names five brands | none
+C | positive | AC1 | choosing a brand shows only products of that brand | the core filter rule | none
+GAP | whether two brands can be chosen together is not stated
+> Added 2026-12-25 in place of FR-13, which CR-03 withdrew. Please check it.
 
 ## FR-26
 reviewed: yes
@@ -71,21 +73,21 @@ C | negative | AC1 | submitting with one required field empty is blocked, checke
 C | positive | AC2 | the order can be submitted with the middle name left empty | middle name is optional | none
 
 ## FR-29
-reviewed: yes
+reviewed: no
 C | positive | AC1 | an empty required field shows its message at that field | the message must appear at the field | none
 C | positive | AC1 | the message clears as soon as the user types in the field | the criterion says it clears on typing | none
-C | negative | AC1 | an invalid PIN shows a message at the PIN field | what counts as a valid PIN depends on whether addresses are Indian | oq04
+C | negative | AC1 | an invalid PIN shows a message at the PIN field | the requirement covers invalid fields too; addresses are Indian (CN-003), so a PIN has 6 digits (BR-05) | none
 GAP | what counts as an invalid value for each field (email, mobile, PIN) is not defined
 GAP | the message text for each field is not given
+> Updated 2026-12-25: you answered "India only" (CN-003), so the PIN line no longer waits for an answer. Please check it.
 
 ## BR-05
-reviewed: yes
+reviewed: no
 C | positive | AC1 | a 6-digit PIN is accepted for an Indian address | the core rule | none
 C | boundary | AC1 | a 5-digit PIN is rejected for an Indian address | just below the required length | none
 C | boundary | AC1 | a 7-digit PIN is rejected for an Indian address | just above the required length | none
 C | negative | AC1 | a 6-character PIN that contains a letter is rejected for an Indian address | the PIN must be digits only | none
-C | positive | AC1 | a PIN for a non-Indian address is <UNDEFINED: checked or not> | the rule covers only Indian addresses | oq04
-> Check: my view is that lines 1–4 are testable whatever oq04's answer is, because they all use an Indian address. Gemma Blocks them. Under your rule R-A14, mark them oq04 if you find them questionable.
+> Updated 2026-12-25: you answered "India only" (CN-003), so the line about non-Indian addresses is gone. Please check it.
 
 ## BR-07
 reviewed: yes

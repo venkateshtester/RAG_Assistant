@@ -19,7 +19,7 @@ Written 2026-12-25 from the owner's answers. Design framework: `Design_System.md
 - **S6. App:** a public demo shop, UI only. It shows a "Checking your browser" page for a few seconds. The agent waits for it and does nothing to get around it.
 - **S7. Test data:** login details come from `automation/.env`. The model sees names such as `{{VALID_PASSWORD}}`, never the values.
 - **S8. Model limit (measured 2026-12-25):** as a free tool-calling agent gemma4 failed at the first form fill in 2 of 2 tries. Writing one plain line per action, it got every action right on 2 test cases. So code owns the loop.
-- **S9. Worst harm:** a script that passes while the feature is broken. gemma's first checks had this fault (after login it checked an address that is the same when login fails). Rules R-S05 to R-S07 are the answer.
+- **S9. Worst harm:** a script that passes while the feature is broken. gemma's first checks had this fault (after login it checked an address that is the same when login fails). Rules R-S05 to R-S07 are the first answer. The eval then found scripts that checked what the page shows instead of what the test case expects; R-S32 and R-S34 are the answer to that.
 
 - **S10. Pull request (2026-12-25):** the repository is public, so only scripts that passed go in, and a login detail in any file or in the text stops it. The preview is the default.
 - **S11. Learning:** the model writes no TypeScript, so a corrected script cannot be shown to it as it is. Code turns the changed step back into lines such as `URL | /cart.php`. A change with no such line is listed in the weekly report, not learned.
