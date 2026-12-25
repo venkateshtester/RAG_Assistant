@@ -19,3 +19,15 @@ data/eval_traces/
 # User feedback and reports (local data: they hold user questions)
 data/feedback.jsonl
 data/reports/
+
+# Generated test case files (Agent 2)
+output/
+
+# Original team template with sample rows from another project: never commit.
+# The project uses docs/tc_template.xlsx (header row only).
+docs/TC template.xlsx
+# Agent 2 run state (local: model replies, reviewer decisions, open items across runs)
+data/llm_cache/
+data/testcase_decisions.jsonl
+data/open_items_register.jsonl
+data/testcase_feedback.jsonl

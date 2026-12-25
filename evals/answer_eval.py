@@ -150,3 +150,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+    if "full" not in sys.argv:  # the whole-document baseline is not the agent
+        from rag_assistant.eval_advisor import record_run  # the eval advisor compares future changes with this run
+        record_run("answer_eval")

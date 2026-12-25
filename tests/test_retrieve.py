@@ -18,6 +18,10 @@ def test_ids_in_dedupes_and_keeps_order():
     assert ids_in("compare gap 4 with FR-24 and GAP-04") == ["GAP-04", "FR-24"]
 
 
+def test_ids_in_knows_change_request_ids():
+    assert ids_in("what did cr 2 change in FR-24?") == ["CR-02", "FR-24"]
+
+
 def test_tokenize_keeps_ids_whole_and_drops_stopwords():
     assert tokenize("What is FR-24 for the cart?") == ["fr-24", "cart"]
     assert tokenize("fr 24") == ["fr-24"]  # same token as in the chunk text

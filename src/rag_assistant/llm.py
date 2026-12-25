@@ -9,10 +9,12 @@ Both have the same chat() method, so any code that takes one also takes the othe
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -136,6 +138,42 @@ class FakeLLMClient:
         if not self.replies:
             raise LLMError("FakeLLMClient has no replies left")
         return LLMReply(text=self.replies.pop(0), model="fake")
+
+
+class CachedLLM:
+    """Same prompt -> same reply, across runs (G7).
+
+    gemma at temperature 0 still gave different test cases and verdicts for identical input an
+    hour apart, so statuses flipped between runs. This wrapper stores every successful reply
+    under a hash of (model, system, user, schema); a rerun with unchanged input replays it.
+    Any change (a note, a reviewer comment, a rule) changes the prompt, so it is asked fresh.
+    It makes runs repeatable; it does not make the model more correct (the evals measure that).
+    """
+
+    def __init__(self, llm, path: Path):
+        self.llm, self.path = llm, path
+        self.settings = getattr(llm, "settings", None)
+        self.calls = self.hits = 0
+        self.cache: dict[str, dict] = {}
+        if path.exists():
+            for line in path.read_text().splitlines():
+                if line.strip():
+                    row = json.loads(line)
+                    self.cache[row["key"]] = row
+
+    def chat(self, system: str, user: str, schema: dict | None = None) -> LLMReply:
+        model = getattr(self.settings, "model", "fake")
+        k = hashlib.sha256(json.dumps([model, system, user, schema], sort_keys=True).encode()).hexdigest()
+        self.calls += 1
+        if k in self.cache:
+            self.hits += 1
+            return LLMReply(text=self.cache[k]["text"], model=model)
+        reply = self.llm.chat(system, user, schema=schema)
+        self.cache[k] = {"key": k, "text": reply.text}
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.path, "a") as f:
+            f.write(json.dumps(self.cache[k]) + "\n")
+        return reply
 
 
 if __name__ == "__main__":

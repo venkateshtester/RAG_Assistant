@@ -143,4 +143,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    code = main()
+    from rag_assistant.eval_advisor import record_run  # the eval advisor compares future changes with this run
+    record_run("retrieval_eval")
+    sys.exit(code)

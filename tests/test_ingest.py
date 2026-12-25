@@ -95,3 +95,36 @@ def test_find_ids_expands_ranges():
 ])
 def test_basis_status(basis, note, expected):
     assert basis_status(basis, note) == expected
+
+
+# ---------------------------------------------------------------- change request files
+
+CR_DOC = Path(__file__).parent.parent / "docs" / "CR_demo_shop_changes.docx"
+
+
+@pytest.fixture(scope="module")
+def cr_chunks() -> list[Chunk]:
+    return {c.req_id: c for c in parse_docx(CR_DOC) if c.req_id}
+
+
+def test_change_rows_keep_kind_affects_and_date(cr_chunks):
+    assert [(c.change, c.affects) for c in cr_chunks.values()] == [
+        ("Add", []), ("Modify", ["FR-24"]), ("Remove", ["FR-13"])]
+    assert all(c.change_date == "Dec 25, 2026" for c in cr_chunks.values())
+
+
+def test_change_row_takes_its_section_from_its_own_cell(cr_chunks):
+    assert cr_chunks["CR-02"].section == "3.5 Cart"
+    assert "Section: 1. Approved changes > 3.5 Cart" in cr_chunks["CR-02"].text
+    assert cr_chunks["CR-03"].section == "1. Approved changes"  # empty cell: the heading
+
+
+def test_approved_change_is_proposed_not_yet_in_the_app(cr_chunks):
+    c = cr_chunks["CR-01"]
+    assert c.basis_status == "Proposed"
+    assert c.basis == "Change request, approved by Product owner (Dec 25, 2026)"
+    assert c.id_type == "CR"
+
+
+def test_requirement_rows_are_not_change_rows(chunks):
+    assert not any(c.change for c in chunks)

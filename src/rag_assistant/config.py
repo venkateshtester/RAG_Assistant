@@ -42,3 +42,7 @@ class LLMSettings:
             max_retries=int(env("RAG_LLM_MAX_RETRIES", defaults.max_retries)),
             keep_alive=env("RAG_LLM_KEEP_ALIVE", defaults.keep_alive),
         )
+
+
+# Domain view for Agent 2 (domains/README.md): the file domains/<DOMAIN>.md. "none" switches it off.
+DOMAIN = os.environ.get("RAG_DOMAIN", "ecommerce")

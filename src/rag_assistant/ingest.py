@@ -18,10 +18,12 @@ from docx.document import Document
 from docx.table import Table
 from docx.text.paragraph import Paragraph
 
-# "FR-24", "GAP-04" ... The ID types used in this document.
-ID_PATTERN = re.compile(r"\b(FR|BR|NFR|GAP)-(\d{2})\b")
+# "FR-24", "GAP-04", "CR-02" ... The ID types used in the documents (CR = change request).
+ID_PATTERN = re.compile(r"\b(FR|BR|NFR|GAP|CR)-(\d{2})\b")
 # "FR-01 to FR-06" -> FR-01, FR-02, ... FR-06
-ID_RANGE_PATTERN = re.compile(r"\b(FR|BR|NFR|GAP)-(\d{2}) to \1-(\d{2})\b")
+ID_RANGE_PATTERN = re.compile(r"\b(FR|BR|NFR|GAP|CR)-(\d{2}) to \1-(\d{2})\b")
+# A change request table: one row per change (docs/scope_testcase_agent.md, "Change request files")
+CHANGE_TYPES = ("Add", "Modify", "Remove")
 # The line under the title: "Dec 24, 2026 · @Venkatesh"
 BYLINE_PATTERN = re.compile(r"^(?P<date>[A-Z][a-z]{2} \d{1,2}, \d{4})\s*·\s*(?P<author>@\S+)")
 OPEN_QUESTION_MARK = "☐"
@@ -54,6 +56,10 @@ class Chunk:
     priority: str = ""  # "Must" | "Should" | "Could" | ""
     severity: str = ""  # gaps only: "High" | "Medium" | "Low" | ""
     related_ids: list[str] = field(default_factory=list)
+    # change request rows only (the table has Change and Affects columns)
+    change: str = ""  # "Add" | "Modify" | "Remove", or the cell as written if it is none of these
+    affects: list[str] = field(default_factory=list)  # IDs the change replaces or removes
+    change_date: str = ""  # the row's Date, else the document date
 
 
 def find_ids(text: str) -> list[str]:
@@ -146,15 +152,18 @@ def _table_chunks(
     rows = [[cell.text.strip() for cell in row.cells] for row in table.rows]
     headers, body = rows[0], rows[1:]
     chunks = []
+    is_change_table = "Change" in headers and "Affects" in headers
     for row_no, cells in enumerate(body, start=1):
         fields = dict(zip(headers, cells))
         req_id = fields.get("ID", "")
         basis = fields.get("Basis", "")
+        # A change request row names the section it belongs to ("3.5 Cart") in its own cell.
+        row_section = fields.pop("Section", "") if is_change_table else ""
         lines = [f"{name}: {value}" for name, value in fields.items() if value]
         if section_note:
             lines.append(f"Section note: {section_note}")
         chunk = _make_chunk(
-            req_id or f"t{table_no:02d}-r{row_no:02d}", "table_row", h2, h3, doc, lines
+            req_id or f"t{table_no:02d}-r{row_no:02d}", "table_row", h2, row_section or h3, doc, lines
         )
         chunk.req_id = req_id
         chunk.id_type = req_id.split("-")[0] if req_id else ""
@@ -163,8 +172,22 @@ def _table_chunks(
         chunk.priority = fields.get("Priority", "")
         chunk.severity = fields.get("Severity", "")
         chunk.related_ids = [i for i in find_ids(" ".join(cells)) if i != req_id]
+        if is_change_table:
+            _mark_change(chunk, fields, doc)
         chunks.append(chunk)
     return chunks
+
+
+def _mark_change(chunk: Chunk, fields: dict[str, str], doc: DocInfo) -> None:
+    """A change request row: what kind of change, which IDs, when. Approved means not yet in
+    the app, so its Basis is Proposed: the existing 'proposed' handling applies unchanged."""
+    raw = fields.get("Change", "").strip()
+    chunk.change = next((t for t in CHANGE_TYPES if t.lower() == raw.lower()), raw)
+    chunk.affects = find_ids(fields.get("Affects", ""))
+    chunk.change_date = fields.get("Date", "") or doc.date
+    approved = fields.get("Approved by", "")
+    chunk.basis = f"Change request{', approved by ' + approved if approved else ''} ({chunk.change_date})"
+    chunk.basis_status = "Proposed"
 
 
 def _make_chunk(

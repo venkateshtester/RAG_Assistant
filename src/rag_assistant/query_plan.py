@@ -27,7 +27,7 @@ LIST_HINT = re.compile(
 SYSTEM_PROMPT = """You turn a question about a software requirements document into a \
 metadata filter. The document has these sections: {sections}.
 Rows have these properties:
-- id_type: FR (functional requirement), BR (business rule), NFR (non-functional), GAP (observed gap)
+- id_type: FR (functional requirement), BR (business rule), NFR (non-functional), GAP (observed gap), CR (change request)
 - basis_status: Observed or Proposed
 - priority: Must, Should or Could
 - severity (gaps only): High, Medium or Low
@@ -46,7 +46,7 @@ def schema(sections: list[str]) -> dict:
         "type": "object",
         "properties": {
             "section": choice(sections),
-            "id_type": choice(["FR", "BR", "NFR", "GAP"]),
+            "id_type": choice(["FR", "BR", "NFR", "GAP", "CR"]),
             "basis_status": choice(["Observed", "Proposed"]),
             "priority": choice(["Must", "Should", "Could"]),
             "severity": choice(["High", "Medium", "Low"]),

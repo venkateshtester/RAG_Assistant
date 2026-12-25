@@ -1,0 +1,222 @@
+"""Requirement facts: the code-only first layer of the Requirement Analysis Agent.
+
+Flagship #2, step 1a (docs/scope_testcase_agent.md, "Who does what"). No LLM call.
+
+Given a requirement ID ("FR-24", "fr 24") or a section ("3.5 Cart", "Cart"), return every
+requirement row with what a tester needs, copied word for word from the index:
+the requirement line, acceptance criteria, Basis, priority, linked rows (GAP/BR/NFR, both
+directions) and the open questions that affect it.
+
+The document's open questions name no IDs, so which requirement each one affects is decided by
+the agent's link step (oq_links.py, R-A39), for example {"oq02": ["FR-24", "GAP-04"]}.
+The step 1b analysis uses these links to mark test conditions Blocked.
+
+Change request files (docs/scope_testcase_agent.md, "Change request files") are applied here,
+so everything after this layer sees the updated requirement:
+- Modify: the newest approved change replaces the requirement text and criteria (R-A34)
+- Remove: the requirement is withdrawn (R-A35)
+- Add: the CR row is a requirement of its own, with its CR ID
+- a CR row that cannot be applied, or two changes on the same day, is never guessed (R-A37)
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+from pydantic import BaseModel
+
+from rag_assistant.answer import Citation, citation_from
+from rag_assistant.notes import ContextNote, load_notes
+from rag_assistant.retrieve import Hit, ids_in
+
+# The line that states the requirement, by row type (FR, BR, NFR, GAP), in order of preference.
+REQUIREMENT_FIELDS = ("The system shall:", "Rule:", "Requirement:", "Observation:")
+# The line that says how to check it. FR rows have acceptance criteria; NFR rows "How to check".
+CHECK_FIELDS = ("Acceptance criteria:", "How to check:")
+
+
+class UnknownTarget(ValueError):
+    """The ID or section is not in the index."""
+
+
+class OpenQuestion(BaseModel):
+    id: str  # "oq02"
+    question: str
+
+
+class RequirementFacts(BaseModel):
+    """One requirement row and everything linked to it. Every field comes from the index."""
+
+    id: str
+    section: str
+    requirement: str
+    acceptance_criteria: str
+    basis_status: str  # "Observed" | "Proposed" | ""
+    basis: str
+    priority: str
+    source: str
+    text: str  # the full chunk, for the LLM prompt in step 1b
+    linked: list[Citation]
+    open_questions: list[OpenQuestion]  # still undecided: answered ones are removed (R-A15)
+    answered: list[OpenQuestion] = []  # linked questions a note has answered (to read review lines)
+    notes: list[ContextNote] = []  # context notes from the team for this requirement
+    # change requests (R-A34, R-A35, R-A37); empty for a requirement no CR touches
+    changed_by: list[str] = []  # CR IDs that changed it, oldest first; the text is the newest one's
+    withdrawn_by: str = ""  # the CR that removed it
+    change_conflict: str = ""  # two CRs change it differently on the same day: the PO decides
+    change_issue: str = ""  # this row is a CR that cannot be applied (no or unknown ID, bad Change)
+
+
+# What "all" analyses: requirement rows. GAP rows are findings, tested through the requirement
+# they are linked to (R-A30); Modify/Remove CR rows act through the requirement they change.
+REQUIREMENT_TYPES = ("FR", "BR", "NFR", "CR")
+ALL_TARGETS = ("all", "*", "everything")
+
+CHANGE_FIELDS = ("changed_by", "withdrawn_by", "change_conflict", "change_issue", "answered")
+
+
+def change_day(meta: dict) -> datetime:
+    """'Dec 25, 2026' -> a date to sort by. No readable date sorts first; upload order breaks ties."""
+    try:
+        return datetime.strptime(meta.get("change_date", ""), "%b %d, %Y")
+    except ValueError:
+        return datetime.min
+
+
+def field_value(text: str, labels: tuple[str, ...]) -> str:
+    """The value after the first label found: 'Priority: Must' -> 'Must'. Empty if none."""
+    lines = text.splitlines()
+    for label in labels:
+        for line in lines:
+            if line.startswith(label):
+                return line[len(label):].strip()
+    return ""
+
+
+class FactsLookup:
+    """Reads the chunks a Retriever already holds. Needs no embedding model and no LLM."""
+
+    def __init__(self, retriever, oq_links: dict[str, list[str]], notes_file: Path | None = None):
+        self.r = retriever
+        self.notes_file = notes_file  # read on every lookup, so a new note applies at once
+        self.questions = {cid.split("::")[-1]: cid for cid, m in retriever.metas.items()
+                          if m.get("kind") == "open_question"}
+        self.load_changes()
+        self.use_links(oq_links)
+
+    def use_links(self, oq_links: dict[str, list[str]]) -> None:
+        self.check_links(oq_links)
+        self.oq_links = oq_links
+
+    def load_changes(self) -> None:
+        """Read every change request row once, oldest first, so a newer change wins (R-A34)."""
+        self.modified: dict[str, list[str]] = {}  # requirement ID -> chunk ids of its changes
+        self.withdrawn: dict[str, str] = {}  # requirement ID -> the CR ID that removed it
+        self.folded: dict[str, list[str]] = {}  # Modify/Remove CR ID -> the IDs it acts through
+        self.change_issues: dict[str, str] = {}  # CR ID -> why it cannot be applied (R-A37)
+        rows = [cid for cid in self.r.ids if self.r.metas[cid].get("change")]
+        for cid in sorted(rows, key=lambda c: change_day(self.r.metas[c])):  # stable: upload order
+            meta = self.r.metas[cid]
+            cr, kind, affects = meta["req_id"], meta["change"], list(meta.get("affects", []))
+            if kind == "Add":
+                continue  # an ordinary requirement with a CR ID
+            unknown = [a for a in affects if a not in self.r.by_req]
+            issue = (f"Change {kind!r} is not Add, Modify or Remove" if kind not in ("Modify", "Remove")
+                     else "Affects names no requirement ID" if not affects
+                     else f"Affects names unknown IDs {unknown}" if unknown else "")
+            if issue:  # R-A37: never guessed; a person fixes the row
+                self.change_issues[cr] = issue
+                continue
+            self.folded[cr] = affects
+            for a in affects:
+                if kind == "Modify":
+                    self.modified.setdefault(a, []).append(cid)
+                    self.withdrawn.pop(a, None)  # a newer change brings it back
+                else:
+                    self.withdrawn[a] = cr
+                    self.modified.pop(a, None)
+
+    def check_links(self, oq_links: dict[str, list[str]]) -> None:
+        """Fail at start-up on a typo in the links file, not silently at analysis time."""
+        for oq, req_ids in oq_links.items():
+            if oq not in self.questions:
+                raise ValueError(f"open question links: no open question {oq!r} "
+                                 f"(known: {sorted(self.questions)})")
+            missing = [r for r in req_ids if r not in self.r.by_req]
+            if missing:
+                raise ValueError(f"open question links: {oq} names unknown IDs {missing}")
+
+    def resolve(self, target: str) -> list[str]:
+        """A target -> requirement IDs, in document order.
+
+        "all": every requirement of every indexed document (FR, BR, NFR, CR-added), so one
+        command covers the whole document. IDs win: "FR-24 and FR-25" -> both. Otherwise the
+        target must name a section, either in full ("3.5 Cart") or without its number ("cart").
+        """
+        if target.strip().lower() in ALL_TARGETS:
+            return list(dict.fromkeys(
+                m["req_id"] for cid in self.r.ids if (m := self.r.metas[cid]).get("req_id")
+                and m["req_id"].split("-")[0] in REQUIREMENT_TYPES and m["req_id"] not in self.folded))
+        named = ids_in(target)
+        if named:
+            unknown = [i for i in named if i not in self.r.by_req]
+            if unknown:
+                raise UnknownTarget(f"Unknown requirement IDs: {unknown}")
+            # "CR-02" (Modify FR-24) means the requirement it changed: analyse FR-24
+            return list(dict.fromkeys(a for i in named for a in self.folded.get(i, [i])))
+        wanted = target.strip().lower()
+        found = [m["req_id"] for cid in self.r.ids
+                 if (m := self.r.metas[cid]).get("req_id") and m["req_id"] not in self.folded
+                 and wanted in (m["section"].lower(), m["section"].lower().split(" ", 1)[-1])]
+        if not found:
+            raise UnknownTarget(f"No requirement ID or section matches {target!r}")
+        return found
+
+    def facts(self, req_id: str) -> RequirementFacts:
+        cid = self.r.by_req[req_id]
+        meta, text = self.r.metas[cid], self.r.texts[cid]
+        linked = [citation_from(Hit(c, self.r.texts[c], self.r.metas[c], 0.0))
+                  for c in self.r.linked(cid)
+                  if not self.r.metas[c].get("change")]  # a change is applied below, not context
+        notes = [n for n in (load_notes(self.notes_file) if self.notes_file else [])
+                 if req_id in n.requirement_ids]
+        answered = {n.answers for n in notes if n.type == "answer"}  # R-A15
+        # "Open question for the product owner. ... Question: What is the maximum ...?"
+        linked_qs = [OpenQuestion(id=oq, question=self.r.texts[self.questions[oq]].split("Question:", 1)[-1].strip())
+                     for oq, req_ids in self.oq_links.items() if req_id in req_ids]
+        questions = [q for q in linked_qs if q.id not in answered]
+        facts = RequirementFacts(
+            id=req_id, section=meta.get("section", ""),
+            requirement=field_value(text, REQUIREMENT_FIELDS),
+            acceptance_criteria=field_value(text, CHECK_FIELDS),
+            basis_status=meta.get("basis_status", ""), basis=meta.get("basis", ""),
+            priority=meta.get("priority", ""), source=meta.get("source", ""), text=text,
+            linked=linked, open_questions=questions, notes=notes,
+            answered=[q for q in linked_qs if q.id in answered],
+            withdrawn_by=self.withdrawn.get(req_id, ""),  # R-A35
+            change_issue=self.change_issues.get(meta.get("req_id", ""), ""),  # R-A37
+        )
+        if changes := self.modified.get(req_id):
+            self.apply_change(facts, changes)
+        return facts
+
+    def apply_change(self, facts: RequirementFacts, changes: list[str]) -> None:
+        """R-A34: the newest change is the requirement now. The section, links and open
+        questions stay: a change does not settle an open question (a person confirms, R-A36)."""
+        newest = changes[-1]
+        meta, text = self.r.metas[newest], self.r.texts[newest]
+        facts.changed_by = [self.r.metas[c]["req_id"] for c in changes]
+        same_day = [c for c in changes if change_day(self.r.metas[c]) == change_day(meta)]
+        if len({field_value(self.r.texts[c], CHECK_FIELDS) for c in same_day}) > 1:  # R-A37
+            ids = [self.r.metas[c]["req_id"] for c in same_day]
+            facts.change_conflict = (f"{' and '.join(ids)} change {facts.id} differently on the same day "
+                                     f"({meta.get('change_date') or 'no date'}). Which one applies?")
+        facts.requirement = field_value(text, REQUIREMENT_FIELDS) or facts.requirement
+        facts.acceptance_criteria = field_value(text, CHECK_FIELDS)
+        facts.basis_status, facts.basis = meta.get("basis_status", ""), meta.get("basis", "")
+        facts.priority = meta.get("priority") or facts.priority
+        facts.source, facts.text = meta.get("source", ""), text
+
+    def lookup(self, target: str) -> list[RequirementFacts]:
+        return [self.facts(r) for r in self.resolve(target)]

@@ -68,6 +68,11 @@ def chunk_metadata(chunk: Chunk) -> dict:
     }
     if chunk.related_ids:  # empty lists are not allowed
         meta["related_ids"] = chunk.related_ids
+    if chunk.change:  # change request rows only
+        meta["change"] = chunk.change
+        meta["change_date"] = chunk.change_date
+        if chunk.affects:
+            meta["affects"] = chunk.affects
     return meta
 
 

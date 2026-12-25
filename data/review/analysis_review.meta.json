@@ -1,0 +1,829 @@
+{
+ "FR-24": {
+  "version": 4,
+  "fingerprint": "256f804af8",
+  "rules": "c09d1b90",
+  "changed": "requirement facts changed; notes: CN-001 answers oq02; your v3 review was carried forward",
+  "criteria": {
+   "AC1": "Only whole numbers from 1 to 10 are accepted",
+   "AC2": "0, 11 and decimals are rejected",
+   "GAP-04": "Quantity of 100,000 is accepted (total $15000000, no separators)",
+   "CN-001": "Q: What is the maximum quantity per item? CR-02 changed FR-24 while this question is still open: \"What is the maximum quantity per item?\". If CR-02 answers it, write the answer in the Answer column of that question in Open items; until then the conditions that wait for it stay Blocked. A: 10 items [from OI-9052a]"
+  },
+  "questions": [],
+  "why": {
+   "a quantity of 100 000 is accepted": "the specific behavior described in GAP-04 must be tested",
+   "a quantity of 1 is accepted": "the lower limit must be accepted",
+   "a quantity of 10 is accepted": "the upper limit must be accepted",
+   "a quantity of 0 is rejected": "the lower limit must be rejected",
+   "a quantity of 0 5 is rejected": "a non-whole number must be rejected"
+  }
+ },
+ "FR-06": {
+  "version": 4,
+  "fingerprint": "aafbdede37",
+  "rules": "c09d1b90",
+  "changed": "requirement facts changed; notes: CN-002 answers oq03",
+  "criteria": {
+   "AC1": "Opening a shop address while signed out redirects to sign-in",
+   "CN-002": "Q: Should the shop collect payment, tax or shipping? A: no [from OI-f1e4a]"
+  },
+  "questions": [],
+  "why": {
+   "a signed out user opening a shop address is redirected to sign in": "the core functionality must work as described"
+  }
+ },
+ "FR-22": {
+  "version": 2,
+  "fingerprint": "73c60acdbc",
+  "rules": "0879d979",
+  "changed": "requirement facts changed",
+  "criteria": {},
+  "questions": null,
+  "why": {
+   "the line total is calculated correctly for a single item": "to verify the basic calculation",
+   "the line total is calculated correctly when quantity is greater than one": "to verify multiplication with a multiplier",
+   "the cart total is calculated correctly when there is only one item": "to verify the summation with a single element",
+   "the cart total is calculated correctly when there are multiple items": "to verify the summation of multiple elements"
+  }
+ },
+ "FR-26": {
+  "version": 2,
+  "fingerprint": "a1c50b6c59",
+  "rules": "0879d979",
+  "changed": "requirement facts changed; your v1 review was carried forward",
+  "criteria": {},
+  "questions": null,
+  "why": {
+   "the empty cart message is displayed": "the required text must be shown",
+   "the total is displayed as 0": "the required total must be shown",
+   "the start shopping button is displayed": "the required action button must be shown"
+  }
+ },
+ "BR-07": {
+  "version": 2,
+  "fingerprint": "547a8bcc42",
+  "rules": "0879d979",
+  "changed": "requirement facts changed",
+  "criteria": {},
+  "questions": null,
+  "why": {
+   "the cart badge displays the count of distinct items": "to verify the core functionality"
+  }
+ },
+ "CR-01": {
+  "version": 1,
+  "fingerprint": "eccaaa248b",
+  "rules": "bcc21ca1",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Code SAVE10 takes 10% off the cart total",
+   "AC2": "an unknown code shows 'Invalid coupon' and the total stays the same"
+  },
+  "questions": null,
+  "why": {
+   "applying save10 reduces the total by 10": "the specific discount mechanism must work",
+   "the reduced total is correctly calculated": "the calculation logic must be verified",
+   "applying an unknown code displays invalid coupon": "the specific error message must be shown",
+   "the cart total remains unchanged when an unknown code is applied": "the state must not change on failure"
+  }
+ },
+ "FR-13": {
+  "version": 1,
+  "fingerprint": "5616565d09",
+  "rules": "bcc21ca1",
+  "changed": "first analysis",
+  "criteria": {},
+  "questions": null,
+  "why": {}
+ },
+ "FR-23": {
+  "version": 1,
+  "fingerprint": "6f08b5badd",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Totals update at once",
+   "AC2": "Negative values are rejected"
+  },
+  "questions": [],
+  "why": {
+   "changing the quantity updates the total immediately": "the core functionality must work as described",
+   "entering a negative quantity is rejected": "the negative constraint must be enforced"
+  }
+ },
+ "FR-25": {
+  "version": 1,
+  "fingerprint": "079b5fcdf0",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Row disappears",
+   "AC2": "total and badge update"
+  },
+  "questions": [],
+  "why": {
+   "the row is removed from the display": "the primary success path must work",
+   "the total updates after removal": "the financial calculation must be correct",
+   "the badge updates after removal": "the quantity indicator must reflect the change"
+  }
+ },
+ "FR-27": {
+  "version": 1,
+  "fingerprint": "606d1c8d1c",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Items remain after refresh"
+  },
+  "questions": [],
+  "why": {
+   "items in the cart are present after a page refresh": "the core functionality must work as described"
+  }
+ },
+ "FR-01": {
+  "version": 1,
+  "fingerprint": "7b1697b2b1",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Valid details open the shop home",
+   "AC2": "Invalid details show an error and keep the user on the page"
+  },
+  "questions": [],
+  "why": {
+   "a user with valid email and password opens the shop home": "the successful path must be tested",
+   "a user with an invalid password shows an error": "the failure path must be tested",
+   "a user with an invalid email shows an error": "the failure path must be tested"
+  }
+ },
+ "FR-02": {
+  "version": 1,
+  "fingerprint": "008dd7a19e",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Both fields fill with the published demo account"
+  },
+  "questions": [],
+  "why": {
+   "both fields are filled with the published demo account": "the core functionality must work as described"
+  }
+ },
+ "FR-03": {
+  "version": 1,
+  "fingerprint": "c2b5c27c72",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Toggle changes masking",
+   "AC2": "Remembered user stays signed in after restart"
+  },
+  "questions": [],
+  "why": {
+   "the password visibility toggle shows the password when activated": "the core functionality of showing the password must work",
+   "the password visibility toggle masks the password when deactivated": "the core functionality of hiding the password must work",
+   "a user who selects remember me remains signed in after a system restart": "the persistence mechanism must function after a reboot"
+  }
+ },
+ "FR-04": {
+  "version": 1,
+  "fingerprint": "ee5cdb6252",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Register link opens a form that creates an account"
+  },
+  "questions": [],
+  "why": {
+   "clicking the registration link opens the registration form": "the primary function must work"
+  }
+ },
+ "FR-05": {
+  "version": 1,
+  "fingerprint": "424f3753cd",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Logout ends the session and returns to sign-in"
+  },
+  "questions": [],
+  "why": {
+   "the user is returned to the sign in page after requesting logout": "the primary success path must be tested",
+   "the user s session is terminated after requesting logout": "the core function of logout must be verified"
+  }
+ },
+ "FR-07": {
+  "version": 1,
+  "fingerprint": "fb9a91fe20",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Each Shop Now link opens its category"
+  },
+  "questions": [],
+  "why": {
+   "clicking a shop now link opens the corresponding category page": "the basic functionality must work"
+  }
+ },
+ "FR-08": {
+  "version": 1,
+  "fingerprint": "0196a2dafd",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "All controls work at desktop and mobile widths"
+  },
+  "questions": [],
+  "why": {
+   "the header displays the logo on desktop view": "the basic functionality must be verified",
+   "the header displays the logo on mobile view": "the basic functionality must be verified",
+   "the menu is functional on desktop view": "the basic functionality must be verified",
+   "the menu is functional on mobile view": "the basic functionality must be verified",
+   "the cart badge is visible on desktop view": "the basic functionality must be verified",
+   "the cart badge is visible on mobile view": "the basic functionality must be verified"
+  }
+ },
+ "FR-09": {
+  "version": 1,
+  "fingerprint": "8c46cc176d",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "A product term lists matching shop products",
+   "GAP-01": "Header search for \u201claptop\u201d leaves the shop and shows no results on the main website"
+  },
+  "questions": [],
+  "why": {
+   "searching for a valid product term returns matching products": "the core functionality must work as described",
+   "searching for a non existent product term returns no results": "the system must handle zero matches correctly",
+   "searching with special characters returns no results": "the system must handle invalid input gracefully",
+   "searching with an empty term returns no results": "the system must handle empty input"
+  }
+ },
+ "FR-10": {
+  "version": 1,
+  "fingerprint": "ccb25d78d0",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "All fields present for all 85 products"
+  },
+  "questions": [],
+  "why": {
+   "all 85 products are listed with all specified fields": "the core functionality must work for the expected volume"
+  }
+ },
+ "FR-11": {
+  "version": 1,
+  "fingerprint": "668d38b86c",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Count equals the visible cards after search or filter"
+  },
+  "questions": [],
+  "why": {
+   "the displayed count matches the number of visible product cards after a search": "the core functionality must work as described",
+   "the displayed count matches the number of visible product cards after a filter": "the core functionality must work as described"
+  }
+ },
+ "FR-12": {
+  "version": 1,
+  "fingerprint": "1a25c88ced",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Clothing: Formal, Footwear",
+   "AC2": "Electronics: Mobile, Laptop, Fridge, TV, Monitor"
+  },
+  "questions": [],
+  "why": {
+   "filtering by formal type shows clothing items": "to verify the positive path for AC1",
+   "filtering by footwear type shows clothing items": "to verify the positive path for AC1",
+   "filtering by mobile type shows electronics items": "to verify the positive path for AC2",
+   "filtering by laptop type shows electronics items": "to verify the positive path for AC2",
+   "filtering by fridge type shows electronics items": "to verify the positive path for AC2",
+   "filtering by tv type shows electronics items": "to verify the positive path for AC2"
+  }
+ },
+ "FR-14": {
+  "version": 1,
+  "fingerprint": "111e739184",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Sizes S to XXL",
+   "AC2": "Black, White, Red, Blue, Green"
+  },
+  "questions": [],
+  "why": {
+   "filtering by size s is successful": "the minimum allowed size must work",
+   "filtering by size xxl is successful": "the maximum allowed size must work",
+   "filtering by a size outside s to xxl is rejected": "invalid sizes must be handled",
+   "filtering by colour black is successful": "one of the allowed colours must work",
+   "filtering by colour green is successful": "the maximum allowed colour must work",
+   "filtering by a colour not in the list is rejected": "invalid colours must be handled"
+  }
+ },
+ "FR-15": {
+  "version": 1,
+  "fingerprint": "8877954e74",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Samsung, LG, Panasonic, Toshiba, Sony"
+  },
+  "questions": [],
+  "why": {
+   "filtering by samsung returns only samsung products": "to verify the functionality for a specific brand",
+   "filtering by lg returns only lg products": "to verify the functionality for a specific brand",
+   "filtering by panasonic returns only panasonic products": "to verify the functionality for a specific brand",
+   "filtering by toshiba returns only toshiba products": "to verify the functionality for a specific brand",
+   "filtering by sony returns only sony products": "to verify the functionality for a specific brand"
+  }
+ },
+ "FR-16": {
+  "version": 1,
+  "fingerprint": "4196de3785",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Any value within a group, all groups together"
+  },
+  "questions": [],
+  "why": {
+   "combining any values from all groups results in a successful search": "the core functionality must work as described"
+  }
+ },
+ "FR-17": {
+  "version": 1,
+  "fingerprint": "ae6990c3b3",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "A term with no match shows \u201cNo products found\u201d and a count of 0"
+  },
+  "questions": [],
+  "why": {
+   "searching with a term that yields no results shows no products found": "the required behavior for zero results must be verified",
+   "searching with a term that yields zero products shows a count of 0": "the required behavior for zero results must be verified"
+  }
+ },
+ "FR-18": {
+  "version": 1,
+  "fingerprint": "e945bbe05c",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Order matches the chosen option"
+  },
+  "questions": [],
+  "why": {
+   "sorting by price in ascending order results in correct order": "checks one valid sorting option",
+   "sorting by price in descending order results in correct order": "checks the other valid sorting option for price",
+   "sorting by name in ascending order results in correct order": "checks one valid sorting option",
+   "sorting by name in descending order results in correct order": "checks the other valid sorting option for name"
+  }
+ },
+ "FR-19": {
+  "version": 1,
+  "fingerprint": "940ace5875",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Name and price match the listing",
+   "GAP-08": "The product description checked (Black T-Shirt) is placeholder text"
+  },
+  "questions": [],
+  "why": {
+   "the product name matches the listing name": "the core requirement must be met",
+   "the product price matches the listing price": "the core requirement must be met"
+  }
+ },
+ "FR-20": {
+  "version": 1,
+  "fingerprint": "294db59118",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Cart badge updates without a page reload",
+   "GAP-09": "Product page has no size, colour or quantity choice"
+  },
+  "questions": [],
+  "why": {
+   "the cart badge updates when the product is added": "to verify the core functionality"
+  }
+ },
+ "FR-21": {
+  "version": 1,
+  "fingerprint": "e524969830",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Go To Back opens the previous listing"
+  },
+  "questions": [],
+  "why": {
+   "go to back successfully navigates to the previous listing": "the primary function must work as described"
+  }
+ },
+ "FR-28": {
+  "version": 2,
+  "fingerprint": "e7bcdb9df1",
+  "rules": "c09d1b90",
+  "changed": "requirement facts changed; notes: CN-002 answers oq03, CN-003 answers oq04; your v1 review was carried forward",
+  "criteria": {
+   "AC1": "First name, last name, email, mobile, address, state, city, PIN required",
+   "AC2": "middle name optional",
+   "CN-002": "Q: Should the shop collect payment, tax or shipping? A: no [from OI-f1e4a]",
+   "CN-003": "Q: Are addresses India only? A: yes [from OI-0fe0e]"
+  },
+  "questions": [],
+  "why": {
+   "all required billing fields are successfully collected": "to verify the mandatory fields are present",
+   "the middle name field can be left empty": "to verify the optional nature of the middle name",
+   "the system rejects submission if any required field is missing": "to test the validation logic for required fields"
+  }
+ },
+ "FR-29": {
+  "version": 2,
+  "fingerprint": "fe762d7bbb",
+  "rules": "c09d1b90",
+  "changed": "requirement facts changed; notes: CN-003 answers oq04; your v1 review was carried forward",
+  "criteria": {
+   "AC1": "Message appears at the field and clears on typing",
+   "CN-003": "Q: Are addresses India only? A: yes [from OI-0fe0e]"
+  },
+  "questions": [],
+  "why": {
+   "an error message appears when a field is missing": "the basic functionality must work",
+   "the error message disappears when the field is typed into": "the field state transition must be correct"
+  }
+ },
+ "FR-30": {
+  "version": 2,
+  "fingerprint": "ba8d8b810d",
+  "rules": "c09d1b90",
+  "changed": "requirement facts changed; notes: CN-002 answers oq03",
+  "criteria": {
+   "AC1": "Matches the cart",
+   "CN-002": "Q: Should the shop collect payment, tax or shipping? A: no [from OI-f1e4a]"
+  },
+  "questions": [],
+  "why": {
+   "the order total matches the items in the cart": "the core functionality must work as described"
+  }
+ },
+ "FR-31": {
+  "version": 1,
+  "fingerprint": "1f9d98577e",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Every value matches the form",
+   "GAP-03": "Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button"
+  },
+  "questions": [],
+  "why": {
+   "all entered values are displayed correctly for review": "the basic functionality must work",
+   "a value that was not entered is not displayed": "only entered data should be shown",
+   "the place order button is active when details are entered": "the system must allow ordering when data is present"
+  }
+ },
+ "FR-32": {
+  "version": 2,
+  "fingerprint": "2cd413ddd6",
+  "rules": "c09d1b90",
+  "changed": "requirement facts changed; notes: CN-002 answers oq03",
+  "criteria": {
+   "AC1": "Confirmation with an order reference",
+   "AC2": "cart is emptied",
+   "CN-002": "Q: Should the shop collect payment, tax or shipping? A: no [from OI-f1e4a]"
+  },
+  "questions": [],
+  "why": {
+   "an order reference is displayed upon successful order placement": "the primary success path must be tested",
+   "the shopping cart is empty after successful order placement": "the state change after purchase must be verified"
+  }
+ },
+ "FR-33": {
+  "version": 1,
+  "fingerprint": "96d58d5bed",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Direct visits redirect to the cart or checkout",
+   "GAP-02": "Checkout opens with an empty cart and a $0 total",
+   "GAP-03": "Opening confirm.php directly shows \u201cundefined\u201d in every field and an active Place Order button"
+  },
+  "questions": [],
+  "why": {
+   "a direct visit to the checkout page redirects to the cart page": "the system must handle direct access to the checkout flow",
+   "a direct visit to the cart page redirects to the checkout page": "the system must handle direct access to the cart flow",
+   "the system prevents checkout if the cart is empty": "the core requirement is to prevent checkout without a cart",
+   "the system prevents checkout if billing details are missing": "the core requirement is to prevent checkout without billing details"
+  }
+ },
+ "FR-34": {
+  "version": 1,
+  "fingerprint": "369dc82f9e",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Its cart matches the site cart",
+   "AC2": "messages up to 300 characters"
+  },
+  "questions": [],
+  "why": {
+   "the assistant correctly reflects the current state of the site cart": "to ensure data consistency between systems",
+   "the assistant accepts messages with exactly 300 characters": "to test the upper bound of the character limit",
+   "the assistant rejects messages with more than 300 characters": "to test the upper bound rejection condition",
+   "the assistant accepts messages with less than 300 characters": "to ensure functionality for shorter inputs"
+  }
+ },
+ "FR-35": {
+  "version": 1,
+  "fingerprint": "a1f9960b52",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "No order without an explicit yes"
+  },
+  "questions": [],
+  "why": {
+   "the assistant asks for confirmation before placing an order": "the core requirement is to confirm before ordering",
+   "the assistant does not place an order if the user responds with anything other than explicit yes": "the negative path of the confirmation must be tested"
+  }
+ },
+ "FR-36": {
+  "version": 1,
+  "fingerprint": "90f374b52f",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Each toggles on and off without breaking the flow"
+  },
+  "questions": [],
+  "why": {
+   "toggling the locator inspector on and off does not break the flow": "verifies basic functionality of the tool",
+   "toggling dark mode on and off does not break the flow": "verifies basic functionality of the mode switch",
+   "toggling challenge mode on and off does not break the flow": "verifies basic functionality of the mode switch"
+  }
+ },
+ "BR-01": {
+  "version": 1,
+  "fingerprint": "c0365bd034",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Catalogue holds 85 products: Men 20, Women 20, Kids 20, Electronics 25"
+  },
+  "questions": [],
+  "why": {
+   "the catalogue contains exactly 85 products": "the total count must match the requirement",
+   "the catalogue contains exactly 20 men products": "the specific count for Men must be correct",
+   "the catalogue contains exactly 20 women products": "the specific count for Women must be correct",
+   "the catalogue contains exactly 20 kids products": "the specific count for Kids must be correct",
+   "the catalogue contains exactly 25 electronics products": "the specific count for Electronics must be correct"
+  }
+ },
+ "BR-02": {
+  "version": 1,
+  "fingerprint": "232ebcda9e",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Each product has a unique ID"
+  },
+  "questions": [],
+  "why": {
+   "a product with a unique id is created successfully": "the basic requirement must be met",
+   "creating a product with a duplicate id fails": "the uniqueness constraint must be enforced"
+  }
+ },
+ "BR-03": {
+  "version": 1,
+  "fingerprint": "5377c532e2",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Email must have the form name@domain.tld"
+  },
+  "questions": [],
+  "why": {
+   "a valid email address in the form name domain tld is accepted": "the basic valid case must pass",
+   "an email missing the symbol is rejected": "the required symbol must be present",
+   "an email missing the domain part is rejected": "the domain must be present after '@'",
+   "an email missing the top level domain tld is rejected": "the tld must be present after the last dot",
+   "an email with invalid characters is rejected": "only allowed characters should be used"
+  }
+ },
+ "BR-04": {
+  "version": 1,
+  "fingerprint": "fbf14773ea",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Mobile number must be exactly 10 digits"
+  },
+  "questions": [],
+  "why": {
+   "a 10 digit mobile number is accepted": "the required format must pass",
+   "a 9 digit mobile number is rejected": "just below the required length must fail",
+   "an 11 digit mobile number is rejected": "just above the required length must fail"
+  }
+ },
+ "BR-05": {
+  "version": 2,
+  "fingerprint": "f6dbeaba7a",
+  "rules": "c09d1b90",
+  "changed": "requirement facts changed; notes: CN-003 answers oq04",
+  "criteria": {
+   "AC1": "PIN code must be exactly 6 digits, if addresses are Indian",
+   "GAP-06": "PIN code has no format or length check",
+   "CN-003": "Q: Are addresses India only? A: yes [from OI-0fe0e]"
+  },
+  "questions": [],
+  "why": {
+   "a 6 digit pin code is accepted when the address is indian": "the primary acceptance condition must be tested",
+   "a 5 digit pin code is rejected when the address is indian": "the lower boundary failure must be tested",
+   "a 7 digit pin code is rejected when the address is indian": "the upper boundary failure must be tested"
+  }
+ },
+ "BR-06": {
+  "version": 2,
+  "fingerprint": "4e7085f034",
+  "rules": "c09d1b90",
+  "changed": "requirement facts changed; notes: CN-002 answers oq03",
+  "criteria": {
+   "AC1": "Order total = sum of price \u00d7 quantity, with no tax or shipping",
+   "CN-002": "Q: Should the shop collect payment, tax or shipping? A: no [from OI-f1e4a]"
+  },
+  "questions": [],
+  "why": {
+   "the order total is calculated as the sum of price multiplied by quantity": "to verify the core calculation logic"
+  }
+ },
+ "BR-08": {
+  "version": 1,
+  "fingerprint": "86facc3e6c",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "An advertised discount must show in the product price",
+   "GAP-05": "Banners promise 20% to 60% off, but product prices show no discount"
+  },
+  "questions": [],
+  "why": {
+   "the product price reflects the advertised discount": "the core functionality must work as described",
+   "the product price does not reflect the advertised discount when a discount is present": "the system must handle the absence of the expected display"
+  }
+ },
+ "NFR-01": {
+  "version": 1,
+  "fingerprint": "6d54d301f7",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Lighthouse and field data"
+  },
+  "questions": [],
+  "why": {
+   "largest contentful paint is less than or equal to 2 5 seconds": "the primary performance metric must be met",
+   "interaction to next paint is less than or equal to 200 milliseconds": "the secondary performance metric must be met",
+   "layout shift is less than or equal to 0 1 at the 75th percentile": "the tertiary performance metric must be met"
+  }
+ },
+ "NFR-02": {
+  "version": 1,
+  "fingerprint": "b0428b6b57",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Timed UI test"
+  },
+  "questions": [],
+  "why": {
+   "search operation completes within 1 second": "the core functionality must meet the stated performance goal",
+   "filter operation completes within 1 second": "the core functionality must meet the stated performance goal",
+   "cart update operation completes within 1 second": "the core functionality must meet the stated performance goal"
+  }
+ },
+ "NFR-03": {
+  "version": 1,
+  "fingerprint": "23f00538d6",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "axe scan and manual check"
+  },
+  "questions": [],
+  "why": {
+   "the interface passes the axe scan": "to verify automated accessibility compliance",
+   "the interface passes manual keyboard navigation checks": "to verify manual accessibility compliance"
+  }
+ },
+ "NFR-04": {
+  "version": 1,
+  "fingerprint": "5db2936795",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Cross-browser run"
+  },
+  "questions": [],
+  "why": {
+   "the application runs correctly on the latest two versions of chrome": "to verify cross-browser compatibility",
+   "the application runs correctly on the latest two versions of edge": "to verify cross-browser compatibility",
+   "the application runs correctly on the latest two versions of firefox": "to verify cross-browser compatibility",
+   "the application runs correctly on the latest two versions of safari": "to verify cross-browser compatibility"
+  }
+ },
+ "NFR-05": {
+  "version": 1,
+  "fingerprint": "9d0bd29676",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Device emulation"
+  },
+  "questions": [],
+  "why": {
+   "the interface displays correctly at exactly 360px width": "the minimum specified width must work",
+   "the interface does not show sideways scrolling at 360px width": "the constraint against scrolling must be met",
+   "text is not cut off at 360px width": "the constraint against text truncation must be met"
+  }
+ },
+ "NFR-06": {
+  "version": 1,
+  "fingerprint": "2edbf3be71",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Security test"
+  },
+  "questions": [],
+  "why": {
+   "the system only allows https connections": "to verify the protocol enforcement",
+   "the server enforces session access control": "to verify that unauthorized access is blocked",
+   "the server validates all user inputs": "to ensure data integrity and prevent injection attacks",
+   "the system meets the security requirements of owasp asvs level 1": "to confirm adherence to the specified security standard"
+  }
+ },
+ "NFR-07": {
+  "version": 1,
+  "fingerprint": "49ec8ad40f",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Storage inspection"
+  },
+  "questions": [],
+  "why": {
+   "billing details are not present in browser storage after a successful order": "verifies the requirement is met after the primary action",
+   "billing details are not present in browser storage after a user logs out": "verifies the requirement is met after the secondary action"
+  }
+ },
+ "NFR-08": {
+  "version": 1,
+  "fingerprint": "40716f3125",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Monitoring"
+  },
+  "questions": [],
+  "why": {
+   "the system maintains 99 uptime in a month": "this is the core requirement"
+  }
+ },
+ "NFR-09": {
+  "version": 1,
+  "fingerprint": "d2fea77729",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "DOM inspection",
+   "GAP-07": "Product names repeat (Black Pant, Black Flotter, White Sports Shoes), which makes name-based locators ambiguous"
+  },
+  "questions": [],
+  "why": {
+   "every interactive element has a stable unique data testid": "the core requirement must be met"
+  }
+ },
+ "NFR-10": {
+  "version": 1,
+  "fingerprint": "976c93b771",
+  "rules": "c09d1b90",
+  "changed": "first analysis",
+  "criteria": {
+   "AC1": "Release check"
+  },
+  "questions": [],
+  "why": {
+   "product data remains unchanged between releases": "the core requirement is that data should not change",
+   "changes to product data are announced before the release": "the requirement specifies that changes must be communicated"
+  }
+ }
+}

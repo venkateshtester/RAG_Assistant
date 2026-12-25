@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from rank_bm25 import BM25Okapi
 
 # "FR-24", "fr 24", "FR24", "fr-6" in a question -> "FR-24" / "FR-06"
-ID_IN_TEXT = re.compile(r"\b(fr|br|nfr|gap)[\s-]?(\d{1,2})\b", re.IGNORECASE)
+ID_IN_TEXT = re.compile(r"\b(fr|br|nfr|gap|cr)[\s-]?(\d{1,2})\b", re.IGNORECASE)
 # A token is an ID ("fr-24") or a run of letters/digits. IDs stay in one piece.
 TOKEN = re.compile(r"[a-z]+-\d+|[a-z0-9]+")
 STOPWORDS = {

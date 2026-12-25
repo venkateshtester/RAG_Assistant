@@ -18,6 +18,7 @@ class StubRetriever:
     def __init__(self):
         self.hits = [Hit(f"doc::{i}", f"Document: T\nSection: S\ntext of {i}", m, 0.9) for i, m in META.items()]
         self.metas = {h.chunk_id: h.metadata for h in self.hits}
+        self.ids = list(self.metas)
 
     def search(self, question, k=5, **kwargs):
         return self.hits[:k]
@@ -28,7 +29,8 @@ def client(tmp_path):
     replies = [json.dumps({"answer": "100,000 is accepted [GAP-04].", "status": "answered"})] * 5
     app = create_app(lambda: Assistant(StubRetriever(), FakeLLMClient(replies), verify=False,
                                        trace_dir=tmp_path / "traces"),
-                     trace_dir=tmp_path / "traces", feedback_file=tmp_path / "feedback.jsonl")
+                     trace_dir=tmp_path / "traces", feedback_file=tmp_path / "feedback.jsonl",
+                     oq_links={}, notes_file=tmp_path / "notes.jsonl")
     with TestClient(app) as c:  # `with` runs the startup that loads the assistant
         c.tmp = tmp_path
         yield c
@@ -69,3 +71,54 @@ def test_feedback_rating_must_be_up_or_down(client):
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok", "model": "fake", "chunks": 2, "ollama_reachable": None}
+
+
+# --- /analyze: Requirement Analysis Agent, step 1a (facts only) ---
+
+@pytest.fixture
+def analyze_client(tmp_path):
+    from rag_assistant.retrieve import Retriever
+    from test_requirements import FakeCollection
+
+    reply = "C | positive | AC1 | quantity 1 is accepted | lower limit | none"
+    app = create_app(lambda: Assistant(Retriever(FakeCollection(), embedder=None), FakeLLMClient([reply]),
+                                       verify=False, trace_dir=tmp_path / "traces"),
+                     trace_dir=tmp_path / "traces", feedback_file=tmp_path / "f.jsonl",
+                     oq_links={"oq02": ["FR-24"]}, notes_file=tmp_path / "notes.jsonl")
+    with TestClient(app) as c:
+        yield c
+
+
+def test_analyze_returns_facts_for_a_section(analyze_client):
+    body = analyze_client.post("/analyze", json={"target": "3.5 Cart", "facts_only": True}).json()
+    assert [r["facts"]["id"] for r in body["requirements"]] == ["FR-23", "FR-24"]
+    fr24 = body["requirements"][1]["facts"]
+    assert fr24["acceptance_criteria"] == "Only whole numbers from 1 to the maximum are accepted"
+    assert [c["id"] for c in fr24["linked"]] == ["GAP-04"]
+    assert fr24["open_questions"][0]["id"] == "oq02"
+
+
+def test_analyze_unknown_target_is_404(analyze_client):
+    assert analyze_client.post("/analyze", json={"target": "FR-99"}).status_code == 404
+
+
+def test_analyze_returns_conditions_with_why(analyze_client):
+    [fr24] = analyze_client.post("/analyze", json={"target": "FR-24"}).json()["requirements"]
+    c = fr24["conditions"][0]
+    assert (c["id"], c["covers"], c["why"]) == ("FR-24-C1", "AC1", "lower limit")
+    assert any(i["type"] == "open question" for i in fr24["open_items"])
+
+
+def test_context_note_answers_open_question(analyze_client):
+    note = analyze_client.post("/context", json={
+        "requirement_ids": ["fr-24"], "author": "Asha", "role": "PO", "type": "answer",
+        "answers": "oq02", "text": "Maximum quantity per item is 10."}).json()
+    assert note["id"] == "CN-001" and note["requirement_ids"] == ["FR-24"]
+    [fr24] = analyze_client.post("/analyze", json={"target": "FR-24", "facts_only": True}).json()["requirements"]
+    assert fr24["facts"]["open_questions"] == [] and fr24["facts"]["notes"][0]["id"] == "CN-001"
+
+
+def test_context_note_with_unknown_id_is_422(analyze_client):
+    r = analyze_client.post("/context", json={"requirement_ids": ["FR-99"], "author": "A", "role": "PO",
+                                              "type": "clarification", "text": "x"})
+    assert r.status_code == 422

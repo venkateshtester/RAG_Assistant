@@ -11,6 +11,7 @@ dependencies = [
     "chromadb>=1.5.9",
     "fastapi>=0.168.4",
     "httpx>=0.29.0",
+    "openpyxl>=3.1.5",
     "pydantic>=2.14.4",
     "python-docx>=1.2.0",
     "rank-bm25>=0.2.2",
@@ -37,3 +38,7 @@ eval = [
 [tool.pytest.ini_options]
 markers = ["ollama: calls the real local model (run with: uv run pytest -m ollama)"]
 addopts = "-m 'not ollama'"
+
+[tool.uv.build-backend]
+# Two packages in one repo: Agent 1 (rag_assistant) and Agent 2 (testcase_agent).
+module-name = ["rag_assistant", "testcase_agent"]

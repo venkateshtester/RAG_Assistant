@@ -1,0 +1,76 @@
+{
+ "summary": {
+  "date": "2026-12-24",
+  "source": "testcases-2026-12-24-2014.json",
+  "n": 7,
+  "faithfulness": 0.786,
+  "faithfulness_failed": 0,
+  "answer_relevancy": 0.855,
+  "answer_relevancy_failed": 0
+ },
+ "rows": [
+  {
+   "id": "TC-FR24-01",
+   "type": "positive",
+   "status": "Draft",
+   "faithfulness": 0.0,
+   "faithfulness_s": 22.3,
+   "answer_relevancy": 0.904,
+   "answer_relevancy_s": 20.3
+  },
+  {
+   "id": "TC-FR24-03",
+   "type": "boundary",
+   "status": "Needs clarification",
+   "faithfulness": 1.0,
+   "faithfulness_s": 16.9,
+   "answer_relevancy": 0.775,
+   "answer_relevancy_s": 21.3
+  },
+  {
+   "id": "TC-FR24-05",
+   "type": "negative",
+   "status": "Needs clarification",
+   "faithfulness": 0.5,
+   "faithfulness_s": 19.0,
+   "answer_relevancy": 0.761,
+   "answer_relevancy_s": 23.3
+  },
+  {
+   "id": "TC-FR06-01",
+   "type": "positive",
+   "status": "Needs clarification",
+   "faithfulness": 1.0,
+   "faithfulness_s": 27.7,
+   "answer_relevancy": 0.87,
+   "answer_relevancy_s": 22.1
+  },
+  {
+   "id": "TC-FR26-01",
+   "type": "positive",
+   "status": "Draft",
+   "faithfulness": 1.0,
+   "faithfulness_s": 23.3,
+   "answer_relevancy": 0.906,
+   "answer_relevancy_s": 24.6
+  },
+  {
+   "id": "TC-FR26-02",
+   "type": "positive",
+   "status": "Draft",
+   "faithfulness": 1.0,
+   "faithfulness_s": 21.0,
+   "answer_relevancy": 0.82,
+   "answer_relevancy_s": 24.7
+  },
+  {
+   "id": "TC-FR26-03",
+   "type": "positive",
+   "status": "Draft",
+   "faithfulness": 1.0,
+   "faithfulness_s": 18.7,
+   "answer_relevancy": 0.952,
+   "answer_relevancy_s": 23.8
+  }
+ ]
+}
