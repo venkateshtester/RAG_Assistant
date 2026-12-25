@@ -7,7 +7,8 @@ every run, so a new rule takes effect on the next run without any code change.
 |---|---|
 | `analysis.md` | Agent 1, Requirement Analysis: which test conditions to write |
 | `test_cases.md` | Agent 2, Test Case: how to write steps and expected results |
-| `team.md` | Both agents. **Add your team's rules here.** |
+| `scripts.md` | Agent 3, Test Script: how to turn a test case into a Playwright script |
+| `team.md` | All agents. **Add your team's rules here.** |
 
 ## Rule format
 One rule per line, exactly like this:

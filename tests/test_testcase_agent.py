@@ -154,7 +154,7 @@ def test_template_columns_kept_in_order_with_agent_columns_after(tmp_path):
     header = [c.value for c in ws[1]]
     assert header[:len(template)] == template  # every template column, same order, same text
     assert header[len(template):] == ["Requirement ID", "Covers", "Type", "Why this test", "Step source", "Basis",
-                                      "Status", "Version", "Notes", "Review", "Reviewer comment"]
+                                      "Status", "Version", "Notes", "Review", "Reviewer comment", "Automation"]
     assert ws.freeze_panes == "F2"  # No. .. Test Case No stay visible while scrolling right
     agent = {h: ws.cell(row=2, column=col(ws, h)).value for h in ("Covers", "Why this test", "Step source",
                                                                   "Basis", "Status")}

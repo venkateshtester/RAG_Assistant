@@ -59,10 +59,10 @@ gemma answers from the chunks only (JSON: answer, status)
 | Know | One chunk per table row with column names and section; hybrid search; reranker | Tables full of exact IDs, plus plain-language questions |
 | Act | No tools. Read-only. | Worst harm is a wrong answer, not an action |
 | Remember | Working memory only | One small team, no accounts |
-| Coordinate | A fixed pipeline with hard limits (timeouts, one retry, output cap), not an agent | Small local model; easier to test |
+| Coordinate | A fixed LangGraph graph with hard limits (step limit, timeouts, one retry, output cap); the model never chooses the next step | Small local model; easier to test |
 
-Deliberately left out of v1: agents and multi-agent, GraphRAG, LangChain in the app (RAGAS
-pulls it in for evals only), authentication, scaling, cloud LLMs.
+Deliberately left out of v1: agents and multi-agent, GraphRAG, LangChain's model and retriever
+wrappers (LangGraph brings in `langchain-core`, but no code here imports it), authentication, scaling, cloud LLMs.
 
 ## Results
 
@@ -142,6 +142,8 @@ The full red-team suite (jailbreak sets, PII, severity ranking) belongs to Flags
    Ollama cut it silently.
 
 ## Run it
+
+Step-by-step commands for each agent: [docs/agent_flows.md](docs/agent_flows.md).
 
 Requires macOS or Linux, [uv](https://docs.astral.sh/uv/), and [Ollama](https://ollama.com)
 with `ollama pull gemma4:e4b`. About 11 GB of free memory while answering.
@@ -497,6 +499,76 @@ It lists **FIX FIRST** items when the answer key itself is out of date, because 
 a stale key measures nothing: a golden requirement withdrawn or changed by a CR, unreviewed golden
 entries, documents no golden question covers. `testcase_agent next` ends with a one-line summary.
 
+## Flagship #2, part 2: from approved test cases to Playwright scripts (Agent 3)
+
+Scope and reasons: [docs/scope_script_agent.md](docs/scope_script_agent.md). Rules: [rules/scripts.md](rules/scripts.md). Script conventions: [automation/CONVENTIONS.md](automation/CONVENTIONS.md).
+
+```
+Excel (Automation = Yes) -> completeness check -> run the case through Playwright MCP -> write script
+   -> self-review -> type check + run twice -> report + Open items
+```
+
+**The model never writes code and never drives the browser.** It answers small questions, one line each: which element does this step use, do these actions do exactly this step, what on the page proves the result. Code does the clicking through Playwright MCP, checks every answer against the page, and writes the TypeScript from the locators Playwright itself returned.
+
+### Run it
+```bash
+cd automation && npm install && npm run browsers && cp .env.example .env   # once; then fill in .env
+cd .. 
+uv run python -m script_agent check       # which test cases are marked, and what is missing in them
+uv run python -m script_agent generate    # newest output/testcases-*.xlsx; or give a file, --cases TC-..., --headed
+cd automation && npm test                 # run all scripts yourself
+```
+
+1. In the Excel, write `Yes` in the **Automation** column on the first row of a test case. That marks all its steps.
+2. Run `generate`. Scripts go to `automation/tests/`, the report to `output/scripts-<date>.md`.
+3. Questions appear in the **Open items** sheet with type `automation`. Write an Answer and run `generate` again: the agent reads it.
+4. Edit a script freely. The agent sees that you changed it and leaves it alone (`--force` replaces it).
+
+If a step says "the category page" and the agent cannot find it, add the page to `site_map` in `automation/conventions.json`.
+
+### Which model
+| Model | Setting |
+|---|---|
+| Local gemma (default) | nothing to set |
+| Claude | `uv sync --extra cloud`, `SCRIPT_LLM_PROVIDER=anthropic`, credentials: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart` |
+| OpenAI | `uv sync --extra cloud`, `SCRIPT_LLM_PROVIDER=openai`, `OPENAI_API_KEY`, `SCRIPT_LLM_MODEL=<your model>` |
+
+With a cloud model, page text and test cases leave your machine. Login details do not: the model sees names such as `{{VALID_PASSWORD}}`. The Claude default is `claude-opus-5-6`, which needs 30-day data retention; set `SCRIPT_LLM_MODEL` for another one. A request Claude declines is answered by a fallback Claude model.
+**Not tested yet:** the Claude and OpenAI connections have only been tested with fakes, because no key was available here.
+
+### Results so far (2026-12-25, local gemma4:e4b)
+| Test case | Script | Time to generate | Confidence |
+|---|---|---|---|
+| TC-FR01-01 sign in with valid credentials | passes | about 45 s | 70 |
+| TC-FR01-02 sign in with a wrong password | passes | about 40 s | 80 |
+
+- **Repeatable:** four runs in a row with the same code gave the same two scripts, line for line.
+- **The scripts can fail:** with a wrong password the first one fails, and with the correct password the second one fails, each at its sign-in check.
+- **Limits:** this is a trial on two sign-in cases. Cart, filter, search and product cases have not been generated yet. Earlier versions of the agent needed several attempts at the first case.
+
+<!-- agent3-results -->
+
+## LangGraph in all three agents (2026-12-25)
+
+Every agent was first written in plain Python, then its control flow was moved into a LangGraph graph.
+The nodes call the same code as before; prompts, rules, `LLMClient` and commands did not change.
+
+| Agent | Graph | Where |
+|---|---|---|
+| RAG answers | plan → (rewrite) → retrieve → answer → check → (verify) → finish | `Assistant` in [answer.py](src/rag_assistant/answer.py) |
+| Requirement analysis (Agent 1) | prepare → ask_model ↺ → apply_rules → (check_dependencies) → finish | `Analyzer` in [analysis.py](src/rag_assistant/analysis.py) |
+| Test cases (Agent 2) | prepare → write ↺ → build_steps → (check_steps) → finish, or hand_over to a person | `TestCaseAgent` in [generate.py](src/testcase_agent/generate.py) |
+| Scripts (Agent 3) | check_case → explore → write → test, ending early when a person must look | `build_graph` in [pipeline.py](src/script_agent/pipeline.py) |
+
+↺ = asked once more at most. (brackets) = only when needed. Print a diagram with `graph.get_graph().draw_mermaid()`.
+
+- **Same results:** with the same recorded model replies, the plain and LangGraph versions gave identical output on real
+  data (5 questions, 4 analyses, 71 test cases, 364 model calls). Agent 3 wrote identical scripts for its two cases.
+- **What it adds:** the path and each retry are visible in one place and can be tested. **What it does not add:** accuracy or speed.
+- **Step limit:** 15 per run (`GRAPH_LIMITS`). LangGraph's default is about 10,000.
+- **Keep LangSmith off:** `LANGSMITH_TRACING` would send documents and prompts to a cloud service. Traces stay local JSONL.
+- **Not used yet:** checkpoints. The review gate between Agent 1 and Agent 2 is still a file, so runs do not resume inside a graph.
+
 ## Not done yet
 - **RAG vs whole document**: implemented (`answer_eval.py --mode full`, `num_ctx` 16384) but
   the run was stopped before it finished, so there is no result yet.
@@ -512,6 +584,8 @@ src/rag_assistant/   ingest, junk_filter, index, retrieve, query_plan, rewrite,
                      answer, feedback, report, cli, api, llm, config
                      requirements, analysis, rules, notes, review   (Agent 1 for Flagship #2)
 src/testcase_agent/  generate, export, feedback                     (Agent 2)
+src/script_agent/    cases, mcp, explore, write, pipeline, providers (Agent 3)
+automation/          Playwright TypeScript project the scripts live in
 rules/               test design rules, read on every run (team rules in team.md)
 tests/               unit tests (fake LLM)
 evals/               golden set, eval scripts, dated results

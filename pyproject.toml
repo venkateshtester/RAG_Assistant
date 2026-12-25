@@ -11,6 +11,7 @@ dependencies = [
     "chromadb>=1.5.9",
     "fastapi>=0.168.4",
     "httpx>=0.29.0",
+    "langgraph>=1.3.6",
     "openpyxl>=3.1.5",
     "pydantic>=2.14.4",
     "python-docx>=1.2.0",
@@ -21,6 +22,12 @@ dependencies = [
 
 [project.scripts]
 rag-assistant = "rag_assistant:main"
+
+[project.optional-dependencies]
+cloud = [
+    "anthropic>=2.25.0",
+    "openai>=3.76.1",
+]
 
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]
@@ -40,5 +47,5 @@ markers = ["ollama: calls the real local model (run with: uv run pytest -m ollam
 addopts = "-m 'not ollama'"
 
 [tool.uv.build-backend]
-# Two packages in one repo: Agent 1 (rag_assistant) and Agent 2 (testcase_agent).
-module-name = ["rag_assistant", "testcase_agent"]
+# Three packages in one repo: Agent 1 (rag_assistant), Agent 2 (testcase_agent), Agent 3 (script_agent).
+module-name = ["rag_assistant", "testcase_agent", "script_agent"]

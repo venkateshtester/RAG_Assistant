@@ -1,0 +1,63 @@
+# Scope: Test Script Agent (Flagship #2, part 2: Agent 3)
+
+Written 2026-12-25 from the owner's answers. Design framework: `Design_System.md`.
+
+## Layer 1: scope
+| Question | Answer |
+|---|---|
+| Who is the user, and what is their problem? | A tester with approved manual test cases. Turning each one into a Playwright script by hand is slow. |
+| Which outcome improves? | A marked test case becomes a running, reviewed-ready TypeScript script in minutes. |
+| Which part of the work does the AI handle? | Mapping each step to a page element, choosing what proves the expected result, and a second look at those checks. Code does the rest. |
+| How much may it do on its own? | Run the case on the demo shop and write files in `automation/`. It never commits, opens a PR or emails (PR: last step, not built). |
+
+## Assumptions
+- **S1. Input:** Agent 2's Excel. `Yes` in the **Automation** column on a test case's first row marks the whole case, all its steps (owner). `Yes` on a later row alone does not count.
+- **S2. Approval:** `Automation = Yes` is enough; `Review = Accepted` is not needed. Open clarifications are shown in the report (owner).
+- **S3. Output:** Playwright with TypeScript in `automation/`: page objects, fixtures, `getByTestId` first (owner).
+- **S4. Doubts:** go to the Excel **Open items** sheet, type `automation`, raised for the Tester. No email (owner). An Answer there is used on the next run.
+- **S5. Model:** gemma4:e4b by default. A client may use Claude or OpenAI instead (owner). Same pipeline and same rules for all three; only the model behind it changes. This is for Agent 3 only; Agents 1 and 2 stay local.
+- **S6. App:** a public demo shop, UI only. It shows a "Checking your browser" page for a few seconds. The agent waits for it and does nothing to get around it.
+- **S7. Test data:** login details come from `automation/.env`. The model sees names such as `{{VALID_PASSWORD}}`, never the values.
+- **S8. Model limit (measured 2026-12-25):** as a free tool-calling agent gemma4 failed at the first form fill in 2 of 2 tries. Writing one plain line per action, it got every action right on 2 test cases. So code owns the loop.
+- **S9. Worst harm:** a script that passes while the feature is broken. gemma's first checks had this fault (after login it checked an address that is the same when login fails). Rules R-S05 to R-S07 are the answer.
+
+## Layer 2: architecture (KARC)
+```
+Excel (Automation = Yes) -> completeness check -> run the case through Playwright MCP -> write script
+   -> self-review -> type check + run twice -> report + Open items      (later: draft PR)
+```
+- **Know:** the marked test cases, the tester's answers, the live page snapshot, `automation/CONVENTIONS.md`. (S1, S4)
+- **Act:** snapshot, open, click, type, select, press key, read one element. Nothing else of MCP's 25 tools, and only on the shop's own site. (S6)
+- **Remember:** page objects grow run by run. Each generated script carries a hash, so a script a person edited is never overwritten. (S3)
+- **Coordinate:** one fixed LangGraph graph (owner decision, 2026-12-25; first built in plain Python). The model never chooses the next node. Limits: 15 steps, 2 retries per question, 10 minutes per case. (S8)
+
+## Layer 3: observe
+- One JSONL trace per run (`data/traces/script-*.jsonl`): every prompt's size, reply, action, check, rejection and time. Secrets are masked.
+- Checks per component:
+
+| Component | What can go wrong | Check |
+|---|---|---|
+| Step mapping (LLM) | Wrong element, stuck | MCP error or STUCK, retries per step |
+| Check choice (LLM) | Proves nothing | Code: true on the page now, and not true before the action |
+| Self-review (LLM) | Misses a weak check | Tester's review of the script |
+| Writer (code) | Broken TypeScript | `tsc`, then the script is run twice |
+| Whole agent | Script not usable | Accepted / minor edit / rewrite by the tester (later step) |
+
+## Layer 4: production
+- **Now:** limits, retries, login details outside the code, trace, backup of the Excel before it is changed.
+- **Left out on purpose:** CI, several browsers, parallel generation, API tests (the requirements describe no API).
+
+## Layer 5: optimize (only when earned)
+Example library from corrected scripts, weekly report, stronger model per hard case. All need feedback data first.
+
+## Build order
+1. Excel to running script, report and Open items. **(built)**
+2. Reviewer tags (accepted, minor edit, rewrite) and stored corrections.
+3. Draft PR with PyGithub, on the owner's go-ahead.
+4. Weekly report and example library.
+
+## Success measures
+- Every script comes from a case marked `Yes`; none from any other.
+- 0 passwords in scripts, page objects, traces or prompts.
+- Every script has a check that was not already true before the last action.
+- A doubt always produces an Open item, never a guessed check.

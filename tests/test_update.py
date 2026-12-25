@@ -204,3 +204,34 @@ def test_coverage_report_is_the_one_written_with_the_excel(tmp_path):
     from testcase_agent.update import coverage_path
     assert coverage_path(tmp_path / "testcases-2026-12-25-1328.xlsx").name == "coverage-2026-12-25-1328.xlsx"
     assert coverage_path(tmp_path / "mine.xlsx").name == "coverage-mine.xlsx"
+
+
+def test_update_keeps_the_automation_mark_only_while_the_steps_are_the_same(tmp_path):
+    from copy import deepcopy
+
+    from testcase_agent.export import norm
+    from testcase_agent.generate import GenerationResult, Step, TestCase
+    tc = TestCase.model_construct(**{f: v for f, v in {
+        "id": "TC-FR24-01", "requirement_id": "FR-24", "condition_text": "c", "title": "t", "section": "3.5 Cart",
+        "priority": "Must", "preconditions": [], "type": "positive", "covers": "AC1", "covers_text": "x", "why": "w",
+        "basis_status": "Observed", "status": "Draft", "version": 1, "notes": [],
+        "steps": [Step(no=1, action="Open", expected="Shown", source="FSD")]}.items()})
+    result = GenerationResult.model_construct(test_cases=[tc], open_items=[])
+    x = tmp_path / "t.xlsx"
+    write_excel(result, x)
+
+    def mark(value=None):
+        wb = load_workbook(x)
+        ws = wb.worksheets[0]
+        c = ws.cell(2, [norm(h.value) for h in ws[1]].index("automation") + 1)
+        if value:
+            c.value = value
+            wb.save(x)
+        return c.value
+    mark("Yes")
+    update_excel(result, x, {"FR-24"})
+    assert mark() == "Yes"
+    changed = deepcopy(result)
+    changed.test_cases[0].steps[0].action = "Open the cart"
+    update_excel(changed, x, {"FR-24"})
+    assert mark() is None

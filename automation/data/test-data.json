@@ -1,0 +1,6 @@
+{
+  "VALID_EMAIL": { "env": "VALID_EMAIL", "about": "email of a registered user" },
+  "VALID_PASSWORD": { "env": "VALID_PASSWORD", "about": "that user's correct password" },
+  "WRONG_PASSWORD": { "value": "wrong-password-123", "only_for": "incorrect|wrong|invalid", "about": "a password that is not correct" },
+  "UNKNOWN_EMAIL": { "value": "nobody@example.com", "only_for": "not registered|unregistered|unknown|invalid|incorrect|wrong", "about": "an email that is not registered" }
+}

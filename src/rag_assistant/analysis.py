@@ -21,11 +21,13 @@ import time
 import uuid
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Literal, TypedDict
 
+from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
-from rag_assistant.answer import neutralize
+from rag_assistant.answer import neutralize, since
+from rag_assistant.config import GRAPH_LIMITS
 from rag_assistant.llm import LLMError
 from rag_assistant.requirements import REQUIREMENT_FIELDS, FactsLookup, RequirementFacts, field_value
 from rag_assistant.retrieve import ID_IN_TEXT
@@ -464,6 +466,22 @@ DEPENDS_SCHEMA = {  # reason first, decision last: the order gemma4 needs (see a
 }
 
 
+MAX_ATTEMPTS = 2  # R-A12: one retry when nothing usable comes back
+
+
+class AnalysisState(TypedDict, total=False):
+    """What the nodes of the analysis graph hand to each other."""
+    facts: RequirementFacts
+    started: float
+    result: RequirementAnalysis
+    stopped: bool
+    prompt: str
+    attempts: int
+    prompt_tokens: int
+    parsed: list[dict]
+    gaps: list[str]
+
+
 class Analyzer:
     """Facts (code) -> conditions (LLM) -> rules (code), with a trace line per requirement."""
 
@@ -472,49 +490,83 @@ class Analyzer:
         self.llm = llm
         self.system = SYSTEM.format(rules=prompt_rules(rules, "analysis"))
         self.trace_dir = trace_dir
+        self.graph = self._build_graph()
+
+    def _build_graph(self):
+        """prepare -> ask_model (again, at most once) -> apply_rules -> (check_dependencies) -> finish"""
+        g = StateGraph(AnalysisState)
+        g.add_node("prepare", self._prepare)
+        g.add_node("ask_model", self._ask_model)
+        g.add_node("apply_rules", self._apply_rules)
+        g.add_node("check_dependencies", self._dependencies_node)
+        g.add_node("finish", self._finish)
+        g.add_edge(START, "prepare")
+        g.add_conditional_edges("prepare", lambda s: "finish" if s["stopped"] else "ask_model", ["ask_model", "finish"])
+        g.add_conditional_edges(
+            "ask_model", lambda s: "apply_rules" if s["parsed"] or s["attempts"] >= MAX_ATTEMPTS else "ask_model",
+            ["ask_model", "apply_rules"])
+        g.add_conditional_edges(
+            "apply_rules", lambda s: "check_dependencies" if s["facts"].open_questions else "finish",
+            ["check_dependencies", "finish"])
+        g.add_edge("check_dependencies", "finish")
+        g.add_edge("finish", END)
+        return g.compile()
 
     def analyze(self, target: str) -> list[RequirementAnalysis]:
         return [self.analyze_one(f) for f in self.facts.lookup(target)]
 
     def analyze_one(self, facts: RequirementFacts) -> RequirementAnalysis:
-        t0 = time.perf_counter()
+        start: AnalysisState = {"facts": facts, "started": time.perf_counter(), "attempts": 0, "prompt_tokens": 0,
+                                "parsed": [], "gaps": []}
+        return self.graph.invoke(start, GRAPH_LIMITS)["result"]
+
+    def _prepare(self, s: AnalysisState) -> AnalysisState:
+        facts = s["facts"]
         if stop := change_stop(facts):  # R-A35, R-A37: no LLM call, nothing is guessed
-            result = RequirementAnalysis(facts=facts, open_items=[stop])
-            assign_ids(result.open_items)
-            self._trace(result, 0)
-            return result
+            return {"stopped": True, "result": RequirementAnalysis(facts=facts, open_items=[stop])}
         criteria = split_criteria(facts)
-        prompt = build_prompt(facts, criteria)
-        result = RequirementAnalysis(facts=facts, criteria=criteria)
-        parsed: list[dict] = []
-        gaps: list[str] = []
-        prompt_tokens = 0
-        for attempt in (1, 2):  # R-A12: one retry when nothing usable comes back
-            try:
-                reply = self.llm.chat(self.system, prompt)
-            except LLMError as e:
-                result.warnings.append(f"attempt {attempt}: LLM call failed: {e}")
-                continue
-            prompt_tokens = reply.prompt_tokens
-            result.raw_output = reply.text
-            parsed, gaps, bad = parse_lines(reply.text)
-            result.warnings += [f"R-A02 unparsable line dropped: {b}" for b in bad]
-            if parsed:
-                break
-        result.conditions, result.open_items, rule_warnings = apply_rules(facts, criteria, parsed, gaps)
-        result.warnings += rule_warnings
-        if facts.open_questions:
-            t = time.perf_counter()
-            self._check_dependencies(result)
-            result.timings["depends_s"] = round(time.perf_counter() - t, 2)
-        if not result.conditions:  # R-A12
-            result.open_items.append(OpenItem(
-                requirement_id=facts.id, type="clarification", raised_for="Tester",
-                text="The agent produced no valid test condition. Please write them by hand."))
-        link_open_items(result)
-        result.timings["total_s"] = round(time.perf_counter() - t0, 2)
-        self._trace(result, prompt_tokens)
-        return result
+        return {"stopped": False, "prompt": build_prompt(facts, criteria),
+                "result": RequirementAnalysis(facts=facts, criteria=criteria)}
+
+    def _ask_model(self, s: AnalysisState) -> AnalysisState:
+        """One attempt. The edge after this node decides on the retry (R-A12)."""
+        result, attempt = s["result"], s["attempts"] + 1
+        try:
+            reply = self.llm.chat(self.system, s["prompt"])
+        except LLMError as e:
+            result.warnings.append(f"attempt {attempt}: LLM call failed: {e}")
+            return {"attempts": attempt, "result": result}
+        result.raw_output = reply.text
+        parsed, gaps, bad = parse_lines(reply.text)
+        result.warnings += [f"R-A02 unparsable line dropped: {b}" for b in bad]
+        return {"attempts": attempt, "result": result, "parsed": parsed, "gaps": gaps,
+                "prompt_tokens": reply.prompt_tokens}
+
+    def _apply_rules(self, s: AnalysisState) -> AnalysisState:
+        result = s["result"]
+        result.conditions, result.open_items, warnings = apply_rules(s["facts"], result.criteria, s["parsed"], s["gaps"])
+        result.warnings += warnings
+        return {"result": result}
+
+    def _dependencies_node(self, s: AnalysisState) -> AnalysisState:
+        t = time.perf_counter()
+        self._check_dependencies(s["result"])
+        s["result"].timings["depends_s"] = since(t)
+        return {"result": s["result"]}
+
+    def _finish(self, s: AnalysisState) -> AnalysisState:
+        result = s["result"]
+        if s["stopped"]:
+            assign_ids(result.open_items)
+        else:
+            if not result.conditions:  # R-A12
+                result.open_items.append(OpenItem(
+                    requirement_id=s["facts"].id, type="clarification", raised_for="Tester",
+                    text="The agent produced no valid test condition. Please write them by hand."))
+            link_open_items(result)
+            result.timings["total_s"] = since(s["started"])
+        self._trace(result, s["prompt_tokens"])
+        return {"result": result}
 
     def _check_dependencies(self, result: RequirementAnalysis, questions=None) -> None:
         """R-A13: catch conditions that silently assume an answer to an open question.

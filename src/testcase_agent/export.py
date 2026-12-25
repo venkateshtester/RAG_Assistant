@@ -33,7 +33,9 @@ PRIORITY = {"must": "High", "should": "Medium", "could": "Low"}  # MoSCoW in the
 REQUIRED = ("test case no", "test case description", "test condition no.", "test steps", "expected result")
 EXTRA = [("Requirement ID", 12), ("Covers", 30), ("Type", 10), ("Why this test", 36), ("Step source", 12),
          ("Basis", 10), ("Status", 20), ("Version", 8), ("Notes", 50), ("Review", 12),
-         ("Reviewer comment", 36)]
+         ("Reviewer comment", 36), ("Automation", 12)]
+AUTOMATION_COLUMN = "Automation"  # Yes on a test case's first row: Agent 3 writes its script (R-S01)
+AUTOMATION_CHOICES = '"Yes,No"'
 OI_COLUMNS = [("Item ID", 18), ("Requirement ID", 12), ("Test case ID", 14), ("Type", 16),
               ("Question / gap", 70), ("Raised for", 10), ("Status", 10), ("Answer", 50), ("First seen", 11)]
 REVIEW_CHOICES = '"Accepted,Edited,Rejected,Unnecessary"'
@@ -102,6 +104,7 @@ def write_excel(result: GenerationResult, path: Path, template: Path = TEMPLATE,
         written = write_case(ws, keys, extra_col, tc, row, row_no, application, review_dv)
         row, row_no = row + written, row_no + written
     wrap(ws)
+    automation_list(ws)
 
     oi = wb.create_sheet("Open items")
     oi.append([name for name, _ in OI_COLUMNS])
@@ -156,6 +159,33 @@ def wrap(ws, min_row: int = 2) -> None:
             cell.alignment = Alignment(wrap_text=True, vertical="top")
 
 
+def automation_list(ws) -> None:
+    """The Yes / No list on the first row of every test case; adds the column to an older file."""
+    keys = [norm(c.value) for c in ws[1]]
+    if norm(AUTOMATION_COLUMN) not in keys:
+        cell, style = ws.cell(1, len(keys) + 1, AUTOMATION_COLUMN), ws.cell(1, len(keys))
+        cell.font, cell.alignment, cell.border = copy(style.font), copy(style.alignment), copy(style.border)
+        cell.fill = AGENT_FILL
+        ws.column_dimensions[cell.column_letter].width = 12
+        keys.append(norm(AUTOMATION_COLUMN))
+    ws.data_validations.dataValidation = [dv for dv in ws.data_validations.dataValidation
+                                          if dv.formula1 != AUTOMATION_CHOICES]
+    dv = DataValidation(type="list", formula1=AUTOMATION_CHOICES, allow_blank=True)
+    ws.add_data_validation(dv)
+    for r in range(2, ws.max_row + 1):
+        if ws.cell(r, keys.index("test case no") + 1).value:
+            dv.add(ws.cell(r, keys.index(norm(AUTOMATION_COLUMN)) + 1))
+
+
+def step_texts(ws, row: int, tc_col: int, step_col: int, expected_col: int) -> list[tuple]:
+    """Actions and expected results of the test case that starts at `row`."""
+    out = []
+    while row <= ws.max_row and (not out or not ws.cell(row, tc_col).value):
+        out.append((ws.cell(row, step_col).value, ws.cell(row, expected_col).value))
+        row += 1
+    return out
+
+
 def open_item_row(item) -> list:
     return [item.id, item.requirement_id, ", ".join([item.condition_id] * bool(item.condition_id) + item.blocks),
             item.type, item.text, item.raised_for, item.status, item.answer, item.first_seen]
@@ -188,20 +218,22 @@ def update_excel(result: GenerationResult, path: Path, requirement_ids: set[str]
     Test cases sheet: the rows of `requirement_ids` are replaced by the new test cases, in the same
     place; every other row is left exactly as the team has it (Tester, Result, Review, edits).
     A replaced test case with the same ID and the same condition keeps its Review and Reviewer
-    comment. No. is renumbered.
+    comment, and its Automation mark when its steps are the same too. No. is renumbered.
     Open items sheet: items of this run are refreshed or added (Status and Answer as the people
     left them); an Open item that only these requirements raised and that this run no longer
     raises is removed when still Open (its doubt is gone), kept when Resolved (the record).
     """
     wb = load_workbook(path)
     ws = wb.worksheets[0]
+    automation_list(ws)  # files written before Agent 3 have no Automation column
     keys = [norm(c.value) for c in ws[1]]
     first_extra = keys.index(norm(EXTRA[0][0]))  # the template's columns end where the agent's begin
     extra_col = {name: keys.index(norm(name)) + 1 for name, _ in EXTRA}
     col = {k: n for n, k in enumerate(keys, start=1)}
     req_col, tc_col = extra_col["Requirement ID"], col["test case no"]
 
-    kept_reviews, old_rows = {}, []
+    parts = (tc_col, col["test steps"], col["expected result"])
+    kept_reviews, kept_marks, old_rows = {}, {}, []
     for r in range(2, ws.max_row + 1):
         if str(ws.cell(r, req_col).value or "") in requirement_ids:
             old_rows.append(r)
@@ -209,6 +241,7 @@ def update_excel(result: GenerationResult, path: Path, requirement_ids: set[str]
                 kept_reviews[tc_id] = (ws.cell(r, col["test condition description"]).value,
                                        ws.cell(r, extra_col["Review"]).value,
                                        ws.cell(r, extra_col["Reviewer comment"]).value)
+                kept_marks[tc_id] = (step_texts(ws, r, *parts), ws.cell(r, extra_col[AUTOMATION_COLUMN]).value)
     insert_at = old_rows[0] if old_rows else ws.max_row + 1
     for r in reversed(old_rows):
         ws.delete_rows(r)
@@ -227,6 +260,8 @@ def update_excel(result: GenerationResult, path: Path, requirement_ids: set[str]
         if old and old[0] == tc.condition_text:
             ws.cell(row, extra_col["Review"], old[1])
             ws.cell(row, extra_col["Reviewer comment"], old[2])
+        if (mark := kept_marks.get(tc.id)) and mark[0] == step_texts(ws, row, *parts):
+            ws.cell(row, extra_col[AUTOMATION_COLUMN], mark[1])  # changed steps need a new Yes
         row += written
     for r in range(2, ws.max_row + 1):  # one Review list over every test case's first row
         if ws.cell(r, tc_col).value and not (insert_at <= r < insert_at + rows):
@@ -237,6 +272,8 @@ def update_excel(result: GenerationResult, path: Path, requirement_ids: set[str]
     for r in ws.iter_rows(min_row=insert_at, max_row=insert_at + rows - 1):
         for cell in r:
             cell.alignment = Alignment(wrap_text=True, vertical="top")
+
+    automation_list(ws)
 
     oi = wb["Open items"]
     oi_col = {norm(c.value): n for n, c in enumerate(oi[1], start=1)}

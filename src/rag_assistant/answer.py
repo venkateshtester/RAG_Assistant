@@ -22,10 +22,12 @@ import time
 import uuid
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Literal, TypedDict
 
+from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
+from rag_assistant.config import GRAPH_LIMITS
 from rag_assistant.llm import LLMError
 from rag_assistant.query_plan import plan_query
 from rag_assistant.rewrite import rewrite_query
@@ -187,6 +189,27 @@ def enforce_rules(status: str, text: str, cited: list[Hit], warnings: list[str],
     return status, text
 
 
+def since(start: float) -> float:
+    """Seconds since a time.perf_counter() value."""
+    return round(time.perf_counter() - start, 2)
+
+
+class AskState(TypedDict, total=False):
+    """What the nodes of the answer graph hand to each other. Each node returns only the keys it sets."""
+    question: str
+    started: float
+    timings: dict[str, float]
+    where: dict | None
+    extra: list[str]
+    hits: list[Hit]
+    status: str
+    text: str
+    prompt_tokens: int
+    warnings: list[str]
+    cited: list[Hit]
+    result: AnswerResult
+
+
 class Assistant:
     """Answers questions about the indexed documents. llm: LLMClient or FakeLLMClient."""
 
@@ -200,29 +223,58 @@ class Assistant:
         self.trace_dir = trace_dir
         self.rewrite = rewrite  # load_assistant turns it on; unit tests leave it off
         self.sections = sorted({m["section"] for m in retriever.metas.values()})
+        self.graph = self._build_graph()
+
+    def _build_graph(self):
+        """plan -> (rewrite) -> retrieve -> answer -> check -> (verify) -> finish"""
+        g = StateGraph(AskState)
+        g.add_node("plan", self._plan)
+        g.add_node("rewrite", self._rewrite)
+        g.add_node("retrieve", self._retrieve)
+        g.add_node("answer", self._answer)
+        g.add_node("check", self._check)
+        g.add_node("verify", self._verify_node)
+        g.add_node("finish", self._finish)
+        g.add_edge(START, "plan")
+        g.add_conditional_edges("plan", lambda s: "rewrite" if self.rewrite else "retrieve", ["rewrite", "retrieve"])
+        g.add_edge("rewrite", "retrieve")
+        g.add_edge("retrieve", "answer")
+        g.add_edge("answer", "check")
+        g.add_conditional_edges(
+            "check", lambda s: "verify" if self.verify and s["result"].status != "out_of_scope" else "finish",
+            ["verify", "finish"])
+        g.add_edge("verify", "finish")
+        g.add_edge("finish", END)
+        return g.compile()
 
     def ask(self, question: str) -> AnswerResult:
-        timings: dict[str, float] = {}
-        t0 = time.perf_counter()
-        plan = plan_query(question, self.llm, self.sections)
-        timings["plan_s"] = round(time.perf_counter() - t0, 2)
-        extra = []
-        if self.rewrite:
-            t = time.perf_counter()
-            extra = rewrite_query(question, self.llm).queries
-            timings["rewrite_s"] = round(time.perf_counter() - t, 2)
+        start: AskState = {"question": question, "started": time.perf_counter(), "timings": {}, "extra": []}
+        return self.graph.invoke(start, GRAPH_LIMITS)["result"]
 
+    def _plan(self, s: AskState) -> AskState:
         t = time.perf_counter()
-        hits = self.retriever.search(question, k=self.k, max_links=self.max_links, where=plan.where,
-                                     extra_queries=extra)
-        timings["retrieve_s"] = round(time.perf_counter() - t, 2)
-        by_id = {h.local_id: h for h in hits}
+        plan = plan_query(s["question"], self.llm, self.sections)
+        return {"where": plan.where, "timings": {**s["timings"], "plan_s": since(t)}}
+
+    def _rewrite(self, s: AskState) -> AskState:
+        t = time.perf_counter()
+        extra = rewrite_query(s["question"], self.llm).queries
+        return {"extra": extra, "timings": {**s["timings"], "rewrite_s": since(t)}}
+
+    def _retrieve(self, s: AskState) -> AskState:
+        t = time.perf_counter()
+        hits = self.retriever.search(s["question"], k=self.k, max_links=self.max_links, where=s["where"],
+                                     extra_queries=s["extra"])
+        return {"hits": hits, "timings": {**s["timings"], "retrieve_s": since(t)}}
+
+    def _answer(self, s: AskState) -> AskState:
+        """The LLM call. A failed call becomes a refusal, never a guess."""
+        t = time.perf_counter()
         warnings: list[str] = []
-
-        t = time.perf_counter()
         prompt_tokens = 0
         try:
-            reply = self.llm.chat(ANSWER_PROMPT, f"{build_context(hits)}\n<question>{neutralize(question)}</question>",
+            reply = self.llm.chat(ANSWER_PROMPT,
+                                  f"{build_context(s['hits'])}\n<question>{neutralize(s['question'])}</question>",
                                   schema=ANSWER_SCHEMA)
             prompt_tokens = reply.prompt_tokens
             data = reply.json()
@@ -230,8 +282,13 @@ class Assistant:
         except (LLMError, KeyError, TypeError) as e:
             status, text = "out_of_scope", ""
             warnings.append(f"answer call failed, refused: {e}")
-        timings["answer_s"] = round(time.perf_counter() - t, 2)
+        return {"status": status, "text": text, "warnings": warnings, "prompt_tokens": prompt_tokens,
+                "timings": {**s["timings"], "answer_s": since(t)}}
 
+    def _check(self, s: AskState) -> AskState:
+        """Code only: real citations, the refusal text, and the Basis and open-question rules."""
+        status, text, warnings = s["status"], s["text"], list(s["warnings"])
+        by_id = {h.local_id: h for h in s["hits"]}
         in_text = ids_cited_in_text(text)
         invented = [i for i in in_text if i not in by_id]
         if invented:
@@ -244,22 +301,25 @@ class Assistant:
         if status == "out_of_scope":
             text, cited = REFUSAL, []
         else:
-            named = [by_id[i] for i in ids_in(question) if i in by_id]
+            named = [by_id[i] for i in ids_in(s["question"]) if i in by_id]
             status, text = enforce_rules(status, text, cited, warnings, named)
 
-        result = AnswerResult(
-            request_id=uuid.uuid4().hex[:12], question=question, status=status, answer=text,
+        return {"cited": cited, "result": AnswerResult(
+            request_id=uuid.uuid4().hex[:12], question=s["question"], status=status, answer=text,
             citations=[citation_from(h) for h in cited], warnings=warnings,
-            retrieved_ids=list(by_id), list_filter=plan.where, timings=timings,
-        )
-        # result.timings is pydantic's own copy of `timings`, so later times go on result directly
-        if self.verify and status != "out_of_scope":
-            t = time.perf_counter()
-            self._verify(result, cited)
-            result.timings["verify_s"] = round(time.perf_counter() - t, 2)
-        result.timings["total_s"] = round(time.perf_counter() - t0, 2)
-        self._trace(result, hits, prompt_tokens)
-        return result
+            retrieved_ids=list(by_id), list_filter=s["where"], timings=s["timings"],
+        )}
+
+    def _verify_node(self, s: AskState) -> AskState:
+        t = time.perf_counter()
+        self._verify(s["result"], s["cited"])
+        s["result"].timings["verify_s"] = since(t)
+        return {"result": s["result"]}
+
+    def _finish(self, s: AskState) -> AskState:
+        s["result"].timings["total_s"] = since(s["started"])
+        self._trace(s["result"], s["hits"], s["prompt_tokens"])
+        return {"result": s["result"]}
 
     def _verify(self, result: AnswerResult, cited: list[Hit]) -> None:
         """One small LLM call per sentence: do the chunks it cites support it?

@@ -1,0 +1,19 @@
+{
+  "name": "shop-automation",
+  "private": true,
+  "description": "Playwright scripts for the demo shop, written by Agent 3 from approved test cases",
+  "scripts": {
+    "browsers": "playwright install chromium && playwright-mcp install-browser chromium",
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/mcp": "^0.0.88",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "dotenv": "^18.0.10",
+    "typescript": "^7.1.2"
+  }
+}

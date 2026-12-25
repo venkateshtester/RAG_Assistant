@@ -1,0 +1,23 @@
+{
+  "bot_check_title": "Checking your browser",
+  "page_names": { "/": "SignInPage", "/index.php": "SignInPage" },
+  "site_map": {
+    "/": "sign-in page (login page), the homepage for a visitor who is not signed in",
+    "/register.php": "registration page",
+    "/shop.php": "shop home page, the homepage after sign-in",
+    "/mens-wear.php": "category page and product listing: men's clothing and footwear, with filters and sorting",
+    "/womens-wear.php": "category page and product listing: women's clothing and footwear, with filters and sorting",
+    "/kids-wear.php": "category page and product listing: kids' clothing and footwear, with filters and sorting",
+    "/electronics.php": "category page and product listing: electronics, with filters and sorting",
+    "/product.php?id=21": "product details page of the Black T-Shirt",
+    "/cart.php": "shopping cart page"
+  },
+  "signed_out_areas": ["Sign-in and session"],
+  "sign_in": {
+    "path": "/",
+    "email": "login-email-input",
+    "password": "login-password-input",
+    "submit": "login-submit-btn",
+    "lands_on": "/shop.php"
+  }
+}

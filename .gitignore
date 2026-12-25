@@ -31,3 +31,11 @@ data/llm_cache/
 data/testcase_decisions.jsonl
 data/open_items_register.jsonl
 data/testcase_feedback.jsonl
+
+# Agent 3 (automation/): login details, installs, run output
+automation/.env
+automation/node_modules/
+automation/playwright-report/
+automation/test-results/
+automation/.mcp/
+data/script_runs/

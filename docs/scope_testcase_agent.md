@@ -235,4 +235,4 @@ After a full walk-through: stable Open item IDs and a register across runs; answ
 - The owner accepts at least 70% of cases with no or minor edits, on a golden set of about 10 requirements written by hand. If this is not met after the prompt fixes, the model options in the README apply.
 
 ## Out of scope for version 1
-Email, PR, Playwright code, running tests, agent loops, LangGraph, cloud LLMs.
+Email, PR, Playwright code, running tests, agent loops, cloud LLMs. (LangGraph was on this list; the owner added it on 2026-12-25 for the control flow of all three agents.)

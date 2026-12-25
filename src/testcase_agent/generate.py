@@ -22,13 +22,15 @@ import time
 import uuid
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Literal, TypedDict
 
+from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
 from rag_assistant.analysis import (PROPOSED_NOTE, QUOTED, Condition, OpenItem, RequirementAnalysis, assign_ids, item_id,
                                     clean, key, numbers_in)
 from rag_assistant.answer import neutralize
+from rag_assistant.config import GRAPH_LIMITS
 from rag_assistant.llm import LLMError
 from rag_assistant.review import Approved
 from rag_assistant.rules import Rule, prompt_rules
@@ -244,6 +246,34 @@ def load_decisions(path: Path | None) -> dict[str, dict]:
     return out
 
 
+MAX_ATTEMPTS = 2  # R-T11: one retry when the reply has no usable title and steps
+
+
+class CaseState(TypedDict, total=False):
+    """What the nodes of the test case graph hand to each other. tc, items and warnings are
+    created once per case; the nodes add to them."""
+    condition: Condition
+    approved: Approved
+    tc: TestCase
+    items: list[OpenItem]
+    warnings: list[str]
+    prompt: str
+    points: dict
+    attempts: int
+    parsed: dict
+    raw: str
+
+
+def after_writing(s: CaseState) -> str:
+    """Route: a usable reply goes on, an unusable one is asked again once, then a person takes over."""
+    parsed = s["parsed"]
+    if parsed and parsed["title"] and parsed["steps"]:
+        return "build_steps"
+    if s["attempts"] < MAX_ATTEMPTS:
+        return "write"
+    return "build_steps" if parsed and parsed["steps"] else "hand_over"  # steps without a title still count
+
+
 class TestCaseAgent:
     __test__ = False  # the name starts with "Test"; tell pytest this is not a test class
     def __init__(self, llm, rules: list[Rule], trace_dir: Path | None = TRACE_DIR, verify: bool = True,
@@ -257,6 +287,27 @@ class TestCaseAgent:
             self.system += DOMAIN_LENS.format(domain=domain.title)
         self.trace_dir = trace_dir
         self.verify = verify
+        self.graph = self._build_graph()
+
+    def _build_graph(self):
+        """prepare -> write (again, at most once) -> build_steps -> (check_steps) -> finish, or hand_over"""
+        g = StateGraph(CaseState)
+        g.add_node("prepare", self._prepare)
+        g.add_node("write", self._write)
+        g.add_node("hand_over", self._hand_over)
+        g.add_node("build_steps", self._build_steps)
+        g.add_node("check_steps", self._check_steps)
+        g.add_node("finish", self._finish)
+        g.add_edge(START, "prepare")
+        g.add_conditional_edges(  # R-T09: no steps from an assumption
+            "prepare", lambda s: "write" if s["condition"].status == "Draft" else END, ["write", END])
+        g.add_conditional_edges("write", after_writing, ["write", "build_steps", "hand_over"])
+        g.add_edge("hand_over", END)
+        g.add_conditional_edges("build_steps", lambda s: "check_steps" if self.verify else "finish",
+                                ["check_steps", "finish"])
+        g.add_edge("check_steps", "finish")
+        g.add_edge("finish", END)
+        return g.compile()
 
     def generate(self, approved: list[Approved]) -> GenerationResult:
         result = GenerationResult()
@@ -318,37 +369,51 @@ class TestCaseAgent:
                       notes=[n for n in c.notes if not n.startswith("Listed in Open items")])
         if a.version > 1:
             tc.notes.append(f"Updated in version {a.version} of the analysis.")
-        items: list[OpenItem] = []
-        warnings: list[str] = []
-        if c.status != "Draft":  # R-T09: no steps from an assumption
-            tc.notes.append("No steps written: answer the Open item, then re-approve the requirement.")
-            return tc, items, warnings
+        start: CaseState = {"condition": c, "approved": a, "tc": tc, "items": [], "warnings": [],
+                            "attempts": 0, "parsed": {}, "raw": ""}
+        end = self.graph.invoke(start, GRAPH_LIMITS)
+        return end["tc"], end["items"], end["warnings"]
 
+    def _prepare(self, s: CaseState) -> CaseState:
+        c, a, tc = s["condition"], s["approved"], s["tc"]
+        f = a.analysis.facts
+        if c.status != "Draft":
+            tc.notes.append("No steps written: answer the Open item, then re-approve the requirement.")
+            return {"tc": tc}
         prompt = (sources_block(a.analysis, a.comments) + "\n"
                   + f'<condition id="{c.id}" type="{c.type}" covers="{c.covers}">{neutralize(c.condition)}</condition>\n'
                   + f"<why>{neutralize(c.why)}</why>")
         points = {p.id: p for p in self.domain.matching(f.section)} if self.domain else {}
         if points:  # R-D06 flavor; kept out of sources_block, so never a source for the verifier (R-D03)
             prompt += "\n" + points_block(list(points.values()))
-        parsed: dict = {}
-        raw = ""
-        for attempt in (1, 2):  # R-T11
-            try:
-                raw = self.llm.chat(self.system, prompt).text
-            except LLMError as e:
-                warnings.append(f"{tc_id} attempt {attempt}: LLM call failed: {e}")
-                continue
-            parsed = parse_test_case(raw)
-            warnings += [f"R-T01 {tc_id} unparsable line dropped: {b}" for b in parsed["bad"]]
-            if parsed["title"] and parsed["steps"]:
-                break
-        if not parsed or not parsed["steps"]:  # R-T11
-            tc.status = "Needs clarification"
-            items.append(OpenItem(requirement_id=f.id, condition_id=tc_id, type="clarification", raised_for="Tester",
-                                  text=f"{tc_id}: the agent wrote no usable steps. Please write this test case by hand."))
-            self._trace(tc, raw, warnings)
-            return tc, items, warnings
+        return {"prompt": prompt, "points": points}
 
+    def _write(self, s: CaseState) -> CaseState:
+        """One attempt. after_writing decides on the retry (R-T11)."""
+        tc_id, warnings, attempt = s["tc"].id, s["warnings"], s["attempts"] + 1
+        try:
+            raw = self.llm.chat(self.system, s["prompt"]).text
+        except LLMError as e:
+            warnings.append(f"{tc_id} attempt {attempt}: LLM call failed: {e}")
+            return {"attempts": attempt, "warnings": warnings}
+        parsed = parse_test_case(raw)
+        warnings += [f"R-T01 {tc_id} unparsable line dropped: {b}" for b in parsed["bad"]]
+        return {"attempts": attempt, "warnings": warnings, "parsed": parsed, "raw": raw}
+
+    def _hand_over(self, s: CaseState) -> CaseState:
+        """R-T11: no usable reply after the retry, so a person writes this one."""
+        tc, items = s["tc"], s["items"]
+        tc.status = "Needs clarification"
+        items.append(OpenItem(requirement_id=tc.requirement_id, condition_id=tc.id, type="clarification",
+                              raised_for="Tester",
+                              text=f"{tc.id}: the agent wrote no usable steps. Please write this test case by hand."))
+        self._trace(tc, s["raw"], s["warnings"])
+        return {"tc": tc, "items": items}
+
+    def _build_steps(self, s: CaseState) -> CaseState:
+        """Code only: reply lines -> steps, with source tags, quoted text and numbers checked."""
+        c, a, tc, parsed, points = s["condition"], s["approved"], s["tc"], s["parsed"], s["points"]
+        items, warnings, tc_id, f = s["items"], s["warnings"], tc.id, a.analysis.facts
         tc.title = parsed["title"] or c.condition
         used = [p for p in dict.fromkeys(parsed["domain"]) if p in points]
         for p in dict.fromkeys(parsed["domain"]):
@@ -361,11 +426,11 @@ class TestCaseAgent:
         source = source_text(a.analysis, a.comments)
         src_numbers = numbers_in(source)
         allowed = src_numbers | {x + d for x in src_numbers for d in (-1, 1)}
-        for n, s in enumerate(parsed["steps"], start=1):
-            tag = normalize_source(s["source"], note_ids)
-            step = Step(no=n, source=tag or "ASSUMED", action=s["action"], expected=s["expected"])
+        for n, line in enumerate(parsed["steps"], start=1):
+            tag = normalize_source(line["source"], note_ids)
+            step = Step(no=n, source=tag or "ASSUMED", action=line["action"], expected=line["expected"])
             if tag is None:  # R-T02
-                warnings.append(f"R-T02 {tc_id} step {n}: tag {s['source']!r} is not valid, set to ASSUMED")
+                warnings.append(f"R-T02 {tc_id} step {n}: tag {line['source']!r} is not valid, set to ASSUMED")
             invented = [q for q in QUOTED.findall(step.action + " " + step.expected) if q.lower() not in source.lower()]
             if invented:  # R-T08
                 step.notes.append(f"CLARIFICATION: quoted text not in the sources: {invented}")
@@ -376,18 +441,26 @@ class TestCaseAgent:
             if chosen:  # R-T10
                 step.notes.append("Test data chosen by the agent (not in the FSD): " + ", ".join(f"{x:g}" for x in chosen))
             tc.steps.append(step)
+        return {"tc": tc, "items": items, "warnings": warnings}
 
-        if self.verify:
-            for step in tc.steps:
-                if step.source == "ASSUMED":  # R-T14
-                    self._check_contradiction(tc, c, step, a, items, warnings)
-                else:  # R-T07
-                    self._verify(tc, step, a, items, warnings)
-        for s in tc.steps:
-            if s.source == "ASSUMED":  # R-T03 (the Open item is grouped per requirement in generate)
-                s.notes.append(ASSUMED_NOTE)
-        if self.verify and tc.status == "Draft":  # R-T15
+    def _check_steps(self, s: CaseState) -> CaseState:
+        """LLM checks, one small question each."""
+        c, a, tc, items, warnings = s["condition"], s["approved"], s["tc"], s["items"], s["warnings"]
+        for step in tc.steps:
+            if step.source == "ASSUMED":  # R-T14
+                self._check_contradiction(tc, c, step, a, items, warnings)
+            else:  # R-T07
+                self._verify(tc, step, a, items, warnings)
+        if tc.status == "Draft":  # R-T15
             self._check_tests_condition(tc, c, a, items, warnings)
+        return {"tc": tc, "items": items, "warnings": warnings}
+
+    def _finish(self, s: CaseState) -> CaseState:
+        c, tc, parsed, items, f = s["condition"], s["tc"], s["parsed"], s["items"], s["approved"].analysis.facts
+        tc_id = tc.id
+        for step in tc.steps:
+            if step.source == "ASSUMED":  # R-T03 (the Open item is grouped per requirement in generate)
+                step.notes.append(ASSUMED_NOTE)
         for q in parsed["clarify"]:  # R-T04
             tc.status = "Needs clarification"
             items.append(OpenItem(requirement_id=f.id, condition_id=tc_id, type="clarification", raised_for="PO",
@@ -402,8 +475,8 @@ class TestCaseAgent:
             for step in tc.steps:
                 if step.source == "FSD":
                     step.source = cr
-        self._trace(tc, raw, warnings)
-        return tc, items, warnings
+        self._trace(tc, s["raw"], s["warnings"])
+        return {"tc": tc, "items": items}
 
     def _verify(self, tc: TestCase, step: Step, a: Approved, items: list[OpenItem], warnings: list[str]) -> None:
         # R-T07. The reviewer-approved condition is a source too (R-A19). Without it gemma had to
