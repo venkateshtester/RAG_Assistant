@@ -8,13 +8,17 @@ tool itself (docs/scope_script_agent.md, S8).
 from __future__ import annotations
 
 import json
+import os
 import queue
 import re
 import subprocess
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from rag_assistant.providers import without_keys
 
 from script_agent.config import AUTOMATION, Site
 
@@ -57,9 +61,11 @@ class Snapshot:
 
 
 def tidy(line: str) -> str:
-    """Drop what the model does not need: icon glyphs, cursor marks, empty wrappers."""
+    """Drop what the model does not need: icon glyphs, cursor marks, empty wrappers, link targets, pictures without a ref."""
     line = re.sub(r"[\ue000-\uf8ff]", "", line)
     line = re.sub(r" \[(cursor=pointer|active)\]", "", line).rstrip()
+    if re.match(r"\s*- (/url:|img \"[^\"]*\"$)", line):
+        return ""
     return "" if re.fullmatch(r"\s*- (generic|text|paragraph|img)?( \[ref=\w+\])?:?\s*", line) else line
 
 
@@ -76,6 +82,7 @@ class Browser:
         self._log = open(out / "server.log", "w")
         try:
             self._p = subprocess.Popen(cmd + ([] if headed else ["--headless"]), cwd=root, text=True,
+                                       env=without_keys(dict(os.environ)),
                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._log)
         except FileNotFoundError as e:
             raise BrowserError(f"Playwright MCP is not installed: run  npm install  in {root}/") from e
@@ -127,21 +134,33 @@ class Browser:
 
     def snapshot(self) -> Snapshot:
         """The page now. Waits out the site's own bot check; stops if we left the site (R-S03)."""
-        for _ in range(6):
+        for look in range(60):
             snap = Snapshot.parse(self._call("browser_snapshot"))
             if self.site.conventions["bot_check_title"] not in snap.title:
                 host = urlsplit(snap.url).netloc
                 if host and host != self.site.host:
                     raise BrowserError(f"The step left the application: {host}")
+                if look:  # the shop itself starts to load only now
+                    self.loaded()
+                    snap = Snapshot.parse(self._call("browser_snapshot"))
                 return snap
-            self.wait(5)
+            self.wait(0.5)
         raise BrowserError("The site's browser check did not finish in 30 s")
 
     def wait(self, seconds: float) -> None:
-        self._call("browser_wait_for", time=seconds)
+        time.sleep(seconds)  # the page goes on by itself; a snapshot costs about 10 ms
 
     def open(self, path: str) -> None:
         self._call("browser_navigate", url=self.site.base_url + path)
+
+    def loaded(self) -> None:
+        """Wait for the page's own load event, 10 s at most: half a page once sent the model to the wrong field."""
+        try:
+            self._call("browser_evaluate", function=(
+                "() => document.readyState === 'complete' || new Promise(done => { addEventListener('load', () => done(true)); "
+                "setTimeout(() => done(false), 10000); })"))
+        except BrowserError:
+            pass  # the page went on to another address meanwhile; the snapshot shows which
 
     # Each action returns the locator Playwright itself chose for the element (R-S09).
     def fill(self, target: str, text: str) -> str:

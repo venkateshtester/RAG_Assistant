@@ -32,11 +32,13 @@ from pathlib import Path
 from typing import Callable, Literal
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from rag_assistant.answer import TRACE_DIR, AnswerResult, Assistant, Citation, citation_from
 from rag_assistant.feedback import FEEDBACK_FILE, find_trace, record_feedback
 from rag_assistant.analysis import Analyzer, RequirementAnalysis
+from rag_assistant.llm import RunStopped
 from rag_assistant.notes import NOTES_FILE, ContextNote, NoteType, Role, add_note
 from rag_assistant.requirements import FactsLookup, UnknownTarget
 from rag_assistant.rules import RULES_DIR, load_rules
@@ -126,6 +128,11 @@ def create_app(make_assistant: Callable[[], Assistant] | None = None,
         state.clear()
 
     app = FastAPI(title="RAG Knowledge Assistant", version="0.1.0", lifespan=lifespan)
+
+    @app.exception_handler(RunStopped)
+    def stopped(request, e: RunStopped) -> JSONResponse:
+        """The budget counts from the start of the server; a restart begins a new one."""
+        return JSONResponse(status_code=503, content={"detail": str(e)})
 
     # Plain `def` endpoints run in a worker thread, so a slow model call does not block
     # the server; the lock keeps model calls one at a time.

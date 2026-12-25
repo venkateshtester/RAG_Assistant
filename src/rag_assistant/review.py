@@ -568,27 +568,36 @@ def main() -> None:
 
     from rag_assistant.analysis import Analyzer
     from rag_assistant.index import CHROMA_PATH, open_collection
-    from rag_assistant.llm import LLMClient
+    from rag_assistant.llm import RunStopped
+    from rag_assistant.providers import make_client, spent
     from rag_assistant.notes import NOTES_FILE
     from rag_assistant.oq_links import build_lookup
     from rag_assistant.retrieve import Retriever
     from rag_assistant.rules import load_rules
 
     retriever = Retriever(open_collection(chromadb.PersistentClient(path=str(CHROMA_PATH))), embedder=None)
-    facts = build_lookup(retriever, LLMClient() if args.command == "analyze" else None, NOTES_FILE)  # R-A39
     review = ReviewFile()
     if args.command == "analyze":
-        if answered := import_review_answers(review, facts, "review file", "PO"):
-            print("\n".join(answered))
-            facts = build_lookup(retriever, LLMClient(), NOTES_FILE)  # with the answers as notes
-        lines = run_analysis(Analyzer(facts, LLMClient(), load_rules()), args.target, review,
-                             progress=lambda line: print(line, flush=True))
+        try:
+            llm = make_client()
+            facts = build_lookup(retriever, llm, NOTES_FILE)  # R-A39
+            if answered := import_review_answers(review, facts, "review file", "PO"):
+                print("\n".join(answered))
+                facts = build_lookup(retriever, llm, NOTES_FILE)  # with the answers as notes
+            lines = run_analysis(Analyzer(facts, llm, load_rules()), args.target, review,
+                                 progress=lambda line: print(line, flush=True))
+        except ValueError as e:  # a setting or the target is wrong
+            raise SystemExit(f"Error: {e}")
+        except RunStopped as e:  # the review file is saved after every requirement
+            raise SystemExit(f"{e}\nFinished requirements are saved. The same command goes on with the rest.")
+        print(f"\n{spent()}")
         failed = [x.split(":")[0] for x in lines if "FAILED" in x]
         if failed:
-            print(f"\n{len(failed)} failed (is Ollama running?). Run the same command again: "
+            print(f"\n{len(failed)} failed (is the model reachable?). Run the same command again: "
                   "finished ones are kept, only these are tried.")
         print(f"\nReview it in {REVIEW_FILE}, then set reviewed: yes.")
         return
+    facts = build_lookup(retriever, None, NOTES_FILE)
     targets = facts.lookup(args.target) if args.target else [facts.facts(i) for i in review.sections]
     approved, waiting = gate(targets, review)
     for a in approved:

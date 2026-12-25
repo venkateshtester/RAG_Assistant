@@ -25,3 +25,14 @@
 - **R-S20** [code] A test case starts with a signed-in user unless its precondition says otherwise or its area is listed under signed_out_areas in automation/conventions.json.
 - **R-S21** [code] The agent opens a page by address only from the site map in automation/conventions.json, and only when the step or the Tester's answer says to go to a page; a missing start page is asked, not guessed.
 - **R-S22** [code] A step that only looks ("Verify ...", "Locate ...") never clicks or types anything.
+- **R-S29** [code] When a step only types and expects only that the field accepts it, code reads the field itself; the model is not asked. An expected result that names a number, a text, an error or a page always goes to the model.
+- **R-S30** [code] A test case that has not changed since its script passed is not written again: the script is run twice, and only a failure starts a new exploration (--fresh writes it anyway).
+- **R-S31** [code] A step that does something (click, select, enter, ...) is never passed over as "nothing to do": the agent acts, or the Tester is asked.
+
+## Pull request, reviews and learning
+- **R-S23** [code] A pull request holds only scripts that passed and have not changed since, with the page objects, fixtures and test data they need; everything else is listed as not included.
+- **R-S24** [code] A pull request is opened only when a person asks for it, always as a draft, on a new branch, one at a time; the agent never commits to the main branch and never merges.
+- **R-S25** [code] A login detail in any file or in the text stops the pull request, and stops a correction from being stored.
+- **R-S26** [code] A tag must match the file: accepted means unchanged, minor-edit means changed; a corrected script must pass twice before it is stored.
+- **R-S27** [code] Examples come only from corrections made by a person; the library is rebuilt every 50 tags, and at most 3 similar examples go into one question.
+- **R-S28** [code] Every number in the weekly report is counted by code; a suggestion of the model about a test type or test case that is not in the data is dropped.

@@ -235,3 +235,31 @@ def test_update_keeps_the_automation_mark_only_while_the_steps_are_the_same(tmp_
     changed.test_cases[0].steps[0].action = "Open the cart"
     update_excel(changed, x, {"FR-24"})
     assert mark() is None
+
+
+def test_a_stop_in_the_middle_keeps_the_approvals_of_what_was_finished(tmp_path, monkeypatch):
+    """Otherwise the next run finds them analysed but not approved, and does not know they were approved before."""
+    from types import SimpleNamespace
+
+    import pytest
+
+    from rag_assistant.llm import RunStopped
+    from testcase_agent import update
+    xlsx, seen, saved = sheet(tmp_path), [], []
+    facts = SimpleNamespace(r=SimpleNamespace(by_req={"FR-24": 0, "FR-26": 1}), questions={})
+
+    def analysis(analyzer, target, review, progress):
+        progress("[1/2] FR-24: changed, analysed -> v2, reviewed: no (1 conditions, 0 open items)")
+        raise RunStopped("limit")
+    monkeypatch.setattr(update, "run_analysis", analysis)
+    monkeypatch.setattr(update, "resolved_requirements", lambda x: {"FR-24", "FR-26"})
+    monkeypatch.setattr(update, "import_review_answers", lambda *a, **k: [])
+    monkeypatch.setattr(update, "approve_after_answers", lambda review, before, analysed, *a: seen.append(analysed) or ([], []))
+    review = SimpleNamespace(sections={}, save=lambda: saved.append(1))
+    monkeypatch.setattr(update, "out_of_date", lambda x, r: set())
+    before = xlsx.read_bytes()
+    with pytest.raises(RunStopped):
+        update.run_update(xlsx, "Asha", "PO", build_facts=lambda: facts, make_analyzer=lambda f: None, make_agent=None,
+                          review=review, notes_path=tmp_path / "n", register_path=tmp_path / "r", feedback_file=tmp_path / "f",
+                          decisions_file=tmp_path / "d", history=tmp_path / "h", say=lambda _: None)
+    assert seen == [["FR-24"]] and saved and xlsx.read_bytes() == before

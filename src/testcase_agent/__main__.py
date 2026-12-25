@@ -102,7 +102,8 @@ def main() -> None:
         return
 
     from rag_assistant.config import DOMAIN
-    from rag_assistant.llm import CachedLLM, LLMClient
+    from rag_assistant.llm import CachedLLM
+    from rag_assistant.providers import make_client, spent
     from rag_assistant.review import ReviewFile, gate
     from rag_assistant.rules import load_rules
     from testcase_agent.domain import load_domain
@@ -114,7 +115,7 @@ def main() -> None:
     approved, waiting = gate(facts.lookup(args.target), review)
     domain = load_domain(args.domain or DOMAIN)  # R-D01
     print(f"Domain view: {domain.title} ({len(domain.points)} points)" if domain else "Domain view: off")
-    llm = LLMClient() if args.fresh else CachedLLM(LLMClient(), LLM_CACHE)  # G7
+    llm = make_client() if args.fresh else CachedLLM(make_client(), LLM_CACHE)  # G7
     result = TestCaseAgent(llm, load_rules(), domain=domain, decisions_file=DECISIONS_FILE).generate(approved)
     from rag_assistant.review import review_hash
     result.review_hashes = {a.analysis.facts.id: review_hash(review.sections[a.analysis.facts.id]) for a in approved}
@@ -143,13 +144,14 @@ def main() -> None:
           f"{seen['resolved earlier']} already resolved; {len(register.still_open())} open in the register")
     if isinstance(llm, CachedLLM):
         print(f"Model calls: {llm.calls}, replayed from cache: {llm.hits} (use --fresh to ask again)")
-    print(f"Wrote {xlsx}, {js} and {cov}")
+    print(f"{spent()}\nWrote {xlsx}, {js} and {cov}")
 
 
 def _update(args) -> None:
     from rag_assistant.analysis import Analyzer
     from rag_assistant.config import DOMAIN
-    from rag_assistant.llm import CachedLLM, LLMClient
+    from rag_assistant.llm import CachedLLM
+    from rag_assistant.providers import make_client, spent
     from rag_assistant.rules import load_rules
     from testcase_agent.domain import load_domain
     from testcase_agent.generate import DECISIONS_FILE, TestCaseAgent
@@ -157,15 +159,26 @@ def _update(args) -> None:
 
     rules = load_rules()
     domain = load_domain(args.domain or DOMAIN)  # R-D01
-    llm = LLMClient() if args.fresh else CachedLLM(LLMClient(), LLM_CACHE)
+    llm = make_client() if args.fresh else CachedLLM(make_client(), LLM_CACHE)
     try:
-        run_update(args.xlsx, args.author, args.role, build_facts=lambda: _facts(LLMClient()),  # R-A39
-                   make_analyzer=lambda facts: Analyzer(facts, LLMClient(), rules),
+        run_update(args.xlsx, args.author, args.role, build_facts=lambda: _facts(make_client()),  # R-A39
+                   make_analyzer=lambda facts: Analyzer(facts, make_client(), rules),
                    make_agent=lambda: TestCaseAgent(llm, rules, domain=domain, decisions_file=DECISIONS_FILE),
                    application=args.app or app_name(_facts()), say=lambda line: print(line, flush=True))
     except (RuntimeError, FileNotFoundError) as e:
         raise SystemExit(str(e))
+    print(spent())
+
+
+def cli() -> None:
+    from rag_assistant.llm import RunStopped
+    try:
+        main()
+    except ValueError as e:  # a setting is missing or wrong
+        raise SystemExit(f"Error: {e}")
+    except RunStopped as e:
+        raise SystemExit(f"{e}\nThe replies so far are kept in {LLM_CACHE}: the same command replays them and goes on.")
 
 
 if __name__ == "__main__":
-    main()
+    cli()

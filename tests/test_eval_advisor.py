@@ -78,3 +78,11 @@ def test_summary_line_for_next():
     assert ea.summary_line([]) == "Evals: all up to date."
     line = ea.summary_line([ea.Advice("analysis_eval", "cmd", "m", reasons=["x"])])
     assert "1 need attention (analysis_eval)" in line and "eval_advisor" in line
+
+
+def test_draft_answers_of_the_script_eval_are_a_fix_first(tmp_path, monkeypatch):
+    monkeypatch.setattr(ea, "FEEDBACK", tmp_path / "none.jsonl")
+    monkeypatch.setattr(ea, "draft_answers", lambda golden: ["S01", "D02"])
+    lk = lookup()
+    a = by_name(ea.advise(lk, current_stamps(lk)))["script_eval"]
+    assert a.reasons == [] and "2 answers" in a.fix_first[0] and "(S01, D02)" in a.fix_first[0]

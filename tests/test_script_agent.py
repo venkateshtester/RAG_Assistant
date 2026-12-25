@@ -6,13 +6,13 @@ from types import SimpleNamespace
 import pytest
 from openpyxl import Workbook, load_workbook
 
-from rag_assistant.llm import FakeLLMClient, LLMError
+from rag_assistant.llm import FakeLLMClient, LLMError, RunStopped
 from script_agent import pipeline
 from script_agent.cases import AutoCase, CaseStep, Doubt, check_case, read_cases, write_doubts
 from script_agent.config import Site, TestData
 from script_agent.explore import Explorer, parse_lines, same_words
 from script_agent.mcp import BrowserError, Snapshot, locator_in
-from script_agent.providers import ClaudeClient, OpenAIClient, make_client
+from script_agent.providers import make_client
 from script_agent.write import Pages, code_review, edited_by_person, property_name, spec, write_spec
 
 SITE = Site("https://shop.test", {
@@ -155,7 +155,7 @@ def test_login_details_are_masked_but_ordinary_words_stay():
 
 def test_no_prompt_ever_holds_a_login_detail():
     """R-S04"""
-    _, browser, llm = explore(case(ENTER, CLICK), [FILLS, "YES", "VALUE | e2 | {{VALID_EMAIL}}", "CLICK | e4", "YES",
+    _, browser, llm = explore(case(ENTER, CLICK), [FILLS, "YES", "CLICK | e4", "YES",
                                                    "URL | /shop.php", "1 | OK"])
     assert browser.clicks == ["e4"]
     sent = json.dumps(llm.calls)
@@ -166,7 +166,7 @@ def test_no_prompt_ever_holds_a_login_detail():
 
 def test_a_good_run_is_ready_and_adds_the_address_check():
     """R-S17"""
-    run, *_ = explore(case(ENTER, CLICK), [FILLS, "YES", "VALUE | e2 | {{VALID_EMAIL}}\nVALUE | e3 | {{VALID_PASSWORD}}",
+    run, *_ = explore(case(ENTER, CLICK), [FILLS, "YES",
                                            "CLICK | e4", "YES", "VISIBLE | f1", "1 | OK\n2 | WEAK | only a headline"])
     assert run.outcome == "ready" and not run.doubts
     assert [c.kind for c in run.steps[0].checks] == ["value", "value"]
@@ -177,10 +177,23 @@ def test_a_good_run_is_ready_and_adds_the_address_check():
 def test_a_check_that_was_already_true_is_rejected():
     """R-S05, R-S06, R-S07: the failed sign-in must not pass on 'Sign in is visible'."""
     wrong = case(("Enter the valid email and a wrong password", "Fields hold the values"), ("Click the sign in button", "An error is shown"))
-    run, *_ = explore(wrong, ["FILL | e2 | {{VALID_EMAIL}}\nFILL | e3 | {{WRONG_PASSWORD}}", "YES", "VALUE | e2 | {{VALID_EMAIL}}",
+    run, *_ = explore(wrong, ["FILL | e2 | {{VALID_EMAIL}}\nFILL | e3 | {{WRONG_PASSWORD}}", "YES",
                               "CLICK | e4", "YES", "VISIBLE | e1", "URL | /", "TEXT | e9 | Welcome"])
     assert run.outcome == "doubt" and run.steps[1].checks == [] and run.steps[1].retries == 3
     assert "What exactly should the page show?" in run.doubts[0].text
+
+
+def test_a_box_that_was_there_before_proves_nothing_when_it_is_ticked():
+    """R-S06: the script for "filter by Mobile" only checked that the Mobile box is visible."""
+    class Filter(FakeBrowser):
+        def click(self, ref):
+            self.lines = [ln.replace('"Mobile"', '"Mobile" [checked]') for ln in self.lines] + ['- text "3 products" [ref=e9]']
+            return "getByText('Mobile')"
+    b = Filter()
+    b.lines = ['- checkbox "Mobile" [ref=e5]', '- text "9 products" [ref=e8]']
+    llm = FakeLLMClient(["CLICK | e5", "YES", "VISIBLE | e5", "TEXT | e5 | Mobile", "TEXT | e9 | 3 products", "1 | OK"])
+    run = Explorer(llm, b, SITE, DATA).run(case(("Select the 'Mobile' filter", "Only mobiles are listed")))
+    assert run.outcome == "ready" and run.steps[0].retries == 2 and run.steps[0].checks[0].locator == "getByTestId('e9')"
 
 
 def test_a_last_step_that_only_looks_does_not_replace_the_missing_proof():
@@ -193,7 +206,7 @@ def test_a_last_step_that_only_looks_does_not_replace_the_missing_proof():
 def test_a_different_result_is_a_possible_defect_not_a_script():
     """R-S08"""
     run, *_ = explore(case(("Enter the valid email and a wrong password", "Fields hold the values"), CLICK),
-                      ["FILL | e3 | {{WRONG_PASSWORD}}", "YES", "VALUE | e3 | {{WRONG_PASSWORD}}", "CLICK | e4", "YES",
+                      ["FILL | e3 | {{WRONG_PASSWORD}}", "YES", "CLICK | e4", "YES",
                        "MISMATCH | an error is shown"])
     assert run.outcome == "mismatch" and "Is this a defect" in run.doubts[0].text
 
@@ -260,6 +273,104 @@ def test_start_state_follows_the_precondition_then_the_area():
     assert not case(area="Cart", preconditions="The user is signed out").needs_sign_in(out)
 
 
+def test_typing_is_checked_by_code_unless_the_expected_result_says_more():
+    """R-S29"""
+    run, _, llm = explore(case(ENTER), [FILLS, "YES", "1 | OK"])
+    assert [c.words() for c in run.steps[0].checks] == ["getByTestId('e2') holds {{VALID_EMAIL}}", "getByTestId('e3') holds {{VALID_PASSWORD}}"]
+    assert run.outcome == "ready" and len(llm.calls) == 3
+    for expected in ("The field accepts 5", "An input error is accepted", "The input is not accepted", 'The field holds "x"'):
+        run, _, llm = explore(case(("Enter the valid email", expected)), ["FILL | e2 | {{VALID_EMAIL}}", "YES", "UNCLEAR | asked"])
+        assert "EXPECTED RESULT" in llm.calls[-1]["user"] and run.outcome == "doubt"
+
+
+def test_a_field_that_does_not_keep_the_value_goes_to_the_model():
+    """R-S29"""
+    class Clears(FakeBrowser):
+        def fill(self, ref, text):
+            self.fields[ref] = "10"
+            return f"getByTestId('{ref}-input')"
+    llm = FakeLLMClient(["FILL | e2 | 11", "YES", "MISMATCH | the field shows 10"])
+    run = Explorer(llm, Clears(), SITE, DATA).run(case(("Enter 11", "The field accepts the value")))
+    assert run.outcome == "mismatch" and run.steps[0].checks == []
+
+
+def test_an_icon_button_is_checked_by_its_label():
+    """The shop's Logout button is an icon: no text, only a label. It was refused three times."""
+    class Icon(FakeBrowser):
+        def inspect(self, ref):
+            locator, shown = super().inspect(ref)
+            return locator, {**shown, "text": "" if ref == "f2" else shown["text"]}
+    llm = FakeLLMClient([FILLS, "YES", "CLICK | e4", "YES", "TEXT | f2 | Logout", "1 | OK"])
+    run = Explorer(llm, Icon(), SITE, DATA).run(case(ENTER, CLICK))
+    assert run.outcome == "ready" and [c.kind for c in run.steps[1].checks] == ["url", "visible"] and run.steps[1].retries == 0
+    llm = FakeLLMClient([FILLS, "YES", "CLICK | e4", "YES", *["TEXT | f2 | Goodbye"] * 3])
+    assert Explorer(llm, Icon(), SITE, DATA).run(case(ENTER, CLICK)).outcome == "doubt"  # a wrong label still fails
+
+
+def test_a_page_is_sent_once_and_the_conversation_only_grows():
+    """Prompt caching: a model reuses a prompt only when an earlier one is its exact beginning."""
+    wrong = case(("Enter an incorrect password", "The field accepts it"), ("Click the sign in button", "An error is shown"),
+                 ("Verify the user stays", "The sign-in page is shown"))
+    run, _, llm = explore(wrong, ["FILL | e3 | {{WRONG_PASSWORD}}", "YES", "CLICK | e4", "YES", "TEXT | e9 | Welcome",
+                                  "TEXT | e9 | Invalid email or password!", "URL | /", "1 | OK"])
+    assert run.outcome == "ready"
+    talk = [c for c in llm.calls if "QUESTION ACT" in c["system"]]
+    assert len({c["system"] for c in talk}) == 1 and len(talk) == 5
+    for before, after in zip(talk, talk[1:]):
+        assert [q for q, _ in after["history"]] == [q for q, _ in before["history"]] + [before["user"]]
+    assert sum("SNAPSHOT:" in c["user"] for c in talk) == 1
+    assert '- textbox "Email" [ref=e2]' not in talk[2]["user"] and '- alert "Invalid email or password!"' in talk[2]["user"]
+    assert talk[3]["user"].startswith("NEW ON THE PAGE: nothing") and "EXPECTED RESULT" not in talk[3]["user"]  # a short retry
+    assert all("history" not in c or c["history"] == [] for c in llm.calls if c not in talk)  # the second opinion sees no talk
+
+
+def test_another_page_starts_a_new_conversation():
+    _, _, llm = explore(case(ENTER, CLICK), [FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
+    check = llm.calls[4]
+    assert check["history"] == [] and "PAGE /shop.php SNAPSHOT" in check["user"] and '"Login"' not in check["user"]
+    assert "/cart.php" not in llm.calls[0]["user"]  # no site map: the step does not go to a page
+    _, _, llm = explore(case(("Navigate to the cart page", "Shown")), ["OPEN | /cart.php", "YES", "UNCLEAR | x"])
+    assert "/cart.php = cart page" in llm.calls[0]["user"]
+
+
+def test_a_step_that_does_something_is_never_skipped():
+    """R-S31: a script passed without ever clicking the filter it was about."""
+    run, browser, _ = explore(case(ENTER, CLICK), [FILLS, "YES", "NONE", "NONE", "NONE"])
+    assert run.outcome == "doubt" and "could not do it" in run.doubts[0].text and browser.clicks == []
+
+
+def test_a_refused_element_is_not_tried_again():
+    """A click that cannot work costs 5 s each time."""
+    class Covered(FakeBrowser):
+        def click(self, ref):
+            self.clicks.append(ref)
+            raise BrowserError("Timeout 5000ms exceeded")
+    browser = Covered()
+    run = Explorer(FakeLLMClient(["CLICK | e4", "YES", "CLICK | e4", "CLICK | e4"]), browser, SITE, DATA).run(case(CLICK))
+    assert browser.clicks == ["e4"] and run.outcome == "doubt"
+
+
+def test_a_slow_page_is_waited_for_and_a_restless_one_is_not_waited_for_long():
+    class Timed(FakeBrowser):
+        waited = 0.0
+        def wait(self, seconds): self.waited += seconds
+        def snapshot(self):
+            if self.late and self.waited >= self.late:
+                self.lines = [*LOGIN, '- alert "Saved" [ref=e9]']
+            if self.restless:
+                self.lines = [*LOGIN, f'- text "{self.waited}" [ref=e8]']
+            return super().snapshot()
+    def settle(late=0, restless=False, acted=True):
+        b = Timed(); b.late = b.restless = 0
+        before = b.snapshot()
+        b.late, b.restless = late, restless
+        return Explorer(None, b, SITE, DATA).settled(before, acted), b.waited
+    snap, waited = settle(late=3)
+    assert "Saved" in snap.lines[-1] and waited == 3.5
+    assert settle()[1] == 4.0  # nothing ever changed
+    assert settle(restless=True)[1] == 1.0 and settle(acted=False)[1] == 0.5
+
+
 def test_a_model_that_does_not_answer_is_not_a_question_for_the_tester():
     with pytest.raises(LLMError):
         explore(case(CLICK), [])
@@ -296,7 +407,7 @@ def test_leaving_the_site_stops_the_case():
 # ---- the script -----------------------------------------------------------------------------------------
 
 def ready_run():
-    return explore(case(ENTER, CLICK, title='Sign "in"'), [FILLS, "YES", "VALUE | e2 | {{VALID_EMAIL}}", "CLICK | e4", "YES",
+    return explore(case(ENTER, CLICK, title='Sign "in"'), [FILLS, "YES", "CLICK | e4", "YES",
                                                           "URL | /shop.php", "1 | OK"])[0]
 
 
@@ -350,47 +461,77 @@ def test_the_whole_run_reports_what_playwright_said(tmp_path, monkeypatch, error
     for r in (2, 3):
         wb.active.cell(r, 4, "Sign-in and session")
     wb.save(x)
-    llm = FakeLLMClient([FILLS, "YES", "VALUE | e2 | {{VALID_EMAIL}}", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
+    llm = FakeLLMClient([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
     results, warnings, trace = pipeline.generate(x, llm, root=root, say=lambda _: None, browser_factory=FakeBrowser)
     out = pipeline.save(results, warnings, x, "fake", tmp_path / "out")
     assert results[0].status == status and results[0].script.exists()
     assert status.lower() in out.read_text() and "user@shop.test" not in trace.read_text()
 
 
-# ---- the model behind it -----------------------------------------------------------------------------------
+def test_an_unchanged_case_is_only_run_again(tmp_path, monkeypatch):
+    """R-S30"""
+    root = tmp_path / "automation"
+    (root / "data").mkdir(parents=True)
+    (root / "pages").mkdir()
+    (root / ".env").write_text("BASE_URL=https://shop.test\nVALID_EMAIL=user@shop.test\nVALID_PASSWORD=demo\n")
+    (root / "conventions.json").write_text(json.dumps(SITE.conventions))
+    (root / "data" / "test-data.json").write_text(json.dumps({n: {"env": n} for n in ("VALID_EMAIL", "VALID_PASSWORD")}))
+    monkeypatch.setattr(pipeline, "TRACES", tmp_path / "traces")
+    monkeypatch.setattr(pipeline, "ORIGINALS", tmp_path / "originals")
+    monkeypatch.setattr(pipeline, "type_check", lambda root: "")
+    errors = []
+    monkeypatch.setattr(pipeline, "run_script", lambda script, root: errors.pop(0) if errors else "")
 
-def test_claude_and_openai_have_the_same_chat_as_ollama():
-    pytest.importorskip("anthropic"), pytest.importorskip("openai")
-    seen = {}
-    usage = SimpleNamespace(input_tokens=5, output_tokens=2)
+    def table(expected=CLICK[1]):
+        x = excel(tmp_path / "t.xlsx", [("TC-1", 1, *ENTER, "Yes"), (None, 2, CLICK[0], expected, None)])
+        wb = load_workbook(x)
+        for r in (2, 3):
+            wb.active.cell(r, 4, "Sign-in and session")
+        wb.save(x)
+        return x
 
-    def claude(**kw):
-        seen.update(kw)
-        return SimpleNamespace(stop_reason="end_turn", model="m", usage=usage, content=[
-            SimpleNamespace(type="thinking", thinking=""), SimpleNamespace(type="text", text="YES")])
-    sdk = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=claude)))
-    reply = ClaudeClient(sdk=sdk).chat("s", "u")
-    assert (reply.text, reply.prompt_tokens) == ("YES", 5)
-    assert seen["model"] == "claude-opus-5-6" and seen["system"] == "s" and "temperature" not in seen
+    def go(x, **options):
+        llm = FakeLLMClient([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
+        results, *_ = pipeline.generate(x, llm, root=root, say=lambda _: None, browser_factory=FakeBrowser, **options)
+        return results[0], len(llm.calls)
 
-    refused = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(
-        create=lambda **_: SimpleNamespace(stop_reason="refusal"))))
-    with pytest.raises(LLMError, match="refusal"):
-        ClaudeClient(sdk=refused).chat("s", "u")
-
-    def gpt(status="completed"):
-        return SimpleNamespace(responses=SimpleNamespace(create=lambda **_: SimpleNamespace(
-            status=status, output_text="YES", model="m", usage=usage)))
-    assert OpenAIClient("m", sdk=gpt()).chat("s", "u").text == "YES"
-    with pytest.raises(LLMError):
-        OpenAIClient("m", sdk=gpt("incomplete")).chat("s", "u")
+    first, calls = go(table())
+    assert (first.status, first.kept, calls) == ("Passing", False, 6)
+    again, calls = go(table())
+    assert (again.status, again.kept, again.confidence, calls) == ("Passing", True, first.confidence, 0)
+    assert len((tmp_path / "originals" / "runs.jsonl").read_text().splitlines()) == 1  # the record still describes it
+    assert "only run again" in pipeline.report([again], [], tmp_path / "t.xlsx", "fake")
+    assert go(table(), fresh=True)[1] == 6
+    errors.append("the button is gone")  # the page changed: explore again
+    assert go(table())[1] == 6
+    assert go(table(expected="The shop page is opened"))[1] == 6  # the test case changed
+    first.script.write_text(first.script.read_text() + "// mine\n")
+    assert go(table())[0].status == "Edited by a person"
 
 
-def test_the_provider_is_chosen_by_name(monkeypatch):
-    monkeypatch.delenv("SCRIPT_LLM_MODEL", raising=False)
-    monkeypatch.delenv("SCRIPT_LLM_PROVIDER", raising=False)
+# ---- the model behind it (more in test_providers.py) ---------------------------------------------------------
+
+def test_agent_3_gets_a_larger_window(monkeypatch):
+    for name in ("LLM_PROVIDER", "LLM_MODEL", "SCRIPT_LLM_PROVIDER", "SCRIPT_LLM_MODEL"):
+        monkeypatch.delenv(name, raising=False)
     assert make_client().settings.num_ctx >= 16_384
-    with pytest.raises(ValueError, match="SCRIPT_LLM_MODEL"):
-        make_client("openai")
-    with pytest.raises(ValueError, match="Unknown"):
-        make_client("other")
+
+
+def test_a_used_up_budget_stops_the_run_and_keeps_what_is_done(tmp_path, monkeypatch):
+    root = tmp_path / "automation"
+    (root / "data").mkdir(parents=True)
+    (root / ".env").write_text("BASE_URL=https://shop.test\nVALID_EMAIL=user@shop.test\nVALID_PASSWORD=demo\n")
+    (root / "conventions.json").write_text(json.dumps(SITE.conventions))
+    (root / "data" / "test-data.json").write_text(json.dumps({n: {"env": n} for n in ("VALID_EMAIL", "VALID_PASSWORD")}))
+    monkeypatch.setattr(pipeline, "TRACES", tmp_path / "traces")
+    monkeypatch.setattr(pipeline, "ORIGINALS", tmp_path / "originals")
+
+    class Empty:
+        def chat(self, *_, **__): raise RunStopped("limit")
+    x = excel(tmp_path / "t.xlsx", [("TC-1", 1, *ENTER, "Yes"), ("TC-2", 1, *ENTER, "Yes")])
+    wb = load_workbook(x)
+    for r in (2, 3):
+        wb.active.cell(r, 4, "Sign-in and session")
+    wb.save(x)
+    results, warnings, _ = pipeline.generate(x, Empty(), root=root, say=lambda _: None, browser_factory=FakeBrowser)
+    assert [r.status for r in results] == ["Not run"] and "Not started: TC-2" in warnings[-1]

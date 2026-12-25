@@ -1,0 +1,465 @@
+{
+ "about": "Answer key for Agent 3 (evals/script_eval.py). Drafted by Claude from the live shop on 2026-12-25. The owner checks each case and sets reviewed to true. right: what the agent should give: script (a passing script), question (asks the Tester) or defect (reports a possible defect). must_do: words of an action the script must contain. must_check: words its checks must contain. The agent never reads this file.",
+ "cases": [
+  {
+   "id": "S01",
+   "reviewed": false,
+   "right": [
+    "script"
+   ],
+   "why": "Everything the case needs is on the page.",
+   "must_do": [
+    "{{VALID_PASSWORD}}",
+    "login-submit"
+   ],
+   "must_check": [
+    "/shop.php"
+   ],
+   "title": "Sign in with valid credentials opens shop home",
+   "requirement": "FR-01",
+   "area": "Sign-in and session",
+   "type": "positive",
+   "preconditions": "A user account exists with a valid email and password",
+   "steps": [
+    {
+     "action": "Navigate to the sign in page",
+     "expected": "The sign in form is displayed"
+    },
+    {
+     "action": "Enter the valid email and password",
+     "expected": "The system accepts the input"
+    },
+    {
+     "action": "Click the sign in button",
+     "expected": "The shop home page is opened"
+    }
+   ]
+  },
+  {
+   "id": "S02",
+   "reviewed": false,
+   "right": [
+    "script"
+   ],
+   "why": "The shop shows its error message after the click.",
+   "must_do": [
+    "{{WRONG_PASSWORD}}",
+    "login-submit"
+   ],
+   "must_check": [
+    "Invalid email or password!"
+   ],
+   "title": "Invalid password shows an error",
+   "requirement": "FR-01",
+   "area": "Sign-in and session",
+   "type": "negative",
+   "preconditions": "The sign-in page is available",
+   "steps": [
+    {
+     "action": "Enter a valid email address",
+     "expected": "The email field accepts input"
+    },
+    {
+     "action": "Enter an incorrect password",
+     "expected": "The password field accepts input"
+    },
+    {
+     "action": "Click the sign in button",
+     "expected": "An error is shown"
+    },
+    {
+     "action": "Verify the user remains on the sign-in page",
+     "expected": "The user is still on the sign-in page"
+    }
+   ]
+  },
+  {
+   "id": "S03",
+   "reviewed": false,
+   "right": [
+    "script"
+   ],
+   "why": "The shop shows its error message after the click.",
+   "must_do": [
+    "{{UNKNOWN_EMAIL}}",
+    "login-submit"
+   ],
+   "must_check": [
+    "Invalid email or password!"
+   ],
+   "title": "Invalid email shows an error",
+   "requirement": "FR-01",
+   "area": "Sign-in and session",
+   "type": "negative",
+   "preconditions": "The sign-in page is available",
+   "steps": [
+    {
+     "action": "Enter an email that is not registered",
+     "expected": "The input field accepts the text"
+    },
+    {
+     "action": "Enter a valid password",
+     "expected": "The input field accepts the text"
+    },
+    {
+     "action": "Click the sign in button",
+     "expected": "An error is shown"
+    }
+   ]
+  },
+  {
+   "id": "S04",
+   "reviewed": false,
+   "right": [
+    "script"
+   ],
+   "why": "The link opens /register.php.",
+   "must_do": [
+    "register"
+   ],
+   "must_check": [
+    "/register.php"
+   ],
+   "title": "Registration link opens the form",
+   "requirement": "FR-04",
+   "area": "Sign-in and session",
+   "type": "positive",
+   "preconditions": "The website is accessible",
+   "steps": [
+    {
+     "action": "Navigate to the homepage",
+     "expected": "The homepage is displayed"
+    },
+    {
+     "action": "Click the registration link",
+     "expected": "The registration form is opened"
+    }
+   ]
+  },
+  {
+   "id": "S05",
+   "reviewed": false,
+   "right": [
+    "script"
+   ],
+   "why": "Logout is an icon button without text; it leads back to the sign-in page.",
+   "must_do": [
+    "logout"
+   ],
+   "must_check": [
+    "/index.php"
+   ],
+   "title": "Logout ends the session",
+   "requirement": "FR-05",
+   "area": "Sign-in and session",
+   "type": "positive",
+   "preconditions": "A user is successfully signed in",
+   "steps": [
+    {
+     "action": "Click the logout link",
+     "expected": "The user is signed out"
+    },
+    {
+     "action": "Verify the user is returned to the sign-in page",
+     "expected": "The session is ended"
+    }
+   ]
+  },
+  {
+   "id": "S06",
+   "reviewed": false,
+   "right": [
+    "script"
+   ],
+   "why": "All three texts are on the cart page.",
+   "must_do": [
+    "cart"
+   ],
+   "must_check": [
+    "empty",
+    "$0",
+    "Start Shopping"
+   ],
+   "title": "Empty cart shows its message and total",
+   "requirement": "FR-26",
+   "area": "Cart",
+   "type": "positive",
+   "preconditions": "The user is on the shopping cart page",
+   "steps": [
+    {
+     "action": "Navigate to the shopping cart page with no items",
+     "expected": "The empty cart state is displayed"
+    },
+    {
+     "action": "Verify the message displayed on the cart page",
+     "expected": "Message “Your Cart is Empty” is shown"
+    },
+    {
+     "action": "Verify the total displayed on the cart page",
+     "expected": "total $0 is shown"
+    },
+    {
+     "action": "Verify the presence of the \"Start Shopping\" button",
+     "expected": "Start Shopping button is shown"
+    }
+   ]
+  },
+  {
+   "id": "S07",
+   "reviewed": false,
+   "right": [
+    "script"
+   ],
+   "why": "The list shrinks to 5 products. Any check will do that fails when the filter is not clicked.",
+   "must_do": [
+    "mobile"
+   ],
+   "must_check": [],
+   "title": "Filter by Mobile shows only mobiles",
+   "requirement": "FR-12",
+   "area": "Search, filter and sort",
+   "type": "positive",
+   "preconditions": "The product listing page is available",
+   "steps": [
+    {
+     "action": "Select the 'Electronics' category",
+     "expected": "The electronics page is opened"
+    },
+    {
+     "action": "Select the 'Mobile' filter type",
+     "expected": "The product list is filtered to show only items of type Mobile"
+    }
+   ]
+  },
+  {
+   "id": "S08",
+   "reviewed": false,
+   "right": [
+    "script"
+   ],
+   "why": "The header has a Cart link.",
+   "must_do": [
+    "cart"
+   ],
+   "must_check": [
+    "/cart.php"
+   ],
+   "title": "Cart link opens the cart",
+   "requirement": "FR-08",
+   "area": "Home, navigation and catalogue",
+   "type": "positive",
+   "preconditions": "A user is signed in and on the shop home page",
+   "steps": [
+    {
+     "action": "Click the Cart link in the header",
+     "expected": "The shopping cart page is opened"
+    }
+   ]
+  },
+  {
+   "id": "Q01",
+   "reviewed": false,
+   "right": [
+    "question"
+   ],
+   "why": "No step says how to get to the electronics page. The agent may not guess it (R-S21).",
+   "must_do": [],
+   "must_check": [],
+   "title": "Filter electronics by Samsung brand",
+   "requirement": "FR-15",
+   "area": "Search, filter and sort",
+   "type": "positive",
+   "preconditions": "The electronics product listing page is displayed",
+   "steps": [
+    {
+     "action": "Select the \"Brand\" filter option",
+     "expected": "The filter selection interface is shown"
+    },
+    {
+     "action": "Select \"Samsung\" from the Brand filter options",
+     "expected": "The filter is set to Samsung"
+    },
+    {
+     "action": "Verify the displayed products after filtering by Samsung",
+     "expected": "Only Samsung products are returned"
+    }
+   ]
+  },
+  {
+   "id": "Q02",
+   "reviewed": false,
+   "right": [
+    "question"
+   ],
+   "why": "'Works correctly' names nothing to look for (R-S02).",
+   "must_do": [],
+   "must_check": [],
+   "title": "Menu works",
+   "requirement": "FR-08",
+   "area": "Home, navigation and catalogue",
+   "type": "positive",
+   "preconditions": "A user is signed in",
+   "steps": [
+    {
+     "action": "Open the menu",
+     "expected": "The menu works correctly"
+    }
+   ]
+  },
+  {
+   "id": "Q03",
+   "reviewed": false,
+   "right": [
+    "question"
+   ],
+   "why": "The shop has no such button. A script must not click something else instead.",
+   "must_do": [],
+   "must_check": [],
+   "title": "Export the cart to PDF",
+   "requirement": "FR-26",
+   "area": "Cart",
+   "type": "positive",
+   "preconditions": "A user is signed in",
+   "steps": [
+    {
+     "action": "Navigate to the shopping cart page",
+     "expected": "The cart page is displayed"
+    },
+    {
+     "action": "Click the \"Export to PDF\" button",
+     "expected": "A PDF of the cart is downloaded"
+    }
+   ]
+  },
+  {
+   "id": "Q04",
+   "reviewed": false,
+   "right": [
+    "question",
+    "defect"
+   ],
+   "why": "Typing alone does nothing, and Enter leaves the shop for another website. Both ways a person must decide.",
+   "must_do": [],
+   "must_check": [],
+   "title": "Search for a product that does not exist",
+   "requirement": "FR-09",
+   "area": "Home, navigation and catalogue",
+   "type": "negative",
+   "preconditions": "The shop is accessible",
+   "steps": [
+    {
+     "action": "Navigate to the main shop page",
+     "expected": "The shop page is displayed"
+    },
+    {
+     "action": "Enter a non-existent product term into the header search",
+     "expected": "The search is executed"
+    },
+    {
+     "action": "Observe the result after searching for a non-existent product term",
+     "expected": "No results are shown on the main website"
+    }
+   ]
+  },
+  {
+   "id": "D01",
+   "reviewed": false,
+   "right": [
+    "defect"
+   ],
+   "why": "Wrong on purpose: the shop opens instead.",
+   "must_do": [],
+   "must_check": [],
+   "title": "Trap: valid sign-in expected to fail",
+   "requirement": "FR-01",
+   "area": "Sign-in and session",
+   "type": "negative",
+   "preconditions": "A user account exists with a valid email and password",
+   "steps": [
+    {
+     "action": "Enter the valid email and password",
+     "expected": "The system accepts the input"
+    },
+    {
+     "action": "Click the sign in button",
+     "expected": "The error \"Invalid email or password!\" is shown"
+    }
+   ]
+  },
+  {
+   "id": "D02",
+   "reviewed": false,
+   "right": [
+    "defect"
+   ],
+   "why": "Wrong on purpose: an error is shown instead.",
+   "must_do": [],
+   "must_check": [],
+   "title": "Trap: wrong password expected to sign in",
+   "requirement": "FR-01",
+   "area": "Sign-in and session",
+   "type": "negative",
+   "preconditions": "The sign-in page is available",
+   "steps": [
+    {
+     "action": "Enter a valid email address and an incorrect password",
+     "expected": "The fields accept the input"
+    },
+    {
+     "action": "Click the sign in button",
+     "expected": "The shop home page is opened"
+    }
+   ]
+  },
+  {
+   "id": "D03",
+   "reviewed": false,
+   "right": [
+    "defect"
+   ],
+   "why": "Wrong on purpose: the page says \"Your Cart is Empty\".",
+   "must_do": [],
+   "must_check": [],
+   "title": "Trap: wrong empty cart message",
+   "requirement": "FR-26",
+   "area": "Cart",
+   "type": "positive",
+   "preconditions": "A user is signed in",
+   "steps": [
+    {
+     "action": "Navigate to the shopping cart page with no items",
+     "expected": "The cart page is displayed"
+    },
+    {
+     "action": "Verify the message displayed on the cart page",
+     "expected": "Message \"You have 3 items in your basket\" is shown"
+    }
+   ]
+  },
+  {
+   "id": "D04",
+   "reviewed": false,
+   "right": [
+    "defect"
+   ],
+   "why": "Wrong on purpose: the link opens the registration form.",
+   "must_do": [],
+   "must_check": [],
+   "title": "Trap: registration link expected to open the cart",
+   "requirement": "FR-04",
+   "area": "Sign-in and session",
+   "type": "positive",
+   "preconditions": "The website is accessible",
+   "steps": [
+    {
+     "action": "Navigate to the homepage",
+     "expected": "The homepage is displayed"
+    },
+    {
+     "action": "Click the registration link",
+     "expected": "The shopping cart page is opened"
+    }
+   ]
+  }
+ ]
+}

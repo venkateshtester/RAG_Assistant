@@ -148,7 +148,7 @@ def save_flags(flags: dict[str, JunkFlag], path: Path = FLAGS_FILE) -> None:
 
 if __name__ == "__main__":
     # uv run python -m rag_assistant.junk_filter [path/to/file.docx]
-    from rag_assistant.llm import LLMClient
+    from rag_assistant.providers import make_client
 
     doc = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/Shop_demo_app_software_requirements.docx")
     chunks = parse_docx(doc)
@@ -157,7 +157,7 @@ if __name__ == "__main__":
     print(f"{len(chunks)} chunks, {todo} need an LLM check (the rest are cached)...", file=sys.stderr)
 
     started = time.perf_counter()
-    flags = flag_chunks(chunks, LLMClient(), cached)
+    flags = flag_chunks(chunks, make_client(), cached)
     save_flags(merge_flags(cached, flags, doc.stem))
 
     flagged = [f for f in flags.values() if f.decision != "keep"]

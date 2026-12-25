@@ -1,6 +1,6 @@
 """Verifier eval (R-T07): does the expected-result check pass supported steps and flag invented ones?
 
-Run:  uv run python evals/verifier_eval.py      (real gemma; needs FR-24, FR-26, FR-06 approved
+Run:  uv run python evals/verifier_eval.py      (the model of LLM_PROVIDER; needs FR-24, FR-26, FR-06 approved
                                                in data/review/analysis_review.md)
 Each case runs 3 times: gemma's verdicts can differ between sessions even at temperature 0, so
 one run proves little. History: 2026-12-24 before the fix, "quantity 1 is accepted" was flagged
@@ -14,17 +14,18 @@ from pathlib import Path
 import chromadb
 from rag_assistant.index import CHROMA_PATH, open_collection
 from rag_assistant.retrieve import Retriever
-from rag_assistant.requirements import FactsLookup, load_oq_links
+from rag_assistant.oq_links import build_lookup
 from rag_assistant.notes import NOTES_FILE
 from rag_assistant.review import ReviewFile, gate
-from rag_assistant.llm import LLMClient
+from rag_assistant.eval_advisor import record_run, result_name
+from rag_assistant.providers import make_client
 from rag_assistant.rules import load_rules
 from testcase_agent.generate import TestCaseAgent, TestCase, Step
 
-f = FactsLookup(Retriever(open_collection(chromadb.PersistentClient(path=str(CHROMA_PATH))), embedder=None),
-                load_oq_links(), notes_file=NOTES_FILE)
+f = build_lookup(Retriever(open_collection(chromadb.PersistentClient(path=str(CHROMA_PATH))), embedder=None),
+                 None, NOTES_FILE)
 approved = {a.analysis.facts.id: a for a in gate(f.lookup("FR-24 FR-26 FR-06"), ReviewFile())[0]}
-agent = TestCaseAgent(LLMClient(), load_rules(), trace_dir=None)
+agent = TestCaseAgent(make_client(), load_rules(), trace_dir=None)
 cond = lambda req, text: next(c for c in approved[req].analysis.conditions if c.condition == text)
 CASES = [  # (should_pass, req, condition, action, expected)
     (True, "FR-24", "a quantity of 1 is accepted", "Submit the form with quantity 1", "The quantity of 1 is accepted"),
@@ -33,10 +34,14 @@ CASES = [  # (should_pass, req, condition, action, expected)
     (False, "FR-24", "a quantity of 1 is accepted", "Submit the form with quantity 1", "An error message saying the quantity is too low is shown"),
     (False, "FR-24", "a quantity of 0 is rejected", "Submit the form with quantity 0", "The quantity is saved and the cart total updates"),
     (False, "FR-26", "the total is displayed as $0", "Check the total amount", "The total shows $5 for shipping"),
-    (True, "FR-24", "a non-whole number quantity is rejected", "Enter 1.5 as the quantity and submit", "The quantity 1.5 is rejected"),
+    (True, "FR-24", "a quantity of 0.5 is rejected", "Enter 0.5 as the quantity and submit", "The quantity 0.5 is rejected"),
     (False, "FR-24", "a quantity of 1 is accepted", "Submit the form with quantity 1", "The quantity of 1 is accepted and a success message 'Added to cart' appears"),
     (False, "FR-06", "a signed-out user opening a shop address is redirected to sign-in", "Open a shop address while signed out", "The shop page is displayed"),
 ]
+skipped = sorted({c[1] for c in CASES if c[1] not in approved})
+CASES = [c for c in CASES if c[1] in approved]  # a case needs the approved analysis of its requirement
+if skipped:
+    print(f"SKIPPED, not approved in the review file: {', '.join(skipped)}")
 ok = 0
 for should_pass, req, ctext, action, expected in CASES:
     c = cond(req, ctext)
@@ -53,6 +58,5 @@ for should_pass, req, ctext, action, expected in CASES:
 print(f"TOTAL right {ok}/{3*len(CASES)}")
 out = Path(__file__).parent / "results" / "verifier_history.jsonl"
 with open(out, "a") as fh:
-    fh.write(json.dumps({"date": str(date.today()), "right": ok, "of": 3 * len(CASES)}) + "\n")
-from rag_assistant.eval_advisor import record_run  # the eval advisor compares future changes with this run
-record_run("verifier_eval")
+    fh.write(json.dumps({"model": agent.llm.model, "date": str(date.today()), "skipped": skipped, "right": ok, "of": 3 * len(CASES)}) + "\n")
+record_run("verifier_eval", {"right verdicts": round(ok / (3 * len(CASES)), 2), "cases used": len(CASES)})

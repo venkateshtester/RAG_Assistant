@@ -1,4 +1,5 @@
-"""The only place in the app that talks to a language model.
+"""The model interface, and the local model behind it. Claude, OpenAI, the budget and the choice between
+them are in providers.py; agents get their client from providers.make_client().
 
 LLMClient      -> real calls to Ollama over HTTP (POST /api/chat)
 FakeLLMClient  -> canned replies for unit tests; no network, no model
@@ -23,7 +24,20 @@ from rag_assistant.config import LLMSettings
 
 
 class LLMError(Exception):
-    """The model call failed or its reply cannot be trusted."""
+    """The model call failed or its reply cannot be trusted. The agents retry it or hand over to a person.
+
+    reply: what came back, when something did; a cloud provider bills an unusable reply too."""
+
+    def __init__(self, message: str, reply: LLMReply | None = None):
+        super().__init__(message)
+        self.reply = reply
+
+
+class RunStopped(Exception):
+    """No later call can work either: the budget is used up, or the key or model name is wrong.
+
+    Not an LLMError on purpose: the agents catch that one per call, and would go on to mark every
+    remaining requirement or test case as failed."""
 
 
 @dataclass(frozen=True)
@@ -37,6 +51,8 @@ class LLMReply:
     seconds: float = 0.0  # wall-clock time of the whole call, retries included
     load_seconds: float = 0.0  # part of it spent loading the model into memory
     attempts: int = 1
+    cached_tokens: int = 0  # part of prompt_tokens the model had already read (prompt caching)
+    cache_write_tokens: int = 0  # part of prompt_tokens stored for the next call; costs a little extra in the cloud
 
     def json(self) -> Any:
         """Parse the reply as JSON (use when chat() was given a schema)."""
@@ -44,6 +60,13 @@ class LLMReply:
             return json.loads(self.text)
         except json.JSONDecodeError as e:
             raise LLMError(f"Model reply is not valid JSON: {self.text[:200]!r}") from e
+
+
+History = list[tuple[str, str]]  # (question, reply) pairs, oldest first
+
+
+def turns(history: History | None) -> list[dict[str, str]]:
+    return [{"role": role, "content": text} for pair in history or [] for role, text in zip(("user", "assistant"), pair)]
 
 
 class LLMClient:
@@ -56,8 +79,15 @@ class LLMClient:
             base_url=self.settings.base_url, timeout=self.settings.timeout_s
         )
 
-    def chat(self, system: str, user: str, schema: dict | None = None) -> LLMReply:
+    @property
+    def model(self) -> str:
+        return self.settings.model
+
+    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None) -> LLMReply:
         """Send one system + user message and return the reply.
+
+        history: the earlier (question, reply) pairs, when the questions form one conversation. Ollama
+        then reads only the new question: it reuses a prompt only when the old one is its exact beginning.
 
         schema: a JSON schema. If given, Ollama forces the reply into that shape.
         Raises LLMError if the call fails after retries, or the reply was cut off.
@@ -67,6 +97,7 @@ class LLMClient:
             "model": s.model,
             "messages": [
                 {"role": "system", "content": system},
+                *turns(history),
                 {"role": "user", "content": user},
             ],
             "stream": False,
@@ -119,6 +150,7 @@ class LLMClient:
             seconds=round(time.perf_counter() - started, 2),
             load_seconds=round(data.get("load_duration", 0) / 1e9, 2),  # ns -> s
             attempts=attempts,
+            cached_tokens=data.get("prompt_eval_cached_count", 0),
         )
 
 
@@ -133,8 +165,8 @@ class FakeLLMClient:
     replies: list[str]
     calls: list[dict[str, Any]] = field(default_factory=list)
 
-    def chat(self, system: str, user: str, schema: dict | None = None) -> LLMReply:
-        self.calls.append({"system": system, "user": user, "schema": schema})
+    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None) -> LLMReply:
+        self.calls.append({"system": system, "user": user, "schema": schema, "history": list(history or [])})
         if not self.replies:
             raise LLMError("FakeLLMClient has no replies left")
         return LLMReply(text=self.replies.pop(0), model="fake")
@@ -152,7 +184,6 @@ class CachedLLM:
 
     def __init__(self, llm, path: Path):
         self.llm, self.path = llm, path
-        self.settings = getattr(llm, "settings", None)
         self.calls = self.hits = 0
         self.cache: dict[str, dict] = {}
         if path.exists():
@@ -161,14 +192,14 @@ class CachedLLM:
                     row = json.loads(line)
                     self.cache[row["key"]] = row
 
-    def chat(self, system: str, user: str, schema: dict | None = None) -> LLMReply:
-        model = getattr(self.settings, "model", "fake")
-        k = hashlib.sha256(json.dumps([model, system, user, schema], sort_keys=True).encode()).hexdigest()
+    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None) -> LLMReply:
+        model = getattr(self.llm, "model", "fake")  # part of the key: a Claude reply is never replayed for OpenAI
+        k = hashlib.sha256(json.dumps([model, system, user, schema, *([history] if history else [])], sort_keys=True).encode()).hexdigest()
         self.calls += 1
         if k in self.cache:
             self.hits += 1
             return LLMReply(text=self.cache[k]["text"], model=model)
-        reply = self.llm.chat(system, user, schema=schema)
+        reply = self.llm.chat(system, user, schema=schema, history=history)
         self.cache[k] = {"key": k, "text": reply.text}
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.path, "a") as f:

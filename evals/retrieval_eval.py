@@ -24,7 +24,8 @@ from pathlib import Path
 import chromadb
 
 from rag_assistant.index import CHROMA_PATH, Embedder, open_collection
-from rag_assistant.llm import LLMClient
+from rag_assistant.eval_advisor import record_run, result_name
+from rag_assistant.providers import make_client
 from rag_assistant.query_plan import plan_query
 from rag_assistant.retrieve import Reranker, Retriever
 from rag_assistant.rewrite import rewrite_query
@@ -73,7 +74,7 @@ def main() -> None:
     rerankers = {name: Reranker(name) for name in (MINILM, BGE)}
     retrievers = {name: Retriever(collection, embedder, rerankers.get(name)) for name in (None, MINILM, BGE)}
     sections = sorted({m["section"] for m in retrievers[None].metas.values()})
-    llm = LLMClient()
+    llm = make_client()
     plans = {}  # one planner call per question, shared by configs that use lists
     rewrites = {}  # same for query rewrites
 
@@ -144,6 +145,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     code = main()
-    from rag_assistant.eval_advisor import record_run  # the eval advisor compares future changes with this run
     record_run("retrieval_eval")
     sys.exit(code)

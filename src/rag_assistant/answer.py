@@ -366,15 +366,15 @@ class Assistant:
 
 
 def load_assistant(verify: bool = True, trace_dir: Path | None = TRACE_DIR) -> Assistant:
-    """The production setup: persistent Chroma, bge-small, bge reranker, gemma via Ollama."""
+    """The production setup: persistent Chroma, bge-small, bge reranker, the chosen model."""
     import chromadb
 
     from rag_assistant.index import CHROMA_PATH, Embedder, open_collection
-    from rag_assistant.llm import LLMClient
+    from rag_assistant.providers import make_client
     from rag_assistant.retrieve import Reranker
 
     collection = open_collection(chromadb.PersistentClient(path=str(CHROMA_PATH)))
-    return Assistant(Retriever(collection, Embedder(), Reranker()), LLMClient(), verify=verify,
+    return Assistant(Retriever(collection, Embedder(), Reranker()), make_client(), verify=verify,
                      trace_dir=trace_dir, rewrite=True)
 
 

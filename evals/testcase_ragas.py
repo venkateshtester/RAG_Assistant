@@ -75,14 +75,14 @@ async def main() -> None:
 
     from rag_assistant.index import CHROMA_PATH, open_collection
     from rag_assistant.notes import NOTES_FILE
-    from rag_assistant.requirements import FactsLookup, load_oq_links
+    from rag_assistant.oq_links import build_lookup
     from rag_assistant.retrieve import Retriever
     from rag_assistant.review import ReviewFile
 
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else max(OUTPUT.glob("testcases-*.json"))
     cases = [tc for tc in json.loads(path.read_text())["test_cases"] if tc["steps"]]
     retriever = Retriever(open_collection(chromadb.PersistentClient(path=str(CHROMA_PATH))), embedder=None)
-    lookup = FactsLookup(retriever, load_oq_links(), notes_file=NOTES_FILE)
+    lookup = build_lookup(retriever, None, NOTES_FILE)
     review = ReviewFile()
     metrics = build_metrics()
     del metrics["context_utilization"]

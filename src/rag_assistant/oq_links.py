@@ -137,12 +137,12 @@ if __name__ == "__main__":
     import chromadb
 
     from rag_assistant.index import CHROMA_PATH, open_collection
-    from rag_assistant.llm import LLMClient
+    from rag_assistant.providers import make_client
     from rag_assistant.notes import NOTES_FILE
     from rag_assistant.retrieve import Retriever
 
     r = Retriever(open_collection(chromadb.PersistentClient(path=str(CHROMA_PATH))), embedder=None)
-    build_lookup(r, LLMClient(), NOTES_FILE)
+    build_lookup(r, make_client(), NOTES_FILE)
     for oq, s in json.loads(LINKS_FILE.read_text()).items():
         print(f"{oq}: {s['question']}")
         for rid, w in s["links"].items() or {}:

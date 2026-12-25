@@ -25,6 +25,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from rag_assistant.eval_advisor import record_run, result_name
 from rag_assistant.answer import EVAL_TRACE_DIR, Assistant, load_assistant
 from rag_assistant.retrieve import Hit
 
@@ -48,14 +49,11 @@ class AllChunksRetriever:
 def full_document_assistant() -> Assistant:
     import chromadb
 
-    from rag_assistant.config import LLMSettings
     from rag_assistant.index import CHROMA_PATH, open_collection
-    from rag_assistant.llm import LLMClient
+    from rag_assistant.providers import make_client
 
     collection = open_collection(chromadb.PersistentClient(path=str(CHROMA_PATH)))
-    settings = LLMSettings.from_env()
-    settings = LLMSettings(**{**settings.__dict__, "num_ctx": 16384, "timeout_s": 300.0})
-    return Assistant(AllChunksRetriever(collection), LLMClient(settings), trace_dir=EVAL_TRACE_DIR)
+    return Assistant(AllChunksRetriever(collection), make_client(min_ctx=16384, timeout_s=300), trace_dir=EVAL_TRACE_DIR)
 
 
 def check(q: dict, r, texts: dict[str, str]) -> dict:
@@ -131,8 +129,8 @@ def main() -> None:
             print(f"  {r['qid']} [{r['type']}] {'; '.join(problems)}")
 
     RESULTS.mkdir(exist_ok=True)
-    stem = RESULTS / f"answers_{mode}_{date.today().isoformat()}"
-    stem.with_suffix(".json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=2) + "\n")
+    stem = RESULTS / result_name(f"answers_{mode}")
+    Path(f"{stem}.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=2) + "\n")
 
     # Hand check: 10 random answers, the same 10 for the same date (seeded)
     sample = random.Random(date.today().isoformat()).sample(rows, 10)
@@ -146,10 +144,12 @@ def main() -> None:
                   f"> {r['answer']}".replace("\n", "\n> "), "", "**Your verdict:** ", ""]
     stem.with_name(stem.name + "_review.md").write_text("\n".join(lines))
     print(f"\nSaved {stem}.json and {stem.name}_review.md")
+    if mode != "full":  # the whole-document baseline is not the agent
+        number = lambda text: float(text.split()[0]) if text != "n/a" else None  # noqa: E731
+        record_run("answer_eval", {"refusal correct": number(summary["refusal correct (all 50)"]),
+                                   "citation recall": number(summary["citation recall (in-scope)"]),
+                                   "open questions undecided": number(summary["open questions undecided"])})
 
 
 if __name__ == "__main__":
     main()
-    if "full" not in sys.argv:  # the whole-document baseline is not the agent
-        from rag_assistant.eval_advisor import record_run  # the eval advisor compares future changes with this run
-        record_run("answer_eval")

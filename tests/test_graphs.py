@@ -57,12 +57,12 @@ def test_a_model_that_is_down_is_asked_twice_and_no_more():
 def test_every_graph_has_the_nodes_the_readme_shows():
     llm = FakeLLMClient([])
     graphs = [Assistant(StubRetriever(), llm, trace_dir=None).graph, Analyzer(None, llm, load_rules(), trace_dir=None).graph,
-              TestCaseAgent(llm, load_rules(), trace_dir=None).graph, build_graph(*[None] * 8)]
+              TestCaseAgent(llm, load_rules(), trace_dir=None).graph, build_graph(*[None] * 9)]
     assert [set(g.get_graph().nodes) - {"__start__", "__end__"} for g in graphs] == [
         {"plan", "rewrite", "retrieve", "answer", "check", "verify", "finish"},
         {"prepare", "ask_model", "apply_rules", "check_dependencies", "finish"},
         {"prepare", "write", "hand_over", "build_steps", "check_steps", "finish"},
-        {"check_case", "explore", "write", "test"}]
+        {"check_case", "rerun", "explore", "write", "test"}]
 
 
 def test_the_step_limit_stops_a_routing_bug():

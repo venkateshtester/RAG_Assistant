@@ -12,13 +12,13 @@ import json
 import sys
 import tempfile
 import time
-from datetime import date
 from pathlib import Path
 
 import chromadb
 
 from rag_assistant.index import CHROMA_PATH, open_collection
-from rag_assistant.llm import LLMClient
+from rag_assistant.eval_advisor import record_run, result_name
+from rag_assistant.providers import make_client
 from rag_assistant.oq_links import link_open_questions
 from rag_assistant.requirements import FactsLookup
 from rag_assistant.retrieve import Retriever
@@ -33,7 +33,7 @@ def main() -> None:
                                   embedder=None), {})
     t0 = time.perf_counter()
     with tempfile.TemporaryDirectory() as d:  # from scratch: never the live links file
-        links = link_open_questions(facts, LLMClient(), Path(d) / "links.json")
+        links = link_open_questions(facts, make_client(), Path(d) / "links.json")
         why = json.loads((Path(d) / "links.json").read_text())
     seconds = round(time.perf_counter() - t0, 1)
     want = {(oq, r) for oq, ids in golden.items() for r in ids}
@@ -49,12 +49,11 @@ def main() -> None:
         for rid, w in s["links"].items():
             print(f"   {'  ' if (oq, rid) in want else '+ '}{rid}: {w}")
     RESULTS.mkdir(exist_ok=True)
-    out = RESULTS / f"oq_links_{date.today().isoformat()}.json"
+    out = RESULTS / f"{result_name('oq_links')}.json"
     out.write_text(json.dumps({"recall": recall, "precision": precision, "seconds": seconds,
                                "missed": missed, "extra": extra, "links": links}, indent=1))
     print(f"\nSaved {out}")
-    from rag_assistant.eval_advisor import record_run  # the eval advisor compares future changes with this run
-    record_run("oq_link_eval")
+    record_run("oq_link_eval", {"link recall": round(recall, 2), "link precision": round(precision, 2)})
     sys.exit(0)
 
 

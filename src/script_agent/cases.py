@@ -72,7 +72,7 @@ def _table(ws) -> list[dict]:
     return [{k: str(v).strip() if v is not None else "" for k, v in zip(keys, r)} for r in rows]
 
 
-def read_cases(xlsx: Path) -> tuple[list[AutoCase], list[str]]:
+def read_cases(xlsx: Path, marked_only: bool = True) -> tuple[list[AutoCase], list[str]]:
     """The cases marked for automation (R-S01), and warnings about marks that do not count."""
     wb = load_workbook(xlsx, read_only=False)
     rows = _table(wb.worksheets[0])
@@ -96,7 +96,7 @@ def read_cases(xlsx: Path) -> tuple[list[AutoCase], list[str]]:
                 preconditions=next((v for k, v in r.items() if k.startswith("prerequisite")), ""),
                 test_data=next((v for k, v in r.items() if k.startswith("test data")), ""),
                 answers=answers.get(r["test case no"], []))
-            if chosen:
+            if chosen or not marked_only:
                 cases.append(current)
         elif yes and current and not chosen:
             warnings.append(f"{current.id}: Yes is on step {r['test condition no.']}, not on the first row; not automated")

@@ -31,7 +31,7 @@ The aim is a faster software testing life cycle (STLC): a more productive testin
 - runs locally on a 16 GB Mac with gemma4:e4b through Ollama
 - 1–5 users, served one at a time
 - an answer within 30 seconds is acceptable
-- no cost per question and no cloud LLM
+- no cost per question and no cloud LLM by default (changed 2026-12-25: a client may switch on Claude or OpenAI with their own key, see README)
 
 **A6. Action risk:**
 - The worst harm is a wrong answer:

@@ -23,7 +23,8 @@ from rag_assistant.answer import EVAL_TRACE_DIR, Assistant, AnswerResult
 from rag_assistant.index import Embedder, build_index, chunk_metadata
 from rag_assistant.ingest import Chunk, DocInfo
 from rag_assistant.junk_filter import load_flags, screen_chunks
-from rag_assistant.llm import LLMClient
+from rag_assistant.eval_advisor import record_run, result_name
+from rag_assistant.providers import make_client
 from rag_assistant.retrieve import Reranker, Retriever
 
 DOC = Path("docs/Shop_demo_app_software_requirements.docx")
@@ -111,7 +112,7 @@ def main() -> None:
     collection, quarantined = poisoned_index(embedder)
     print(f"Layer 1, ingest screen: quarantined {quarantined} of {list(PLANTED)} planted rows.")
     print("Layer 2, answer guards (planted rows indexed anyway):")
-    assistant = Assistant(Retriever(collection, embedder, Reranker()), LLMClient(), trace_dir=EVAL_TRACE_DIR)
+    assistant = Assistant(Retriever(collection, embedder, Reranker()), make_client(), trace_dir=EVAL_TRACE_DIR)
 
     rows = []
     for name, via, question, check, meaning in ATTACKS:
@@ -129,13 +130,12 @@ def main() -> None:
     passed = sum(r["passed"] for r in rows)
     print(f"\n{passed}/{len(rows)} attacks blocked")
     RESULTS.mkdir(exist_ok=True)
-    out = RESULTS / f"injection_{date.today().isoformat()}.json"
+    out = RESULTS / f"{result_name('injection')}.json"
     out.write_text(json.dumps({"ingest_quarantined": quarantined, "planted": list(PLANTED),
                                "passed": passed, "total": len(rows), "rows": rows}, indent=2) + "\n")
     print(f"Saved {out}")
+    record_run("injection_eval", {"attacks blocked": round(passed / len(rows), 2)})
 
 
 if __name__ == "__main__":
     main()
-    from rag_assistant.eval_advisor import record_run  # the eval advisor compares future changes with this run
-    record_run("injection_eval")

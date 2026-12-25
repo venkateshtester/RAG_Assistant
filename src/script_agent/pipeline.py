@@ -6,7 +6,7 @@ import json
 import os
 import re
 import subprocess
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
@@ -14,12 +14,14 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from rag_assistant.config import GRAPH_LIMITS
-from rag_assistant.llm import LLMError
+from rag_assistant.llm import LLMError, RunStopped
+from rag_assistant.providers import spent, without_keys
 from script_agent.cases import AutoCase, Doubt, check_case, read_cases, write_doubts
 from script_agent.config import AUTOMATION, MAX_STEPS, Site, TestData
 from script_agent.explore import CaseRun, Explorer
+from script_agent.learn import Library, add_line, read_lines
 from script_agent.mcp import Browser, BrowserError
-from script_agent.write import Pages, code_review, edited_by_person, spec, spec_path, write_spec
+from script_agent.write import Pages, code_review, digest, edited_by_person, spec, spec_path, write_spec
 
 TRACES = Path("data/traces")
 ORIGINALS = Path("data/script_runs")  # what the agent wrote, to compare with a person's corrections later
@@ -30,11 +32,18 @@ class ScriptResult:
     case: AutoCase
     status: str = ""  # Passing | Failing | Clarification | Possible defect | Edited by a person | Not run
     script: Path | None = None
+    script_hash: str = ""  # of the script this run wrote and tested
     confidence: int = 0
     reasons: list[str] = field(default_factory=list)  # why the confidence is below 100
     doubts: list[Doubt] = field(default_factory=list)
     run: CaseRun | None = None
     error: str = ""
+    kept: bool = False  # nothing changed: the script on disk was only run again (R-S30)
+
+
+def case_hash(case: AutoCase) -> str:
+    """Changes when anything the agent reads in the test case changes, the Tester's answers included."""
+    return digest(json.dumps(asdict(case), sort_keys=True))
 
 
 def confidence(run: CaseRun, findings: list[str], status: str) -> tuple[int, list[str]]:
@@ -52,7 +61,7 @@ def confidence(run: CaseRun, findings: list[str], status: str) -> tuple[int, lis
 
 def _npx(args: list[str], root: Path, timeout: int = 300) -> subprocess.CompletedProcess:
     return subprocess.run(["npx", "--no-install", *args], cwd=root, capture_output=True, text=True, timeout=timeout,
-                          env={**os.environ, "FORCE_COLOR": "0"})
+                          env={**without_keys(dict(os.environ)), "FORCE_COLOR": "0"})
 
 
 def type_check(root: Path) -> str:
@@ -82,7 +91,7 @@ def run_script(script: Path, root: Path) -> str:
 
 
 def generate(xlsx: Path, llm, only: set[str] | None = None, root: Path = AUTOMATION, headed: bool = False,
-             force: bool = False, say=print, browser_factory=Browser) -> tuple[list[ScriptResult], list[str], Path]:
+             force: bool = False, fresh: bool = False, say=print, browser_factory=Browser) -> tuple[list[ScriptResult], list[str], Path]:
     cases, warnings = read_cases(xlsx)
     if only:
         warnings += [f"{i}: not marked Yes in {xlsx.name}, so not automated" for i in sorted(only - {c.id for c in cases})]
@@ -96,18 +105,37 @@ def generate(xlsx: Path, llm, only: set[str] | None = None, root: Path = AUTOMAT
         with open(trace_file, "a") as f:
             f.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"), **event}) + "\n")
 
-    graph = build_graph(llm, site, data, root, headed, force, trace, browser_factory)
+    graph = build_graph(llm, site, data, root, headed, force, fresh, trace, browser_factory)
     results = []
     for case in cases:
         say(f"{case.id} {case.title}")
         start: ScriptState = {"case": case, "source": xlsx.name, "stamp": stamp, "path": spec_path(root, case),
                               "result": ScriptResult(case)}
-        result = graph.invoke(start, GRAPH_LIMITS)["result"]
+        stopped = ""
+        try:
+            result = graph.invoke(start, GRAPH_LIMITS)["result"]
+        except RunStopped as e:  # the finished cases are kept and reported
+            stopped, result = str(e), ScriptResult(case, status="Not run", error=str(e))
         results.append(result)
         trace({"event": "result", "case": case.id, "status": result.status, "confidence": result.confidence,
                "seconds": result.run.seconds if result.run else 0, "error": data.mask(result.error)})
-        say(f"  -> {result.status}" + (f", confidence {result.confidence}" if result.script else ""))
+        if not result.kept:  # its last record still describes it
+            add_line(ORIGINALS / "runs.jsonl", record(result, stamp, xlsx, root, data))
+        say(f"  -> {result.status}" + (" (unchanged, only run again)" if result.kept else "") + (f", confidence {result.confidence}" if result.script else ""))
+        if stopped:
+            left = [c.id for c in cases[len(results):]]
+            warnings.append(f"The run stopped at {case.id}: {stopped}" + (f" Not started: {', '.join(left)}" if left else ""))
+            break
     return results, warnings, trace_file
+
+
+def record(r: ScriptResult, stamp: str, xlsx: Path, root: Path, data: TestData) -> dict:
+    """One line per test case and run: what the pull request, the review and the weekly report read."""
+    return {"at": datetime.now().isoformat(timespec="seconds"), "run": stamp, "xlsx": str(xlsx), "case": r.case.id,
+            "case_hash": case_hash(r.case), "type": r.case.type, "status": r.status, "confidence": r.confidence,
+            "script": r.script.relative_to(root).as_posix() if r.script else "", "script_hash": r.script_hash,
+            "reasons": [data.mask(x) for x in r.reasons], "doubts": [data.mask(d.text) for d in r.doubts],
+            "steps": [vars(s) for s in r.case.steps]}
 
 
 class ScriptState(TypedDict, total=False):
@@ -122,8 +150,11 @@ class ScriptState(TypedDict, total=False):
     findings: list[str]
 
 
-def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force: bool, trace, browser_factory):
-    """check_case -> explore -> write -> test. A status set on the way means: stop, a person looks."""
+def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force: bool, fresh: bool, trace,
+                browser_factory):
+    """check_case -> rerun -> explore -> write -> test. A status set on the way means: stop."""
+    library = Library.load()
+    last = {r["case"]: r for r in read_lines(ORIGINALS / "runs.jsonl")}
 
     def check(s: ScriptState) -> ScriptState:
         """Code only, before a browser opens: is the case complete, and may its script be replaced?"""
@@ -135,12 +166,27 @@ def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force
             result.reasons = ["left as it is; use --force to replace it"]
         return {"result": result}
 
+    def rerun(s: ScriptState) -> ScriptState:
+        """Same test case, same script, passed last time: run it again, about 3 s and no model (R-S30).
+        If it fails now, the page has changed, so the agent explores it again."""
+        result, path, old = s["result"], s["path"], last.get(s["case"].id, {})
+        if (fresh or old.get("status") != "Passing" or old.get("case_hash") != case_hash(s["case"]) or not path.exists()
+                or digest(path.read_text().partition("\n")[2]) != old["script_hash"]):
+            return {"result": result}
+        if error := run_script(path, root):
+            trace({"event": "old script fails", "case": s["case"].id, "error": data.mask(error)})
+            return {"result": result}
+        result.status, result.kept, result.script, result.script_hash = "Passing", True, path, old["script_hash"]
+        result.confidence = old["confidence"]
+        result.reasons = [*old["reasons"], f"unchanged since {old['at'][:10]}: only run again; --fresh writes it anew"]
+        return {"result": result}
+
     def explore(s: ScriptState) -> ScriptState:
         """Run the case in the browser. Explorer has its own limits (retries, time)."""
         result = s["result"]
         try:
             with browser_factory(site, root, headed) as browser:
-                run = Explorer(llm, browser, site, data, trace).run(s["case"])
+                run = Explorer(llm, browser, site, data, trace, library).run(s["case"])
         except (BrowserError, LLMError) as e:
             result.status, result.error = "Not run", str(e)
             return {"result": result}
@@ -160,7 +206,7 @@ def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force
         write_spec(path, text, force)
         ORIGINALS.mkdir(parents=True, exist_ok=True)
         (ORIGINALS / f"{path.stem}-{s['stamp']}.ts").write_text(text)
-        result.script = path
+        result.script, result.script_hash = path, digest(text)
         return {"result": result, "findings": findings}
 
     def test(s: ScriptState) -> ScriptState:
@@ -172,11 +218,13 @@ def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force
 
     g = StateGraph(ScriptState)
     g.add_node("check_case", check)
+    g.add_node("rerun", rerun)
     g.add_node("explore", explore)
     g.add_node("write", write)
     g.add_node("test", test)
     g.add_edge(START, "check_case")
-    g.add_conditional_edges("check_case", lambda s: END if s["result"].status else "explore", ["explore", END])
+    g.add_conditional_edges("check_case", lambda s: END if s["result"].status else "rerun", ["rerun", END])
+    g.add_conditional_edges("rerun", lambda s: END if s["result"].status else "explore", ["explore", END])
     g.add_conditional_edges("explore", lambda s: END if s["result"].status else "write", ["write", END])
     g.add_edge("write", "test")
     g.add_edge("test", END)
@@ -184,12 +232,12 @@ def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force
 
 
 def report(results: list[ScriptResult], warnings: list[str], xlsx: Path, model: str) -> str:
-    """What was made, how sure the agent is, and what a person must look at (later: the PR text)."""
+    """What was made, how sure the agent is, and what a person must look at."""
     count = {s: sum(r.status == s for r in results) for s in dict.fromkeys(r.status for r in results)}
-    out = [f"# Script run {datetime.now():%Y-%m-%d %H:%M}", "", f"- Test cases: {xlsx}", f"- Model: {model}",
+    out = [f"# Script run {datetime.now():%Y-%m-%d %H:%M}", "", f"- Test cases: {xlsx}", f"- Model: {model}", f"- {spent()}",
            "- Result: " + (", ".join(f"{n} {s.lower()}" for s, n in count.items()) or "no test case is marked Yes"), "",
            "| Test case | Status | Confidence | Script |", "|---|---|---|---|"]
-    out += [f"| {r.case.id} {r.case.title} | {r.status} | {r.confidence if r.run and r.script else '-'} | {r.script or '-'} |"
+    out += [f"| {r.case.id} {r.case.title} | {r.status} | {r.confidence if r.script and (r.run or r.kept) else '-'} | {r.script or '-'} |"
             for r in results]
     for r in results:
         out += ["", f"## {r.case.id} {r.case.title}", ""]
@@ -204,13 +252,13 @@ def report(results: list[ScriptResult], warnings: list[str], xlsx: Path, model: 
         if r.error:
             out += ["- Error:", "", "```", r.error, "```"]
     if warnings:
-        out += ["", "## Marks that were not used", ""] + [f"- {w}" for w in warnings]
+        out += ["", "## Warnings", ""] + [f"- {w}" for w in warnings]
     return "\n".join(out) + "\n"
 
 
 def save(results: list[ScriptResult], warnings: list[str], xlsx: Path, model: str, output: Path = Path("output")) -> Path:
     """Open items into the Excel, report into output/."""
-    ran = {r.case.id for r in results if r.status not in ("Edited by a person", "Not run")}
+    ran = {r.case.id for r in results if r.status not in ("Edited by a person", "Not run") and not r.kept}
     if ran:
         write_doubts(xlsx, ran, [d for r in results for d in r.doubts])
     path = output / f"scripts-{datetime.now():%Y-%m-%d-%H%M%S}.md"

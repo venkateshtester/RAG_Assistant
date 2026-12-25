@@ -30,9 +30,10 @@ import chromadb
 
 from rag_assistant.analysis import Analyzer, parse_lines
 from rag_assistant.index import CHROMA_PATH, open_collection
-from rag_assistant.llm import LLMClient
+from rag_assistant.eval_advisor import record_run, result_name
+from rag_assistant.providers import make_client
 from rag_assistant.notes import NOTES_FILE
-from rag_assistant.requirements import FactsLookup, load_oq_links
+from rag_assistant.oq_links import build_lookup
 from rag_assistant.retrieve import Retriever
 from rag_assistant.review import parse
 from rag_assistant.rules import load_rules
@@ -81,10 +82,10 @@ def match(golden: list[dict], agent: list) -> tuple[list[tuple[dict, object, flo
 def main() -> None:
     sections = {k: v for k, v in parse(GOLDEN.read_text()).items() if v.reviewed}
     retriever = Retriever(open_collection(chromadb.PersistentClient(path=str(CHROMA_PATH))), embedder=None)
-    lookup = FactsLookup(retriever, load_oq_links(), notes_file=NOTES_FILE)
-    analyzer = Analyzer(lookup, LLMClient(), load_rules(), trace_dir=Path("data/eval_traces"))
+    lookup = build_lookup(retriever, None, NOTES_FILE)
+    analyzer = Analyzer(lookup, make_client(), load_rules(), trace_dir=Path("data/eval_traces"))
 
-    rows, review = [], [f"# Analysis eval {date.today()}: gemma (raw) vs golden\n",
+    rows, review = [], [f"# Analysis eval {date.today()}: {analyzer.llm.model} (raw) vs golden\n",
                         "Check each match by hand: is it really the same condition?\n"]
     for req_id, section in sections.items():
         parsed, _, _ = parse_lines("\n".join(section.lines))
@@ -116,7 +117,7 @@ def main() -> None:
         return round(statistics.mean(vals), 2) if vals else None
 
     total = {k: sum(r[k] for r in rows) for k in ("golden", "agent", "matched", "missed", "extra")}
-    summary = {"date": str(date.today()), "model": analyzer.llm.settings.model, "requirements": len(rows),
+    summary = {"date": str(date.today()), "model": analyzer.llm.model, "requirements": len(rows),
                **total, "criterion_recall": avg("criterion_recall"), "status_agree": avg("status_agree"),
                "blocked_recall": avg("blocked_recall"),
                "extra_share": round(total["extra"] / total["agent"], 2) if total["agent"] else None,
@@ -128,11 +129,11 @@ def main() -> None:
               f"{r['missed']:4} {r['extra']:5} {str(r['status_agree']):>6} {str(r['blocked_recall']):>5}")
     print(json.dumps(summary, indent=1))
     RESULTS.mkdir(exist_ok=True)
-    (RESULTS / f"analysis_{date.today()}.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=1))
-    (RESULTS / f"analysis_{date.today()}_review.md").write_text("\n".join(review) + "\n")
+    (RESULTS / f"{result_name('analysis')}.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=1))
+    (RESULTS / f"{result_name('analysis')}_review.md").write_text("\n".join(review) + "\n")
+    record_run("analysis_eval", {"criterion recall": summary["criterion_recall"], "status agreement": summary["status_agree"],
+                                 "blocked recall": summary["blocked_recall"], "extra conditions": summary["extra_share"]})
 
 
 if __name__ == "__main__":
     main()
-    from rag_assistant.eval_advisor import record_run  # the eval advisor compares future changes with this run
-    record_run("analysis_eval")

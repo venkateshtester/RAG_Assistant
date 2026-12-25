@@ -29,6 +29,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
+from rag_assistant.llm import RunStopped
 from rag_assistant.review import (REVIEW_FILE, ReviewFile, ReviewSection, gate, import_review_answers,
                                   review_hash, run_analysis)
 from testcase_agent import feedback, register
@@ -208,7 +209,17 @@ def run_update(xlsx: Path, author: str, role: str, *, build_facts, make_analyzer
         return {"targets": [], "approved": [], "held": [], "backup": backup}
     say(f"Requirements to update: {' '.join(targets)}")
     before = dict(review.sections)
-    lines = run_analysis(make_analyzer(facts), " ".join(targets), review, progress=say)
+    lines: list[str] = []
+
+    def progress(line: str) -> None:
+        lines.append(line.partition("] ")[2])  # "[1/8] FR-24: ..." -> "FR-24: ..."
+        say(line)
+    try:
+        run_analysis(make_analyzer(facts), " ".join(targets), review, progress=progress)
+    except RunStopped:  # keep the approvals of what was finished, or the next run would not know of them
+        approve_after_answers(review, before, [x.split(":")[0] for x in lines if "analysed ->" in x], author, role, today)
+        review.save()
+        raise
     failed = [x.split(":")[0] for x in lines if "FAILED" in x]
     analysed = [x.split(":")[0] for x in lines if "analysed ->" in x]
 
@@ -246,7 +257,7 @@ def run_update(xlsx: Path, author: str, role: str, *, build_facts, make_analyzer
     for h in held:
         say(f"WAITING  {h}")
     if failed:
-        say(f"FAILED (is Ollama running?): {' '.join(failed)}. Run update again.")
+        say(f"FAILED (is the model reachable?): {' '.join(failed)}. Run update again.")
     say(f"Before-update copy: {backup}")
     return {"targets": targets, "approved": approved, "held": held, "failed": failed, "backup": backup,
             "coverage": cov, **counts}

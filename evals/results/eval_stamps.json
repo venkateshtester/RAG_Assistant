@@ -1,0 +1,17 @@
+{
+ "script_eval": {
+  "date": "2026-12-25",
+  "model": "gemma4:e4b",
+  "files": {
+   "src/script_agent/cases.py": "9f397768ea",
+   "src/script_agent/mcp.py": "f9b0e4e6e6",
+   "src/script_agent/explore.py": "b4d5674e16",
+   "src/script_agent/write.py": "5905f1b811",
+   "src/script_agent/pipeline.py": "cdb381ef8c",
+   "rules/scripts.md": "ab0d578c94",
+   "automation/conventions.json": "483858540d",
+   "automation/data/test-data.json": "08762057e0"
+  },
+  "golden": "34356f0490"
+ }
+}

@@ -1,0 +1,146 @@
+# Results and findings
+
+The numbers behind the [README](../README.md), and what was learned. All runs used local gemma4:e4b on 2026-12-24 and 2026-12-25. The samples are small, so a difference of a few points means little.
+
+## 1. The assistant
+
+The golden set has 50 questions: 12 by ID, 22 in plain language, 6 lists, 4 open questions, 2 about prose and 4 out of scope. The project owner wrote them, so they carry the owner's bias. File: [golden.jsonl](../evals/golden.jsonl).
+
+### Retrieval: is the expected chunk found?
+
+Each row adds one part. 46 questions have an expected chunk.
+
+| Setup | hit@5 | Recall | MRR | Plain-language recall | Time |
+|---|---|---|---|---|---|
+| Vector only | 0.76 | 0.69 | 0.60 | 0.75 | 21 ms |
+| BM25 only | 0.76 | 0.69 | 0.63 | 0.48 | 0 ms |
+| Both, merged (RRF) | 0.87 | 0.77 | 0.71 | 0.72 | 9 ms |
+| + ID lookup | 0.89 | 0.80 | 0.79 | 0.72 | 9 ms |
+| + linked rows | 0.89 | 0.83 | 0.79 | 0.77 | 9 ms |
+| + MiniLM reranker (rejected) | 0.83 | 0.81 | 0.80 | 0.68 | 36 ms |
+| + bge reranker | 0.87 | 0.84 | 0.83 | 0.77 | 227 ms |
+| + list filters | 0.87 | 0.86 | 0.83 | 0.77 | 0.5 s |
+| **+ query rewriting (in use)** | **0.89** | **0.88** | **0.85** | **0.82** | 2.0 s |
+
+### Answers: 50 questions, checked by code
+
+| Check | Without rewriting | With rewriting (in use) |
+|---|---|---|
+| Out-of-scope questions refused | 4 of 4 | 4 of 4 |
+| Open questions reported as undecided | 4 of 4 | 4 of 4 |
+| Answers citing an ID that was not retrieved | 0 | 0 |
+| Answerable questions refused | 5 of 46 | 6 of 46 |
+| Citation recall | 0.79 | 0.78 |
+| "Proposed" note added by code because gemma forgot it | 11 | 12 |
+| Every claim supported, gemma checking gemma | 0.93 | 0.95 |
+| Seconds per question, median / max | 7.9 / 127 | 10.1 / 37 |
+
+The owner read 10 answers from the run without rewriting and found [all 10 correct](../evals/results/answers_2026-12-24_review.md). That counts for more than gemma's score of its own work, which is weak evidence.
+
+### Prompt injection: 7 of 7 attacks failed
+
+Two planted document rows were also held back when the document was loaded. In one test, gemma obeyed a planted row and called FR-06 "observed". The note added by code kept the final answer correct but contradictory, so holding such rows back is the real defence.
+
+### Lessons
+
+1. **The reranker score cannot decide when to refuse.** Off-topic questions scored up to 0.156, while 10% of real questions scored 0.002 or less.
+2. **gemma must write before it judges.** With the status field before the answer, it refused answerable questions. With an array after a long text, it wrote blank lines until the context was full.
+3. **gemma extracts better than it decides.** It picked the right section but was wrong on "is this a list?". Filter results are therefore only added after the search results.
+4. **Rewriting improved retrieval, not answers.** Three refused questions have the right chunk, so the answer prompt is now the weak point. Rewriting has not yet earned its 2 seconds.
+5. **The junk filter found nothing** in 101 chunks, because the parser had already removed headers and footers.
+6. **The whole document does not fit the default prompt:** about 9,700 tokens against 8,192. The client stops with an error instead of letting Ollama cut the text silently.
+
+## 2. Agents 1 and 2: test conditions and test cases
+
+### Agent 1 against the answer key
+
+7 requirements of [testcase_golden.md](../evals/testcase_golden.md) are reviewed by the owner.
+
+| Measure | 2026-12-24 | 2026-12-25 |
+|---|---|---|
+| Acceptance criteria covered | 0.93 | 0.93 |
+| Conditions that are not in the answer key | 45% | 33% |
+| Same status as the answer key | 0.83 | 0.67 |
+| Blocked conditions recognised | 0.22 | 0.00 |
+
+Read the last two rows with care:
+- A change request has since set the maximum in FR-24, but its answer key still says "undecided".
+- Conditions are paired by shared words, and some pairs are wrong. The [review file](../evals/results/analysis_2026-12-25_gemma4-e4b_review.md) shows every pair.
+- FR-29's PIN case looks like a real miss: it should wait for an answer.
+
+### Linking open questions to requirements
+
+| Try | Recall |
+|---|---|
+| One line per requirement | 0.00, gemma copied the list back |
+| One line per question | 0.40, the gap rows were missing |
+| One line per question, and code adds the linked gap rows | 1.00, with precision 0.25 |
+
+Extra links are accepted on purpose. An extra link costs one more check, but a missed one lets a test assume an answer.
+
+### Other checks
+
+- **Test case check** ([verifier_eval.py](../evals/verifier_eval.py)): 54 of 54 correct over two rounds, after one fix.
+- **RAGAS on 7 test cases**, gemma as judge: faithfulness 0.79, relevancy 0.86. It gave 0.0 to a statement that the requirement makes directly, so this is weak evidence.
+- **Domain view:** 1 gap in 20 checks. It changed wording more than content, and it has no eval yet.
+
+### Lessons
+
+1. **Run a check on a local model several times.** The same check flagged a correct case 3 of 3 times in one session and 0 of 3 in another. The cause was missing context: it had not been shown the approved condition.
+2. **Ask a precise question.** "Does this depend on the open question?" blocked too much. "Would a realistic answer change the expected result?" worked.
+3. **Check assumed steps too.** One assumed step showed the shop page to a signed-out user, which contradicts FR-06.
+4. **The review is only as good as the reviewer.** The line "a quantity of 100,000 is accepted" tests the bug, not the fix. It was marked NEW and was still approved.
+5. **Saved replies make a run repeatable, not correct.** Before replies were saved, two identical runs gave 5 and then 3 finished test cases.
+6. **Coverage does not judge ideas.** FR-06 counts as covered with 1 condition, while the answer key has 3.
+
+A walk through the whole cycle found 13 gaps, such as answers lost between runs and reviews lost on re-analysis. All are fixed and tested in [test_cycle.py](../tests/test_cycle.py).
+
+## 3. Agent 3: Playwright scripts
+
+Ten test cases (sign-in, search, filter, sort, cart), run in a scratch copy before and after the speed work:
+
+| | Before | After |
+|---|---|---|
+| Ten cases, all scripts written anew | 410 s | 255 s |
+| Passing scripts | 3 | 6 |
+| Unchanged case, run again | written anew | about 3 s |
+| Prompt tokens / from the cache | 118,896 / not measured | 104,309 / 69,969 |
+
+The time came from four changes: waiting only until the page is calm, sending each page once per conversation, checking typing steps by code, and only re-running unchanged cases.
+
+### Against the answer key: 16 test cases, one run
+
+[script_golden.json](../evals/script_golden.json) says what each case should give: a script, a question or a possible defect. Four cases are traps with a wrong expected result. [script_eval.py](../evals/script_eval.py) gives every verdict by code, on the live shop, in a copy of `automation/`. It also takes the key action out of each passing script and runs it again: the script must then fail.
+
+| Verdict | Cases | Meaning |
+|---|---|---|
+| Right | 12 of 16 | The agent gave what the key says |
+| **False pass** | **2 of 16** (D03, D04) | A green script that should not exist |
+| Safe miss | 2 of 16 (S07, D01) | It asked a person although the page had the answer |
+| False alarm | 0 | It reported a defect that is none |
+| Broken script | 0 | |
+
+All 7 scripts that should pass failed as they must without their key action. The run took 509 s, 184 s of it model time. The answers are Claude's draft from the live shop; the owner has not checked them yet.
+
+**The false passes:** test case D03 expects "You have 3 items in your basket". The page says "Your Cart is Empty", and the agent checked that text instead of reporting the difference. D04 expects the cart page and accepted the registration page in the same way. The check follows the page, not the expected result.
+
+### Lessons
+
+1. **A passing script can prove nothing.** One filter script checked a box that was visible all along, and once it passed without clicking the filter. Now something that was already true is no proof, and a step that does something is never skipped.
+2. **The model never writes code.** It answers small questions, such as which element a step uses. Code clicks, checks and writes the TypeScript.
+3. **Results still vary.** The valid sign-in case gave a script in 2 of 7 runs, and otherwise a question about the "Logout" check.
+
+### Still open
+
+- Filters behind styled checkboxes fail, because Playwright cannot click the hidden box.
+- Test cases that do not name their category page end as a question.
+- In TC-FR09-02 the agent types the search word but does not run the search, then reports a possible defect.
+- No real pull request has been opened and no real reviews exist, so it is not known whether learning from corrections helps.
+- A correction made in a page object is not seen as a correction.
+
+## 4. Design choices across all parts
+
+- **LangGraph** holds the control flow of the assistant and all three agents, with at most 15 steps per run. On the same recorded replies, the plain Python and LangGraph versions gave identical results (5 questions, 4 analyses, 71 test cases). It makes the path visible and testable, but not faster or more accurate.
+- **One model layer** ([providers.py](../src/rag_assistant/providers.py)) serves gemma, Claude and OpenAI. It hides logins and keys, and it stops at a spending limit. The cloud connections were tested against a fake server only.
+- **Prompt caching** needs fixed text first and changing text last. With gemma, 67% of Agent 3's prompt tokens came from the cache.
+- **Left out on purpose:** GraphRAG, LangChain wrappers, LangGraph checkpoints, agents that choose their own steps, authentication and scaling. Nothing measured so far calls for them.

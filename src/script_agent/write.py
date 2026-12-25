@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from script_agent.config import Site
+from script_agent.config import HASH, Site, digest
 from script_agent.explore import NAME, Action, CaseRun, Check
 
 MARKER = "  // agent: new locators go above this line"
-HASH = "// agent-hash: "
 ROLE_SUFFIX = {"textbox": "Input", "searchbox": "Input", "button": "Button", "link": "Link", "heading": "Heading",
                "checkbox": "Checkbox", "combobox": "Select", "img": "Image", "alert": "Alert"}
 
@@ -160,10 +158,6 @@ def spec_path(root: Path, case) -> Path:
     area = re.sub(r"[^a-z0-9]+", "-", case.area.lower()).strip("-") or "general"
     name = re.sub(r"[^a-z0-9]+", "-", case.id.lower()).strip("-")
     return root / "tests" / area / f"{name}.spec.ts"
-
-
-def digest(text: str) -> str:
-    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def edited_by_person(path: Path) -> bool:

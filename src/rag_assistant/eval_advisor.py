@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -33,6 +35,8 @@ MIN_REVIEWS = 5
 RAG = ["src/rag_assistant/ingest.py", "src/rag_assistant/index.py", "src/rag_assistant/retrieve.py",
        "src/rag_assistant/query_plan.py", "src/rag_assistant/rewrite.py"]
 AGENT1 = ["src/rag_assistant/analysis.py", "src/rag_assistant/requirements.py", "rules/analysis.md", "rules/team.md"]
+AGENT3 = [f"src/script_agent/{f}.py" for f in ("cases", "mcp", "explore", "write", "pipeline")] + [
+    "rules/scripts.md", "automation/conventions.json", "automation/data/test-data.json"]
 AGENT2 = ["src/testcase_agent/generate.py", "rules/test_cases.md", "rules/team.md"]
 
 
@@ -46,6 +50,7 @@ class Eval:
     watches_documents: bool = False  # retrieval and answers: a new document needs golden questions
     watches_reviews: bool = False  # Agent 2: reviewers' corrections
     golden_requirements: bool = False  # Agent 1: golden entries must match today's requirements
+    model_prefix: str = ""  # "SCRIPT_": this agent may have its own model
 
 
 EVALS: dict[str, Eval] = {
@@ -67,6 +72,8 @@ EVALS: dict[str, Eval] = {
                            "Agent 2: test case faithfulness (gemma judges)",
                            AGENT2 + ["src/testcase_agent/domain.py", "rules/domain.md", "domains/ecommerce.md"],
                            results="testcase_ragas_*.json", watches_reviews=True),
+    "script_eval": Eval("uv run python -W ignore evals/script_eval.py", "Agent 3: right scripts, no false passes",
+                        AGENT3, "evals/script_golden.json", "scripts_*.json", model_prefix="SCRIPT_"),
 }
 
 
@@ -75,9 +82,15 @@ def file_hash(rel: str) -> str:
     return hashlib.sha1(p.read_bytes()).hexdigest()[:10] if p.exists() else "missing"
 
 
-def model_name() -> str:
-    from rag_assistant.config import LLMSettings
-    return LLMSettings.from_env().model
+def model_name(prefix: str = "") -> str:
+    from rag_assistant.providers import choice
+    return choice(prefix)[1]
+
+
+def draft_answers(golden: str) -> list[str]:
+    """Cases of a JSON answer key ({"cases": [...]}) that the owner has not checked yet."""
+    path = ROOT / golden
+    return [c["id"] for c in json.loads(path.read_text())["cases"] if not c["reviewed"]] if path.exists() else []
 
 
 def golden_entries() -> dict[str, bool]:
@@ -119,7 +132,7 @@ def golden_documents(lookup) -> set[str]:
 
 def snapshot(name: str, lookup=None) -> dict:
     e = EVALS[name]
-    snap = {"date": date.today().isoformat(), "model": model_name(),
+    snap = {"date": date.today().isoformat(), "model": model_name(e.model_prefix),
             "files": {f: file_hash(f) for f in e.files}, "golden": file_hash(e.golden) if e.golden else ""}
     if e.golden_requirements or e.watches_documents:
         lookup = lookup or _lookup()
@@ -130,8 +143,23 @@ def snapshot(name: str, lookup=None) -> dict:
     return snap
 
 
-def record_run(name: str) -> None:
-    """Called at the end of each eval script: what this run measured, for the advisor."""
+def result_name(name: str) -> str:
+    """'analysis_2026-12-25', with the model added in a model comparison, so runs do not overwrite each other."""
+    model = re.sub(r"[^a-z0-9.]+", "-", model_name().lower())
+    return f"{name}_{date.today()}" + (f"_{model}" if os.environ.get("EVAL_OUT") else "")
+
+
+def record_run(name: str, scores: dict | None = None) -> None:
+    """Called at the end of each eval script: what this run measured, for the advisor.
+
+    In a model comparison (evals/compare_models.py sets EVAL_OUT) the scores and the model use go to that
+    file instead: trying another model is not a new baseline."""
+    if out := os.environ.get("EVAL_OUT"):
+        from rag_assistant.providers import run_budget
+        b = run_budget()
+        Path(out).write_text(json.dumps({"scores": scores or {}, "calls": b.calls, "usd": b.usd, "seconds": b.seconds,
+                                         "tokens_in": b.tokens_in, "tokens_out": b.tokens_out}))
+        return
     stamps = json.loads(STAMPS.read_text()) if STAMPS.exists() else {}
     stamps[name] = snapshot(name)
     STAMPS.parent.mkdir(parents=True, exist_ok=True)
@@ -206,6 +234,9 @@ def advise(lookup=None, stamps: dict | None = None) -> list[Advice]:
             waiting = [rid for rid, r in reviewed.items() if not r]
             if waiting:
                 a.fix_first.append(f"{len(waiting)} golden entries are not reviewed and do not count: {', '.join(waiting)}")
+        if name == "script_eval" and (drafts := draft_answers(e.golden)):
+            a.fix_first.append(f"{len(drafts)} answers in {e.golden} are drafts: check them and set reviewed to true "
+                               f"({', '.join(drafts)})")
         if e.watches_documents:
             uncovered = sorted(requirement_documents(lookup) - golden_documents(lookup))
             if uncovered:

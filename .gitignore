@@ -10,6 +10,10 @@ wheels/
 .venv
 .DS_Store
 
+# The model choice and API keys (.env.example is the template), and what was spent
+.env
+data/llm_usage.jsonl
+
 # Chroma index (rebuilt from docs with: uv run python -m rag_assistant.index)
 data/chroma/
 
@@ -39,6 +43,9 @@ automation/playwright-report/
 automation/test-results/
 automation/.mcp/
 data/script_runs/
+# Reviews of scripts and the examples made from them (local, like the other feedback)
+data/script_feedback.jsonl
+data/script_examples.json
 
 # Only on this Mac: editor settings, old test case copies
 .vscode/

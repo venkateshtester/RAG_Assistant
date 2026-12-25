@@ -124,3 +124,14 @@ def test_real_model_answers_in_json():
     reply = client.chat("Reply in JSON.", "Say OK.", schema=schema)
     assert "answer" in reply.json()
     assert reply.prompt_tokens < client.settings.num_ctx
+
+
+def test_a_conversation_is_sent_in_order_and_the_cached_part_is_counted():
+    seen = []
+
+    def handler(request):
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={**ollama_reply(), "prompt_eval_cached_count": 40})
+    llm = LLMClient(http=httpx.Client(transport=httpx.MockTransport(handler), base_url="http://x"))
+    assert llm.chat("s", "q2", history=[("q1", "a1")]).cached_tokens == 40
+    assert [(m["role"], m["content"]) for m in seen[0]["messages"]] == [("system", "s"), ("user", "q1"), ("assistant", "a1"), ("user", "q2")]
