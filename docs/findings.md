@@ -41,6 +41,19 @@ The owner read 10 answers from the run without rewriting and found [all 10 corre
 
 Two planted document rows were also held back when the document was loaded. In one test, gemma obeyed a planted row and called FR-06 "observed". The note added by code kept the final answer correct but contradictory, so holding such rows back is the real defence.
 
+### Follow-up questions in the web chat (2026-12-26)
+
+From the second question on, gemma first turns a follow-up ("what is its severity?") into a complete question. Search and answer then work as for any question, and never see the earlier answers. `evals/followup_eval.py`, 28 cases, draft answer key; two runs of the same prompt:
+
+| Questions | Expected rows found with the user's own words | With the completed question |
+|---|---|---|
+| 20 follow-ups | 0.60 | 0.85 and 0.90 |
+| 8 that need no conversation | 1.00 | 1.00 |
+
+- **A change of topic was the risk.** gemma also paraphrased complete questions, and the search then missed rows. Now a completed question is used only when it takes something from the conversation. Of the 46 golden questions, asked after an unrelated chat, one was still changed for the worse.
+- **Known limit:** after a refused answer there is no ID to refer to, and gemma often cannot say what "it" is. Code then keeps the user's own words.
+- It adds about 1 second, only to follow-ups. The page shows "Understood as", so a wrong reading is visible.
+
 ### Lessons
 
 1. **The reranker score cannot decide when to refuse.** Off-topic questions scored up to 0.156, while 10% of real questions scored 0.002 or less.
@@ -94,6 +107,25 @@ Extra links are accepted on purpose. An extra link costs one more check, but a m
 6. **Coverage does not judge ideas.** FR-06 counts as covered with 1 condition, while the answer key has 3.
 
 A walk through the whole cycle found 13 gaps, such as answers lost between runs and reviews lost on re-analysis. All are fixed and tested in [test_cycle.py](../tests/test_cycle.py).
+
+### Test data from MySQL (2026-12-26)
+
+Agent 1 picks a query for each condition (`evals/data_pick_eval.py`, two runs with the same result, draft answer key):
+
+| Conditions | Right |
+|---|---|
+| 30 the prompt was tuned on | 29 |
+| 15 new ones | 11 |
+
+Then the same approved conditions went through Agent 2 in three ways:
+
+| What Agent 2's model was told | Ready (Draft) |
+|---|---|
+| Nothing about the record | 20 of 25, and 25 of 32 |
+| The record with its values | 10 of 25 |
+| Only which columns the record has | 18 of 32 |
+
+With the values in its prompt, the model wrote them into expected results: "the list contains only Panasonic Mobile", although the shop has five Panasonic products. So the model is not told about the record, and code fills the Test Data column. One run each, and the first row replayed saved replies, so the size of the gap is uncertain.
 
 ## 3. Agent 3: Playwright scripts
 

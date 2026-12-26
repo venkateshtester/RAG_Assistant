@@ -34,6 +34,7 @@ REQUIRED = ("test case no", "test case description", "test condition no.", "test
 EXTRA = [("Requirement ID", 12), ("Covers", 30), ("Type", 10), ("Why this test", 36), ("Step source", 12),
          ("Basis", 10), ("Status", 20), ("Version", 8), ("Notes", 50), ("Review", 12),
          ("Reviewer comment", 36), ("Automation", 12)]
+TEST_DATA = "test data"  # how the template's column "Test Data/ System Date/ Test Cycle No." starts
 AUTOMATION_COLUMN = "Automation"  # Yes on a test case's first row: Agent 3 writes its script (R-S01)
 AUTOMATION_CHOICES = '"Yes,No"'
 OI_COLUMNS = [("Item ID", 18), ("Requirement ID", 12), ("Test case ID", 14), ("Type", 16),
@@ -61,6 +62,8 @@ def template_value(key: str, tc: TestCase, step: Step | None, first: bool, row_n
         return every_row[key]
     if not first:
         return ""
+    if key.startswith(TEST_DATA):
+        return tc.test_data
     return {
         "name of the application": app,
         "function to test": f"FSD {tc.section}" if tc.section else "",

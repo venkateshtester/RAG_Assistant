@@ -15,6 +15,7 @@ dependencies = [
     "openpyxl>=3.1.5",
     "pydantic>=2.14.4",
     "pygithub>=2.11.0",
+    "pymysql[rsa]>=1.2.4",
     "python-docx>=1.2.0",
     "rank-bm25>=0.2.2",
     "sentence-transformers>=6.3.0",
@@ -48,5 +49,5 @@ markers = ["ollama: calls the real local model (run with: uv run pytest -m ollam
 addopts = "-m 'not ollama'"
 
 [tool.uv.build-backend]
-# Three packages in one repo: Agent 1 (rag_assistant), Agent 2 (testcase_agent), Agent 3 (script_agent).
-module-name = ["rag_assistant", "testcase_agent", "script_agent"]
+# Four packages in one repo: Agent 1 (rag_assistant), Agent 2 (testcase_agent), Agent 3 (script_agent), web UI (workbench).
+module-name = ["rag_assistant", "testcase_agent", "script_agent", "workbench"]

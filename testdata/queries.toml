@@ -1,0 +1,51 @@
+# The queries the agents may use. A person writes them; the model only picks a name and values.
+#
+#   about     what the record is, in the words a tester would use. The model chooses by this line.
+#   sql       one SELECT with an ORDER BY, so that every run gets the same record. Values are written :name
+#   params    the allowed values of each :name
+#   rows      how many records a test case gets (default 1)
+#   personal  columns whose value nobody may see, for example ["email"]: shown as {{email}}
+#
+# Passwords and logins never belong here. The login of the test user stays in automation/.env.
+
+[product]
+about = "any one product of a category, for a test about a product page, a listing, a search by name, the cart or its totals"
+sql = "SELECT id, name, category, price FROM products WHERE category = :category ORDER BY id"
+params = { category = ["Men", "Women", "Kids", "Electronics"] }
+
+[two_products]
+about = "two different products with different prices, for a cart that holds more than one item"
+sql = """SELECT id, name, category, price FROM products p
+WHERE category = 'Men' AND id = (SELECT MIN(id) FROM products WHERE category = 'Men' AND price = p.price) ORDER BY id"""
+rows = 2
+
+[product_by_type]
+about = "one product of a type (Formal, Footwear, Mobile, Laptop, Fridge, TV, Monitor), for a test of the type filter"
+sql = "SELECT id, name, category, type, price FROM products WHERE type = :type ORDER BY id"
+params = { type = ["Formal", "Footwear", "Mobile", "Laptop", "Fridge", "TV", "Monitor"] }
+
+[product_by_brand]
+about = "one electronics product of a brand, for a test of the brand filter"
+sql = "SELECT id, name, brand, type, price FROM products WHERE brand = :brand ORDER BY id"
+params = { brand = ["Samsung", "LG", "Panasonic", "Toshiba", "Sony"] }
+
+[product_by_size]
+about = "one clothing product of a size, for a test of the size filter"
+sql = "SELECT id, name, category, size, price FROM products WHERE size = :size ORDER BY id"
+params = { size = ["S", "M", "L", "XL", "XXL"] }
+
+[product_by_colour]
+about = "one clothing product of a colour, for a test of the colour filter"
+sql = "SELECT id, name, category, colour, price FROM products WHERE colour = :colour AND size IS NOT NULL ORDER BY id"
+params = { colour = ["Black", "White", "Red", "Blue", "Green"] }
+
+[product_by_price]
+about = "one product inside a price band, for a test of the price filter"
+sql = """SELECT id, name, category, price FROM products
+WHERE price BETWEEN SUBSTRING_INDEX(:band, '-', 1) AND SUBSTRING_INDEX(:band, '-', -1) ORDER BY id"""
+params = { band = ["0-100", "101-200", "201-300", "301-400", "401-500"] }
+
+[product_by_brand_and_type]
+about = "one electronics product that fits a brand and a type, for a test that combines filters"
+sql = "SELECT id, name, brand, type, price FROM products WHERE brand = :brand AND type = :type ORDER BY id"
+params = { brand = ["Samsung", "LG", "Panasonic", "Toshiba", "Sony"], type = ["Mobile", "Laptop", "Fridge", "TV", "Monitor"] }

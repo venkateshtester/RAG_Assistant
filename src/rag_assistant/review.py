@@ -35,6 +35,7 @@ from rag_assistant.analysis import (OpenItem, RequirementAnalysis, apply_rules, 
                                     link_open_items, parse_lines, question_text, resolve_depends,
                                     split_criteria)
 from rag_assistant.requirements import CHANGE_FIELDS, RequirementFacts
+from rag_assistant.testdata import NONE
 
 REVIEW_FILE = Path("data/review/analysis_review.md")
 STAMPED_DIRS = (Path("rules"), Path("domains"))  # R-A33: an approval names the rules it was made under
@@ -46,6 +47,8 @@ Only requirements with reviewed: yes get test cases.
   Edit or delete a line, or add one in the same format (C | ...).
 - Under each GAP, CONFLICT, IDEA, QUESTION or MISSING item, write your reply after answer:.
   An answer to a QUESTION answers that open question for every requirement it affects.
+- data: is the test record the condition above it will use (a query of testdata/queries.toml with its
+  values). Correct it, or write none. It is there only when a test database is set up.
 - comment: lines are guidance for the test cases. Lines starting with > are the agent's notes.
 """
 
@@ -85,13 +88,14 @@ class ReviewSection:
     info: list[tuple[str, str]] = field(default_factory=list)  # (QUESTION / MISSING / CHANGE / NOTE, text)
     dropped: list[str] = field(default_factory=list)  # R-A38 lines dropped from the last review
     question_answers: dict[str, str] = field(default_factory=dict)  # open question text -> answer
+    data: dict[str, str] = field(default_factory=dict)  # key(condition) -> its test data, "none" included
 
 
 ITEM = {"GAP": "GAP", "CONFLICT": "CONFLICT", "SUGGEST": "IDEA"}  # internal line head -> label in the file
 INTERNAL = {v: k for k, v in ITEM.items()}
 INFO = {"open question": "QUESTION", "uncovered criterion": "MISSING", "change request": "CHANGE"}
 LABELS = ("GAP", "CONFLICT", "IDEA", "QUESTION", "MISSING", "CHANGE", "NOTE")
-SHOW_NOTE = ("NEW in", "now answered", "Test data chosen", "CLARIFICATION", "CONFLICT", "Dropped")
+SHOW_NOTE = ("NEW in", "now answered", "Test data chosen", "Test data:", "CLARIFICATION", "CONFLICT", "Dropped")
 
 
 def short_note(notes: list[str]) -> str:
@@ -119,6 +123,8 @@ def section_from(analysis: RequirementAnalysis, version: int, changed: str, comm
         s.lines.append(f"C | {c.type} | {c.covers} | {c.condition} | {c.why} | {depends}")
         if note := short_note(c.notes):
             s.notes[key(c.condition)] = note
+        if c.data is not None:
+            s.data[key(c.condition)] = c.data
     for item in analysis.open_items:
         if item.type == "knowledge gap":
             s.lines.append(f"GAP | {item.text}")
@@ -167,6 +173,8 @@ def to_markdown(s: ReviewSection) -> str:
         if re.fullmatch(r"C\d*", head) and len(fields) == 6:
             n += 1
             out.append(f"C{n} | {fields[1]} | {fields[2]} | {fields[3]} | {fields[5]}")
+            if (pick := s.data.get(key(fields[3]), NONE)) != NONE:
+                out.append(f"data: C{n} = {pick}")
             if note := s.notes.get(key(fields[3])):
                 out.append(f"> C{n}: {note}")
         elif head in ITEM:
@@ -202,6 +210,7 @@ def parse(text: str, meta: dict | None = None) -> dict[str, ReviewSection]:
         why = m.get("why", {})
         last_item: tuple[str, str] | None = None
         cond_no = 0
+        labels: dict[str, str] = {}  # "C4" as written -> key(condition)
         for line in body.splitlines():
             line = line.strip()
             low = line.lower()
@@ -227,6 +236,13 @@ def parse(text: str, meta: dict | None = None) -> dict[str, ReviewSection]:
             elif low.startswith("criterion:"):
                 cid, _, ctext = line.split(":", 1)[1].partition("|")
                 s.criteria[cid.strip().upper()] = ctext.strip()
+            elif low.startswith("data:"):  # "data: C4 = query (k = v)", or without C4: the line above
+                dm = re.match(r"(C\d+)\s*=\s*(.*)$", value := line.split(":", 1)[1].strip(), re.IGNORECASE)
+                about = labels.get(dm[1].upper()) if dm else list(labels.values())[-1] if labels else None
+                if about is None:
+                    s.lines.append(line)  # names no condition: reported as unreadable (R-A02)
+                else:
+                    s.data[about] = " ".join((dm[2] if dm else value).split()) or NONE
             elif low.startswith("comment:"):
                 if value := line.split(":", 1)[1].strip():
                     s.comments.append(value)
@@ -255,6 +271,8 @@ def parse(text: str, meta: dict | None = None) -> dict[str, ReviewSection]:
             elif re.match(r"C\d*\s*\|", line, re.IGNORECASE):
                 fields = [f.strip() for f in line.split("|")]
                 cond_no += 1
+                if len(fields) >= 4:
+                    labels[fields[0].upper() if len(fields[0]) > 1 else f"line {cond_no}"] = key(fields[3])
                 if len(fields) == 6:  # with its why (older format, or typed in full)
                     s.lines.append(" | ".join(["C"] + fields[1:]))
                 elif len(fields) in (4, 5):  # C1 | type | criterion | condition | depends
@@ -265,13 +283,16 @@ def parse(text: str, meta: dict | None = None) -> dict[str, ReviewSection]:
                     s.lines.append(line)  # reported as unparsable by parse_lines (R-A02)
             elif line and not line.startswith("#"):
                 s.lines.append(line)
+        for k in m.get("data", []):  # asked before, and no data line now: none
+            s.data.setdefault(k, NONE)
         sections[s.id] = s
     return sections
 
 
 def review_hash(s: ReviewSection) -> str:
-    """Changes when the reviewer changes what Agent 2 uses: lines, comments, answers."""
-    return hashlib.sha1("\n".join(s.lines + s.comments).encode()).hexdigest()[:10]
+    """Changes when the reviewer changes what Agent 2 uses: lines, comments, answers, test data."""
+    data = [f"{k}: {v}" for k, v in sorted(s.data.items()) if v != NONE]
+    return hashlib.sha1("\n".join(s.lines + s.comments + data).encode()).hexdigest()[:10]
 
 
 def section_meta(s: ReviewSection) -> dict:
@@ -282,7 +303,7 @@ def section_meta(s: ReviewSection) -> dict:
             why[key(fields[3])] = fields[4]
     return {"version": s.version, "fingerprint": s.fingerprint, "rules": s.rules, "changed": s.changed,
             "criteria": s.criteria, "questions": sorted(s.questions) if s.questions is not None else None,
-            "why": why}
+            "why": why, **({"data": sorted(s.data)} if s.data else {})}
 
 
 class ReviewFile:
@@ -300,8 +321,9 @@ class ReviewFile:
             return "new"
         return "current" if s.fingerprint == fingerprint(facts) else "changed"
 
-    def update(self, analysis: RequirementAnalysis, reason: str, recheck=None) -> None:
-        """Put a fresh analysis in the file, reviewed: no. A replaced section goes to history."""
+    def update(self, analysis: RequirementAnalysis, reason: str, recheck=None, pick=None) -> None:
+        """Put a fresh analysis in the file, reviewed: no. A replaced section goes to history.
+        recheck, pick: Agent 1's dependency check and test data choice, for lines that are carried forward."""
         old = self.sections.get(analysis.facts.id)
         version = 1
         if old is not None:  # R-A18
@@ -311,7 +333,7 @@ class ReviewFile:
             (self.history / f"{old.id}-v{old.version}-{stamp}.md").write_text(old.raw)
         comments = old.comments if old is not None else []
         if old is not None and old.reviewed:  # R-A32: keep the reviewer's decisions
-            analysis = carry_forward(old, analysis, version, recheck)
+            analysis = carry_forward(old, analysis, version, recheck, pick)
             reason += f"; your v{old.version} review was carried forward"
         self.sections[analysis.facts.id] = section_from(analysis, version, reason, comments)
 
@@ -326,6 +348,22 @@ class ReviewFile:
         self.sections[req_id] = parse(raw, meta)[req_id]
         self.sections[req_id].raw = raw
 
+    def add_data(self, req_id: str, analysis: RequirementAnalysis) -> None:
+        """Put test data under conditions written before there was a test database (R-Q09).
+        Only data: lines are added, so an approval stays; Agent 2's Excel shows the record for review."""
+        s, out = self.sections[req_id], []
+        found = {key(c.condition): c for c in analysis.conditions if c.data is not None}
+        for line in s.raw.splitlines():
+            out.append(line)
+            fields = [f.strip() for f in line.split("|")]
+            c = found.get(key(fields[3])) if len(fields) >= 4 and re.fullmatch(r"C\d*", fields[0], re.IGNORECASE) else None
+            if c and key(c.condition) not in s.data:
+                s.data[key(c.condition)] = c.data
+                label = f"{fields[0].upper()} = " if len(fields[0]) > 1 else ""
+                out += [f"data: {label}{c.data}"] * (c.data != NONE)
+                out += [f"> {fields[0].upper()}: {note}" for note in filter(None, [short_note(c.notes)]) if "Test data:" in note]
+        s.raw = "\n".join(out) + "\n"
+
     def convert(self) -> None:
         """Rewrite every section in the current format, keeping approvals, lines and comments."""
         for s in self.sections.values():
@@ -337,7 +375,8 @@ class ReviewFile:
         self.meta_path.write_text(json.dumps({i: section_meta(s) for i, s in self.sections.items()}, indent=1))
 
 
-def carry_forward(old: ReviewSection, fresh: RequirementAnalysis, version: int, recheck=None) -> RequirementAnalysis:
+def carry_forward(old: ReviewSection, fresh: RequirementAnalysis, version: int, recheck=None,
+                  pick=None) -> RequirementAnalysis:
     """R-A32: a re-analysis starts from the reviewer's approved lines, not from scratch.
 
     - Approved lines are kept. A line Blocked on a question that is now answered is unblocked,
@@ -392,6 +431,11 @@ def carry_forward(old: ReviewSection, fresh: RequirementAnalysis, version: int, 
     new_questions = [q for q in facts.open_questions if old.questions is None or q.question not in old.questions]
     if recheck and new_questions:  # R-A40
         recheck(result, new_questions)
+    chosen = {key(c.condition): c.data for c in fresh.conditions if c.data is not None} | old.data  # the reviewer's wins
+    for c in result.conditions:
+        c.data = chosen.get(key(c.condition))
+    if pick:  # kept lines that had no choice yet, for example one that was Blocked
+        pick(result)
     link_open_items(result)
     return result
 
@@ -481,6 +525,8 @@ def approved_analysis(facts: RequirementFacts, section: ReviewSection) -> Requir
     result = RequirementAnalysis(facts=facts, criteria=criteria)
     result.conditions, result.open_items, result.warnings = apply_rules(facts, criteria, parsed, gaps)
     result.warnings += [f"R-A02 unparsable review line ignored: {b}" for b in bad]
+    for c in result.conditions:
+        c.data = section.data.get(key(c.condition))
     if not result.conditions:
         result.open_items.append(OpenItem(requirement_id=facts.id, type="clarification", raised_for="Tester",
                                           text="The approved review has no condition lines, so no test cases."))
@@ -534,18 +580,25 @@ def run_analysis(analyzer, target: str, review: ReviewFile, progress=None) -> li
     """
     report = []
     targets = analyzer.facts.lookup(target)
+    pick = analyzer.pick_data if getattr(analyzer, "picker", None) else None
     for n, facts in enumerate(targets, start=1):
         state = review.state(facts)
         if state == "current":
             s = review.sections[facts.id]
             line = f"{facts.id}: unchanged, kept (v{s.version}, reviewed: {'yes' if s.reviewed else 'no'})"
+            if pick:  # R-Q09
+                kept = approved_analysis(facts, s)
+                if pick(kept):
+                    review.add_data(facts.id, kept)
+                    review.save()
+                    line += f"; test data chosen for {sum(c.data not in (None, NONE) for c in kept.conditions)} conditions"
         else:
             analysis = analyzer.analyze_one(facts)
             if model_failed(analysis):
                 line = f"{facts.id}: FAILED, not saved; run the same command again ({analysis.warnings[-1][:120]})"
             else:
                 review.update(analysis, change_reason(facts, state == "changed"),
-                              recheck=getattr(analyzer, "_check_dependencies", None))  # R-A40
+                              recheck=getattr(analyzer, "_check_dependencies", None), pick=pick)  # R-A40
                 review.save()
                 s = review.sections[facts.id]
                 line = (f"{facts.id}: {state}, analysed -> v{s.version}, reviewed: no "
@@ -574,17 +627,19 @@ def main() -> None:
     from rag_assistant.oq_links import build_lookup
     from rag_assistant.retrieve import Retriever
     from rag_assistant.rules import load_rules
+    from rag_assistant.testdata import open_testdata
 
     retriever = Retriever(open_collection(chromadb.PersistentClient(path=str(CHROMA_PATH))), embedder=None)
     review = ReviewFile()
     if args.command == "analyze":
         try:
+            data = open_testdata()  # before any model call: a wrong address stops here
             llm = make_client()
             facts = build_lookup(retriever, llm, NOTES_FILE)  # R-A39
             if answered := import_review_answers(review, facts, "review file", "PO"):
                 print("\n".join(answered))
                 facts = build_lookup(retriever, llm, NOTES_FILE)  # with the answers as notes
-            lines = run_analysis(Analyzer(facts, llm, load_rules()), args.target, review,
+            lines = run_analysis(Analyzer(facts, llm, load_rules(), data=data), args.target, review,
                                  progress=lambda line: print(line, flush=True))
         except ValueError as e:  # a setting or the target is wrong
             raise SystemExit(f"Error: {e}")

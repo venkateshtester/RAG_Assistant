@@ -59,9 +59,9 @@ def test_every_graph_has_the_nodes_the_readme_shows():
     graphs = [Assistant(StubRetriever(), llm, trace_dir=None).graph, Analyzer(None, llm, load_rules(), trace_dir=None).graph,
               TestCaseAgent(llm, load_rules(), trace_dir=None).graph, build_graph(*[None] * 9)]
     assert [set(g.get_graph().nodes) - {"__start__", "__end__"} for g in graphs] == [
-        {"plan", "rewrite", "retrieve", "answer", "check", "verify", "finish"},
-        {"prepare", "ask_model", "apply_rules", "check_dependencies", "finish"},
-        {"prepare", "write", "hand_over", "build_steps", "check_steps", "finish"},
+        {"follow_up", "plan", "rewrite", "retrieve", "answer", "check", "verify", "finish"},
+        {"prepare", "ask_model", "apply_rules", "check_dependencies", "pick_data", "finish"},
+        {"prepare", "fetch_data", "write", "hand_over", "build_steps", "check_steps", "finish"},
         {"check_case", "rerun", "explore", "write", "test", "prove"}]
 
 

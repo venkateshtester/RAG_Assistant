@@ -24,6 +24,7 @@ from openpyxl import load_workbook
 from rag_assistant.analysis import OpenItem, item_id
 from rag_assistant.notes import NOTES_FILE, add_note, load_notes
 from testcase_agent import register
+from testcase_agent.export import TEST_DATA
 from testcase_agent.generate import DECISIONS_FILE, TestCase, condition_key
 
 FEEDBACK_FILE = Path("data/testcase_feedback.jsonl")
@@ -135,6 +136,19 @@ def import_answers(xlsx: Path, author: str, role: str, notes_path: Path = NOTES_
     return report
 
 
+def changed_data(xlsx: Path, data) -> tuple[list[str], int]:
+    """(what is out of date, how many cells were checked): the Test Data column against the database (R-Q08)."""
+    out, checked = [], 0
+    for r in _rows(load_workbook(xlsx).worksheets[0]):
+        cell = next((str(v or "") for k, v in r.items() if k.startswith(TEST_DATA)), "")
+        if not cell:
+            continue
+        gone = data.changed(cell)
+        checked += gone is not None
+        out += [f"{r['test case no']}: {x}" for x in gone or []]
+    return out, checked
+
+
 def store_decisions(xlsx: Path, path: Path = DECISIONS_FILE) -> int:
     """G4: the Review column becomes a decision per approved condition, used by the next run.
 
@@ -176,7 +190,8 @@ def read_edited(xlsx: Path) -> dict[str, dict]:
             current = out[r["test case no"]] = {
                 "title": str(r["test case description"]),
                 "preconditions": [re.sub(r"^\d+\.\s*", "", p).strip() for p in pre.splitlines() if p.strip()],
-                "steps": []}
+                "steps": [],
+                **{"test_data": str(v or "") for k, v in r.items() if k.startswith(TEST_DATA)}}
         if current is not None and (r.get("test steps") or r.get("expected result")):
             current["steps"].append({"no": len(current["steps"]) + 1, "source": r.get("step source") or "REVIEW",
                                      "action": str(r.get("test steps") or ""),

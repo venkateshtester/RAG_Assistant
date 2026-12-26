@@ -53,7 +53,27 @@ Sources:
       What is the maximum quantity per item?
 ```
 
-The agents:
+### The web page
+
+Testers and product owners can do all of this in the browser:
+
+```bash
+uv run python -m workbench        # then open http://127.0.0.1:8080
+```
+
+| Page | What you do there |
+|---|---|
+| Overview | See where every requirement stands and what waits for whom |
+| Ask the requirements | Chat with the assistant, ask follow-up questions and open the sources |
+| Test cases | Approve what to test, generate and download the Excel, answer open items |
+| Test scripts | Mark test cases, generate scripts, see what each step does and checks, download the project |
+| Mismatches | See where the review file and the Excel disagree, and choose the right side |
+| Evals | Start an eval, and see which ones are due and why |
+| Documents | Add a requirements document or a change request |
+
+A button runs the same command as the terminal and works on the same files, so you can use both. One run at a time. **There is no login:** the page answers only this computer unless you start it with `--host`. Design: [docs/scope_ui.md](docs/scope_ui.md).
+
+### The terminal
 
 ```bash
 uv run python -m rag_assistant.review analyze "FR-01"    # Agent 1, then review data/review/analysis_review.md
@@ -96,6 +116,7 @@ Measured from 2026-12-24 to 2026-12-26 with local gemma4. The samples are small:
 | Answers checked by hand | 10 of 10 correct |
 | Time per question, median | 10 s |
 | Agent 1, acceptance criteria covered | 0.93 |
+| Agent 1, right test data query against a draft answer key | 11 of 15 new conditions (29 of 30 it was tuned on) |
 | Agent 3, test cases that ended with a passing script | 6 of 10 |
 | Agent 3, right result against a draft answer key | 35 of 36 (18 cases, two runs) |
 | Agent 3, false passes (a green script that should not exist) | 0 of 36 (2 of 16 in the first version) |
@@ -112,7 +133,7 @@ All tables, and what went wrong on the way: **[docs/findings.md](docs/findings.m
 - Agent 1's answer key was updated, but 6 of its 10 entries still need the owner's approval. Its scores need a new run after that.
 - Not tried yet: Claude or OpenAI with a real key, a real pull request from Agent 3, and the API with the real model.
 - Not measured yet: RAGAS on the assistant's answers, and RAG against sending the whole document.
-- Not built yet: chat page, follow-up questions, removing a document.
+- Not built yet: removing a document, a login for the web page.
 
 ## Tests and evals
 
@@ -126,10 +147,11 @@ uv run python -W ignore evals/retrieval_eval.py           # an eval; the others 
 
 | Folder | Holds |
 |---|---|
-| `src/` | The assistant and the three agents |
+| `src/` | The assistant, the three agents and the web page (`workbench/`) |
 | `rules/` | Test design rules, read on every run. [Add your team's rules](rules/README.md) |
 | `domains/` | What an e-commerce tester would think of. [Add a domain](domains/README.md) |
+| `testdata/` | Queries for test data from MySQL, and a demo database. [Set it up](docs/agent_flows.md#test-data-from-mysql-optional-agents-1-and-2) |
 | `automation/` | The Playwright project. [Script conventions](automation/CONVENTIONS.md) |
 | `evals/` | Golden questions, eval scripts and dated results |
 | `tests/` | Unit tests |
-| `docs/` | Source documents, [step-by-step guide](docs/agent_flows.md), [findings](docs/findings.md), and the scope of the [assistant](docs/scope.md), [Agents 1 and 2](docs/scope_testcase_agent.md) and [Agent 3](docs/scope_script_agent.md) |
+| `docs/` | Source documents, [step-by-step guide](docs/agent_flows.md), [findings](docs/findings.md), and the scope of the [assistant](docs/scope.md), [Agents 1 and 2](docs/scope_testcase_agent.md), [Agent 3](docs/scope_script_agent.md) and the [web page](docs/scope_ui.md) |

@@ -80,7 +80,7 @@ def mask(text: str, secrets: dict[str, str]) -> str:
     return text
 
 
-SECRET_NAME = re.compile(r"(EMAIL|PASSWORD|SECRET|TOKEN|API_KEY)$")
+SECRET_NAME = re.compile(r"(EMAIL|PASSWORD|SECRET|TOKEN|API_KEY|DB_URL)$")
 
 
 def known_secrets(login_file: Path = LOGIN_FILE) -> dict[str, str]:
@@ -89,8 +89,9 @@ def known_secrets(login_file: Path = LOGIN_FILE) -> dict[str, str]:
 
 
 def without_keys(env: dict[str, str]) -> dict[str, str]:
-    """The environment for a program we start (browser, Playwright): it never needs a model or GitHub key."""
-    return {k: v for k, v in env.items() if not re.search(r"(TOKEN|API_KEY)$", k)}
+    """The environment for a program we start (browser, Playwright): it never needs a model or GitHub key,
+    or the test database."""
+    return {k: v for k, v in env.items() if not re.search(r"(TOKEN|API_KEY|DB_URL)$", k)}
 
 
 # ---- the cloud clients -----------------------------------------------------------------------------------

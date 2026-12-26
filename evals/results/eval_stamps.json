@@ -25,5 +25,27 @@
    "src/script_agent/stay_on_site.cjs": "f086735851"
   },
   "golden": ""
+ },
+ "data_pick_eval": {
+  "date": "2026-12-26",
+  "model": "gemma4:e4b",
+  "files": {
+   "src/rag_assistant/testdata.py": "88d0af5e96",
+   "testdata/queries.toml": "2ac32dc425"
+  },
+  "golden": "39ec9daf87"
+ },
+ "followup_eval": {
+  "date": "2026-12-26",
+  "model": "gemma4:e4b",
+  "files": {
+   "src/rag_assistant/ingest.py": "0b18d2d418",
+   "src/rag_assistant/index.py": "b6dc866c8c",
+   "src/rag_assistant/retrieve.py": "eddef3a0d0",
+   "src/rag_assistant/query_plan.py": "c8551b42f7",
+   "src/rag_assistant/rewrite.py": "825ac3b40c",
+   "src/rag_assistant/followup.py": "00f306bbd7"
+  },
+  "golden": "2515881c2c"
  }
 }

@@ -7,6 +7,7 @@
   uv run python -m testcase_agent generate "FR-24 FR-06 FR-26"   # or some IDs, or a section
   uv run python -m testcase_agent generate "FR-24" --domain none  # without the domain view
   uv run python -m testcase_agent import output/testcases-....xlsx --author "Asha" --role PO
+  uv run python -m testcase_agent check-data output/testcases-....xlsx   # records changed since? (R-Q08)
   uv run python -m testcase_agent report
   uv run python -m testcase_agent next ["3.5 Cart"]    # what each requirement needs next
 
@@ -67,6 +68,8 @@ def main() -> None:
     upd.add_argument("--app", default="", help="Name of the Application column (default: from the FSD title)")
     upd.add_argument("--domain", default=None, help="domain view file in domains/ (default: config DOMAIN; 'none' = off)")
     upd.add_argument("--fresh", action="store_true", help="ask the model again instead of replaying cached replies")
+    chk = sub.add_parser("check-data", help="are the records in the Test Data column still in the test database?")
+    chk.add_argument("xlsx", type=Path)
     sub.add_parser("report")
     sub.add_parser("next").add_argument("target", nargs="?", default="")
     args = parser.parse_args()
@@ -78,6 +81,9 @@ def main() -> None:
         return
     if args.command == "update":
         _update(args)
+        return
+    if args.command == "check-data":
+        _check_data(args.xlsx)
         return
     facts = _facts()
     if args.command == "next":
@@ -106,17 +112,20 @@ def main() -> None:
     from rag_assistant.providers import make_client, spent
     from rag_assistant.review import ReviewFile, gate
     from rag_assistant.rules import load_rules
+    from rag_assistant.testdata import open_testdata
     from testcase_agent.domain import load_domain
     from testcase_agent.export import write_excel, write_json
     from testcase_agent.generate import (DECISIONS_FILE, TestCaseAgent, number_open_items,
                                          one_entry_per_question)
 
+    data = open_testdata()  # before any model call: a wrong address stops here
     review = ReviewFile()
     approved, waiting = gate(facts.lookup(args.target), review)
     domain = load_domain(args.domain or DOMAIN)  # R-D01
     print(f"Domain view: {domain.title} ({len(domain.points)} points)" if domain else "Domain view: off")
+    print(f"Test data: {len(data.queries)} queries" if data else "Test data: off (TEST_DB_URL is not set)")
     llm = make_client() if args.fresh else CachedLLM(make_client(), LLM_CACHE)  # G7
-    result = TestCaseAgent(llm, load_rules(), domain=domain, decisions_file=DECISIONS_FILE).generate(approved)
+    result = TestCaseAgent(llm, load_rules(), domain=domain, decisions_file=DECISIONS_FILE, data=data).generate(approved)
     from rag_assistant.review import review_hash
     result.review_hashes = {a.analysis.facts.id: review_hash(review.sections[a.analysis.facts.id]) for a in approved}
     result.open_items = one_entry_per_question(result.open_items + waiting, facts)  # R-T19
@@ -147,23 +156,39 @@ def main() -> None:
     print(f"{spent()}\nWrote {xlsx}, {js} and {cov}")
 
 
+def _check_data(xlsx: Path) -> None:
+    from rag_assistant.testdata import open_testdata
+    from testcase_agent.feedback import changed_data
+
+    if (data := open_testdata()) is None:
+        raise SystemExit("TEST_DB_URL is not set, so there is nothing to compare with")
+    changed, checked = changed_data(xlsx, data)
+    print(f"{checked} test cases with a record from the test database; {len(changed)} records changed or gone")
+    if changed:
+        print("\n".join(changed))
+        raise SystemExit("Generate these test cases again, or restore the records, before you run their scripts.")
+
+
 def _update(args) -> None:
     from rag_assistant.analysis import Analyzer
     from rag_assistant.config import DOMAIN
     from rag_assistant.llm import CachedLLM
     from rag_assistant.providers import make_client, spent
     from rag_assistant.rules import load_rules
+    from rag_assistant.testdata import open_testdata
     from testcase_agent.domain import load_domain
     from testcase_agent.generate import DECISIONS_FILE, TestCaseAgent
     from testcase_agent.update import run_update
 
     rules = load_rules()
+    data = open_testdata()
     domain = load_domain(args.domain or DOMAIN)  # R-D01
     llm = make_client() if args.fresh else CachedLLM(make_client(), LLM_CACHE)
     try:
         run_update(args.xlsx, args.author, args.role, build_facts=lambda: _facts(make_client()),  # R-A39
-                   make_analyzer=lambda facts: Analyzer(facts, make_client(), rules),
-                   make_agent=lambda: TestCaseAgent(llm, rules, domain=domain, decisions_file=DECISIONS_FILE),
+                   make_analyzer=lambda facts: Analyzer(facts, make_client(), rules, data=data),
+                   make_agent=lambda: TestCaseAgent(llm, rules, domain=domain, decisions_file=DECISIONS_FILE,
+                                                    data=data),
                    application=args.app or app_name(_facts()), say=lambda line: print(line, flush=True))
     except (RuntimeError, FileNotFoundError) as e:
         raise SystemExit(str(e))

@@ -32,6 +32,7 @@ from rag_assistant.llm import LLMError
 from rag_assistant.requirements import REQUIREMENT_FIELDS, FactsLookup, RequirementFacts, field_value
 from rag_assistant.retrieve import ID_IN_TEXT
 from rag_assistant.rules import Rule, prompt_rules
+from rag_assistant.testdata import DataError, Picker, TestData
 
 TRACE_DIR = Path("data/traces")
 MAX_CONDITIONS = 6  # R-A04
@@ -45,7 +46,7 @@ ConditionType = Literal["positive", "negative", "boundary"]
 Status = Literal["Draft", "Blocked", "Needs clarification"]
 ItemType = Literal["open question", "clarification", "assumed step", "suggestion", "conflict",
                    "knowledge gap", "awaiting review", "domain gap",
-                   "uncovered criterion", "stale review", "test design", "change request"]
+                   "uncovered criterion", "stale review", "test design", "change request", "test data"]
 
 
 class Criterion(BaseModel):
@@ -64,6 +65,7 @@ class Condition(BaseModel):
     status: Status = "Draft"
     depends_on: str = ""  # open question id
     notes: list[str] = []
+    data: str | None = None  # test data it needs: "product_by_brand (brand = LG)" or "none"; None = not asked yet
 
 
 class OpenItem(BaseModel):
@@ -483,22 +485,27 @@ class AnalysisState(TypedDict, total=False):
 
 
 class Analyzer:
-    """Facts (code) -> conditions (LLM) -> rules (code), with a trace line per requirement."""
+    """Facts (code) -> conditions (LLM) -> rules (code), with a trace line per requirement.
+    data: the test database (testdata.open_testdata); None = conditions get no test data."""
 
-    def __init__(self, facts: FactsLookup, llm, rules: list[Rule], trace_dir: Path | None = TRACE_DIR):
+    def __init__(self, facts: FactsLookup, llm, rules: list[Rule], trace_dir: Path | None = TRACE_DIR,
+                 data: TestData | None = None):
         self.facts = facts
         self.llm = llm
         self.system = SYSTEM.format(rules=prompt_rules(rules, "analysis"))
         self.trace_dir = trace_dir
+        self.picker = Picker(llm, data) if data else None
         self.graph = self._build_graph()
 
     def _build_graph(self):
-        """prepare -> ask_model (again, at most once) -> apply_rules -> (check_dependencies) -> finish"""
+        """prepare -> ask_model (again, at most once) -> apply_rules -> (check_dependencies) -> (pick_data) -> finish"""
+        then_data = lambda s: "pick_data" if self.picker else "finish"  # noqa: E731
         g = StateGraph(AnalysisState)
         g.add_node("prepare", self._prepare)
         g.add_node("ask_model", self._ask_model)
         g.add_node("apply_rules", self._apply_rules)
         g.add_node("check_dependencies", self._dependencies_node)
+        g.add_node("pick_data", self._pick_node)
         g.add_node("finish", self._finish)
         g.add_edge(START, "prepare")
         g.add_conditional_edges("prepare", lambda s: "finish" if s["stopped"] else "ask_model", ["ask_model", "finish"])
@@ -506,9 +513,10 @@ class Analyzer:
             "ask_model", lambda s: "apply_rules" if s["parsed"] or s["attempts"] >= MAX_ATTEMPTS else "ask_model",
             ["ask_model", "apply_rules"])
         g.add_conditional_edges(
-            "apply_rules", lambda s: "check_dependencies" if s["facts"].open_questions else "finish",
-            ["check_dependencies", "finish"])
-        g.add_edge("check_dependencies", "finish")
+            "apply_rules", lambda s: "check_dependencies" if s["facts"].open_questions else then_data(s),
+            ["check_dependencies", "pick_data", "finish"])
+        g.add_conditional_edges("check_dependencies", then_data, ["pick_data", "finish"])
+        g.add_edge("pick_data", "finish")
         g.add_edge("finish", END)
         return g.compile()
 
@@ -553,6 +561,27 @@ class Analyzer:
         self._check_dependencies(s["result"])
         s["result"].timings["depends_s"] = since(t)
         return {"result": s["result"]}
+
+    def _pick_node(self, s: AnalysisState) -> AnalysisState:
+        t = time.perf_counter()
+        self.pick_data(s["result"])
+        s["result"].timings["pick_data_s"] = since(t)
+        return {"result": s["result"]}
+
+    def pick_data(self, result: RequirementAnalysis) -> bool:
+        """Choose the test data of every condition that has no choice yet (R-Q01), and check that the
+        record exists (R-Q05). A Blocked condition gets no steps, so no data either. True: something was chosen."""
+        todo = [c for c in result.conditions if self.picker and c.data is None and c.status != "Blocked"]
+        for c in todo:
+            c.data, problem = self.picker.pick(result.facts.requirement, c.condition)
+            try:
+                self.picker.data.read(c.data)
+            except DataError as e:
+                problem = str(e)
+            if problem:
+                c.notes.append(f"Test data: {problem}.")
+                result.warnings.append(f"R-Q05 {c.id}: {problem}")
+        return bool(todo)
 
     def _finish(self, s: AnalysisState) -> AnalysisState:
         result = s["result"]

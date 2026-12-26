@@ -34,6 +34,7 @@ from rag_assistant.config import GRAPH_LIMITS
 from rag_assistant.llm import LLMError
 from rag_assistant.review import Approved
 from rag_assistant.rules import Rule, prompt_rules
+from rag_assistant.testdata import NONE, DataError, TestData
 from testcase_agent.domain import Domain, DomainCheck, points_block
 
 TRACE_DIR = Path("data/traces")
@@ -66,6 +67,7 @@ class TestCase(BaseModel):
     why: str  # R-T06
     preconditions: list[str] = []
     steps: list[Step] = []
+    test_data: str = ""  # the query and its record(s), as in the Test Data column
     basis_status: str = ""
     status: Status = "Draft"
     version: int = 1
@@ -277,7 +279,7 @@ def after_writing(s: CaseState) -> str:
 class TestCaseAgent:
     __test__ = False  # the name starts with "Test"; tell pytest this is not a test class
     def __init__(self, llm, rules: list[Rule], trace_dir: Path | None = TRACE_DIR, verify: bool = True,
-                 domain: Domain | None = None, decisions_file: Path | None = None):
+                 domain: Domain | None = None, decisions_file: Path | None = None, data: TestData | None = None):
         self.llm = llm
         self.decisions = load_decisions(decisions_file)
         self.system = SYSTEM.format(rules=prompt_rules(rules, "test_cases"))
@@ -285,14 +287,16 @@ class TestCaseAgent:
         self.domain_check = DomainCheck(llm, domain, rules) if domain else None
         if domain:
             self.system += DOMAIN_LENS.format(domain=domain.title)
+        self.data = data  # None: no test database
         self.trace_dir = trace_dir
         self.verify = verify
         self.graph = self._build_graph()
 
     def _build_graph(self):
-        """prepare -> write (again, at most once) -> build_steps -> (check_steps) -> finish, or hand_over"""
+        """prepare -> fetch_data -> write (again, at most once) -> build_steps -> (check_steps) -> finish, or hand_over"""
         g = StateGraph(CaseState)
         g.add_node("prepare", self._prepare)
+        g.add_node("fetch_data", self._fetch_data)
         g.add_node("write", self._write)
         g.add_node("hand_over", self._hand_over)
         g.add_node("build_steps", self._build_steps)
@@ -300,7 +304,8 @@ class TestCaseAgent:
         g.add_node("finish", self._finish)
         g.add_edge(START, "prepare")
         g.add_conditional_edges(  # R-T09: no steps from an assumption
-            "prepare", lambda s: "write" if s["condition"].status == "Draft" else END, ["write", END])
+            "prepare", lambda s: "fetch_data" if s["condition"].status == "Draft" else END, ["fetch_data", END])
+        g.add_edge("fetch_data", "write")
         g.add_conditional_edges("write", after_writing, ["write", "build_steps", "hand_over"])
         g.add_edge("hand_over", END)
         g.add_conditional_edges("build_steps", lambda s: "check_steps" if self.verify else "finish",
@@ -388,6 +393,32 @@ class TestCaseAgent:
             prompt += "\n" + points_block(list(points.values()))
         return {"prompt": prompt, "points": points}
 
+    def _fetch_data(self, s: CaseState) -> CaseState:
+        """Code only: the record the approved condition asks for goes to the Test Data column. The model is not
+        told about it (R-Q04): with a record in its prompt it wrote the values into expected results ("only
+        Panasonic Mobile is shown", which is false). Without a record a person is told; nothing is made up (R-Q05)."""
+        c, tc = s["condition"], s["tc"]
+        if c.data in (None, "", NONE):
+            return {"tc": tc}
+        if self.data is None:
+            tc.notes.append(f"Test data not read ({c.data}): TEST_DB_URL is not set.")
+            return {"tc": tc}
+        try:
+            record = self.data.read(c.data)
+        except DataError as e:
+            tc.notes.append(f"No test data: {e}.")
+            s["warnings"].append(f"R-Q05 {tc.id}: {e}")
+            s["items"].append(OpenItem(requirement_id=tc.requirement_id, condition_id=tc.id, type="test data",
+                                       raised_for="Tester", key=f"test data {c.condition}",
+                                       text=f"{tc.id} has no test data: {e}. Add the record, or correct the data: line "
+                                            "in the review file."))
+            return {"tc": tc, "items": s["items"], "warnings": s["warnings"]}
+        if record is None:
+            return {"tc": tc}
+        tc.test_data = str(record)
+        tc.notes.append(f"Test data read from the test database on {date.today().isoformat()}.")
+        return {"tc": tc}
+
     def _write(self, s: CaseState) -> CaseState:
         """One attempt. after_writing decides on the retry (R-T11)."""
         tc_id, warnings, attempt = s["tc"].id, s["warnings"], s["attempts"] + 1
@@ -439,7 +470,8 @@ class TestCaseAgent:
                                       text=f"{tc_id} step {n}: exact text {invented} is not in the FSD. What should it be?"))
             chosen = sorted(x for x in numbers_in(step.action + " " + step.expected) if x not in allowed)
             if chosen:  # R-T10
-                step.notes.append("Test data chosen by the agent (not in the FSD): " + ", ".join(f"{x:g}" for x in chosen))
+                step.notes.append("Test data chosen by the agent (not in the FSD): " + ", ".join(f"{x:g}" for x in chosen)
+                                  + (". A price or ID: use the record in Test Data instead." if tc.test_data else ""))
             tc.steps.append(step)
         return {"tc": tc, "items": items, "warnings": warnings}
 

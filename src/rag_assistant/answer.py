@@ -1,7 +1,8 @@
 """Step 3: answer a question from retrieved chunks only, with citations, then verify it.
 
 Flow (one question):
-  plan (list filter?) + rewrite (plain words -> document words) -> retrieve -> answer call
+  (follow_up: complete the question, only when it is not the first of a chat)
+  -> plan (list filter?) + rewrite (plain words -> document words) -> retrieve -> answer call
   -> code checks -> verifier call -> trace
 
 What the LLM decides: the wording, the [ID] citations in it, and the status.
@@ -28,6 +29,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
 from rag_assistant.config import GRAPH_LIMITS
+from rag_assistant.followup import complete_question
 from rag_assistant.llm import LLMError
 from rag_assistant.query_plan import plan_query
 from rag_assistant.rewrite import rewrite_query
@@ -89,7 +91,8 @@ class ClaimCheck(BaseModel):
 
 class AnswerResult(BaseModel):
     request_id: str = ""  # links this answer to its trace line and any feedback on it
-    question: str
+    question: str  # the complete question that was searched and answered
+    asked: str = ""  # a follow-up in the user's own words, when it was completed ("what is its severity?")
     status: Status
     answer: str
     citations: list[Citation]
@@ -197,6 +200,8 @@ def since(start: float) -> float:
 class AskState(TypedDict, total=False):
     """What the nodes of the answer graph hand to each other. Each node returns only the keys it sets."""
     question: str
+    asked: str
+    turns: list[tuple[str, str]]
     started: float
     timings: dict[str, float]
     where: dict | None
@@ -226,8 +231,9 @@ class Assistant:
         self.graph = self._build_graph()
 
     def _build_graph(self):
-        """plan -> (rewrite) -> retrieve -> answer -> check -> (verify) -> finish"""
+        """(follow_up) -> plan -> (rewrite) -> retrieve -> answer -> check -> (verify) -> finish"""
         g = StateGraph(AskState)
+        g.add_node("follow_up", self._follow_up)
         g.add_node("plan", self._plan)
         g.add_node("rewrite", self._rewrite)
         g.add_node("retrieve", self._retrieve)
@@ -235,7 +241,8 @@ class Assistant:
         g.add_node("check", self._check)
         g.add_node("verify", self._verify_node)
         g.add_node("finish", self._finish)
-        g.add_edge(START, "plan")
+        g.add_conditional_edges(START, lambda s: "follow_up" if s.get("turns") else "plan", ["follow_up", "plan"])
+        g.add_edge("follow_up", "plan")
         g.add_conditional_edges("plan", lambda s: "rewrite" if self.rewrite else "retrieve", ["rewrite", "retrieve"])
         g.add_edge("rewrite", "retrieve")
         g.add_edge("retrieve", "answer")
@@ -247,9 +254,18 @@ class Assistant:
         g.add_edge("finish", END)
         return g.compile()
 
-    def ask(self, question: str) -> AnswerResult:
-        start: AskState = {"question": question, "started": time.perf_counter(), "timings": {}, "extra": []}
+    def ask(self, question: str, turns: list[tuple[str, str]] = ()) -> AnswerResult:
+        """turns: the earlier (question, answer) pairs of the same chat, oldest first."""
+        start: AskState = {"question": question, "turns": list(turns), "started": time.perf_counter(), "timings": {},
+                           "extra": []}
         return self.graph.invoke(start, GRAPH_LIMITS)["result"]
+
+    def _follow_up(self, s: AskState) -> AskState:
+        """From here on every step works with the complete question; none of them sees the earlier answers."""
+        t = time.perf_counter()
+        question, warning = complete_question(s["question"], s["turns"], self.llm)
+        return {"question": question, "asked": s["question"] if question != s["question"] else "",
+                "warnings": [warning] if warning else [], "timings": {"follow_up_s": since(t)}}
 
     def _plan(self, s: AskState) -> AskState:
         t = time.perf_counter()
@@ -270,7 +286,7 @@ class Assistant:
     def _answer(self, s: AskState) -> AskState:
         """The LLM call. A failed call becomes a refusal, never a guess."""
         t = time.perf_counter()
-        warnings: list[str] = []
+        warnings = list(s.get("warnings", []))
         prompt_tokens = 0
         try:
             reply = self.llm.chat(ANSWER_PROMPT,
@@ -305,7 +321,7 @@ class Assistant:
             status, text = enforce_rules(status, text, cited, warnings, named)
 
         return {"cited": cited, "result": AnswerResult(
-            request_id=uuid.uuid4().hex[:12], question=s["question"], status=status, answer=text,
+            request_id=uuid.uuid4().hex[:12], question=s["question"], asked=s.get("asked", ""), status=status, answer=text,
             citations=[citation_from(h) for h in cited], warnings=warnings,
             retrieved_ids=list(by_id), list_filter=s["where"], timings=s["timings"],
         )}

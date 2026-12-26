@@ -48,5 +48,5 @@ class LLMSettings:
 DOMAIN = os.environ.get("RAG_DOMAIN", "ecommerce")
 
 # Hard limit for every LangGraph graph (LangGraph's own default is about 10,000 steps).
-# The longest path today is 7 nodes; reaching 15 means a routing bug, and raises GraphRecursionError.
+# The longest path today is 8 nodes; reaching 15 means a routing bug, and raises GraphRecursionError.
 GRAPH_LIMITS = {"recursion_limit": 15}

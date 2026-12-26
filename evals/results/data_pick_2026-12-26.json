@@ -1,0 +1,925 @@
+{
+ "date": "2026-12-26",
+ "model": "gemma4:e4b",
+ "count": {
+  "right": 80,
+  "wrong query": 4,
+  "not needed": 4,
+  "missing": 2
+ },
+ "of": 90,
+ "rows": [
+  {
+   "run": 1,
+   "id": "P01",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P02",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P03",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P04",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P05",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P06",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P07",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P08",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P09",
+   "expect": [
+    "product_by_type (type = Footwear)"
+   ],
+   "got": "product_by_type (type = Footwear)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P10",
+   "expect": [
+    "product_by_type (type = TV)"
+   ],
+   "got": "product_by_type (type = TV)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P11",
+   "expect": [
+    "product_by_price (band = 201-300)"
+   ],
+   "got": "product_by_price (band = 201-300)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P12",
+   "expect": [
+    "product_by_size (size = XXL)"
+   ],
+   "got": "product_by_size (size = XXL)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P13",
+   "expect": [
+    "none"
+   ],
+   "got": "product_by_size (size = S)",
+   "verdict": "not needed",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P14",
+   "expect": [
+    "product_by_colour (colour = Green)"
+   ],
+   "got": "product_by_colour (colour = Green)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P15",
+   "expect": [
+    "product_by_brand (brand = Toshiba)"
+   ],
+   "got": "product_by_brand (brand = Toshiba)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P16",
+   "expect": [
+    "product_by_brand_and_type"
+   ],
+   "got": "product_by_brand_and_type (brand = Samsung, type = Mobile)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P17",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P18",
+   "expect": [
+    "none",
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P19",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P20",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P21",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P22",
+   "expect": [
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P23",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P24",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P25",
+   "expect": [
+    "product",
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P26",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P27",
+   "expect": [
+    "product",
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P28",
+   "expect": [
+    "none",
+    "product"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P29",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "P30",
+   "expect": [
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N01",
+   "expect": [
+    "product_by_type (type = Monitor)"
+   ],
+   "got": "product_by_type (type = Monitor)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N02",
+   "expect": [
+    "product_by_type (type = Laptop)",
+    "none"
+   ],
+   "got": "product_by_type (type = Laptop)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N03",
+   "expect": [
+    "product_by_price (band = 401-500)"
+   ],
+   "got": "product_by_price (band = 301-400)",
+   "verdict": "wrong query",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N04",
+   "expect": [
+    "product_by_colour (colour = Red)"
+   ],
+   "got": "product_by_colour (colour = Red)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N05",
+   "expect": [
+    "product_by_brand_and_type (brand = Sony, type = Laptop)"
+   ],
+   "got": "product_by_brand_and_type (brand = Sony, type = Laptop)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N06",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N07",
+   "expect": [
+    "product"
+   ],
+   "got": "none",
+   "verdict": "missing",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N08",
+   "expect": [
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N09",
+   "expect": [
+    "product",
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N10",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N11",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N12",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N13",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N14",
+   "expect": [
+    "none"
+   ],
+   "got": "product (category = Kids)",
+   "verdict": "not needed",
+   "problem": ""
+  },
+  {
+   "run": 1,
+   "id": "N15",
+   "expect": [
+    "product"
+   ],
+   "got": "two_products",
+   "verdict": "wrong query",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P01",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P02",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P03",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P04",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P05",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P06",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P07",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P08",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P09",
+   "expect": [
+    "product_by_type (type = Footwear)"
+   ],
+   "got": "product_by_type (type = Footwear)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P10",
+   "expect": [
+    "product_by_type (type = TV)"
+   ],
+   "got": "product_by_type (type = TV)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P11",
+   "expect": [
+    "product_by_price (band = 201-300)"
+   ],
+   "got": "product_by_price (band = 201-300)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P12",
+   "expect": [
+    "product_by_size (size = XXL)"
+   ],
+   "got": "product_by_size (size = XXL)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P13",
+   "expect": [
+    "none"
+   ],
+   "got": "product_by_size (size = S)",
+   "verdict": "not needed",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P14",
+   "expect": [
+    "product_by_colour (colour = Green)"
+   ],
+   "got": "product_by_colour (colour = Green)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P15",
+   "expect": [
+    "product_by_brand (brand = Toshiba)"
+   ],
+   "got": "product_by_brand (brand = Toshiba)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P16",
+   "expect": [
+    "product_by_brand_and_type"
+   ],
+   "got": "product_by_brand_and_type (brand = Samsung, type = Mobile)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P17",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P18",
+   "expect": [
+    "none",
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P19",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P20",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P21",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P22",
+   "expect": [
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P23",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P24",
+   "expect": [
+    "product"
+   ],
+   "got": "product (category = Men)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P25",
+   "expect": [
+    "product",
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P26",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P27",
+   "expect": [
+    "product",
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P28",
+   "expect": [
+    "none",
+    "product"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P29",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "P30",
+   "expect": [
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N01",
+   "expect": [
+    "product_by_type (type = Monitor)"
+   ],
+   "got": "product_by_type (type = Monitor)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N02",
+   "expect": [
+    "product_by_type (type = Laptop)",
+    "none"
+   ],
+   "got": "product_by_type (type = Laptop)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N03",
+   "expect": [
+    "product_by_price (band = 401-500)"
+   ],
+   "got": "product_by_price (band = 301-400)",
+   "verdict": "wrong query",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N04",
+   "expect": [
+    "product_by_colour (colour = Red)"
+   ],
+   "got": "product_by_colour (colour = Red)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N05",
+   "expect": [
+    "product_by_brand_and_type (brand = Sony, type = Laptop)"
+   ],
+   "got": "product_by_brand_and_type (brand = Sony, type = Laptop)",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N06",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N07",
+   "expect": [
+    "product"
+   ],
+   "got": "none",
+   "verdict": "missing",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N08",
+   "expect": [
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N09",
+   "expect": [
+    "product",
+    "two_products"
+   ],
+   "got": "two_products",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N10",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N11",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N12",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N13",
+   "expect": [
+    "none"
+   ],
+   "got": "none",
+   "verdict": "right",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N14",
+   "expect": [
+    "none"
+   ],
+   "got": "product (category = Kids)",
+   "verdict": "not needed",
+   "problem": ""
+  },
+  {
+   "run": 2,
+   "id": "N15",
+   "expect": [
+    "product"
+   ],
+   "got": "two_products",
+   "verdict": "wrong query",
+   "problem": ""
+  }
+ ]
+}

@@ -42,6 +42,7 @@ from rag_assistant.llm import RunStopped
 from rag_assistant.notes import NOTES_FILE, ContextNote, NoteType, Role, add_note
 from rag_assistant.requirements import FactsLookup, UnknownTarget
 from rag_assistant.rules import RULES_DIR, load_rules
+from rag_assistant.testdata import open_testdata
 
 
 class AskRequest(BaseModel):
@@ -123,7 +124,8 @@ def create_app(make_assistant: Callable[[], Assistant] | None = None,
             facts = build_lookup(assistant.retriever, assistant.llm, notes_file=notes_file)
         else:
             facts = FactsLookup(assistant.retriever, oq_links, notes_file=notes_file)
-        state["analyzer"] = Analyzer(facts, assistant.llm, load_rules(rules_dir), trace_dir=trace_dir)
+        state["data"] = open_testdata(trace_dir=trace_dir)
+        state["analyzer"] = Analyzer(facts, assistant.llm, load_rules(rules_dir), trace_dir=trace_dir, data=state["data"])
         yield
         state.clear()
 
@@ -205,7 +207,7 @@ def create_app(make_assistant: Callable[[], Assistant] | None = None,
             raise HTTPException(status_code=422, detail=str(e))
         with lock:
             result = TestCaseAgent(state["assistant"].llm, load_rules(rules_dir), trace_dir=trace_dir, domain=domain,
-                                   decisions_file=decisions_file or DECISIONS_FILE).generate(approved)
+                                   decisions_file=decisions_file or DECISIONS_FILE, data=state["data"]).generate(approved)
         result.open_items = one_entry_per_question(result.open_items + waiting, facts)  # R-T19
         number_open_items(result.open_items)
         register.sync_run(result.open_items, register_file or register.REGISTER_FILE)

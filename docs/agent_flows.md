@@ -19,6 +19,75 @@ Word file -> Agent 1 -> YOU review -> Agent 2 -> YOU review -> Agent 3 -> YOU re
 uv run python -m testcase_agent next
 ```
 
+## The whole flow, in order
+
+Each line is one step. The sections below explain them. Lines marked **YOU** are done by a person, and the next command waits for them.
+
+```bash
+# --- once ---
+uv sync
+ollama pull gemma4:e4b
+(cd automation && npm install && npm run browsers && cp -n .env.example .env)      # Agent 3 only; YOU: fill in automation/.env
+
+# --- 1. load the document (new or changed document only) ---
+uv run python -m rag_assistant.ingest docs/Shop_demo_app_software_requirements.docx
+uv run python -m rag_assistant.index docs/Shop_demo_app_software_requirements.docx
+uv run python -m rag_assistant.index docs/CR_demo_shop_changes.docx                # change requests, if you have any
+uv run python -W ignore -m rag_assistant.cli "What does FR-24 say?"                # try it
+
+# --- 2. Agent 1: what to test ---
+uv run python -m rag_assistant.review analyze "FR-24 FR-06"
+#   YOU: review data/review/analysis_review.md and set "reviewed: yes"
+uv run python -m rag_assistant.review status
+
+# --- 3. Agent 2: test cases ---
+uv run python -m testcase_agent generate "FR-24 FR-06"
+#   YOU: in output/testcases-<stamp>.xlsx fill in Review, and answer the Open items (Status = Resolved)
+uv run python -W ignore -m testcase_agent update output/testcases-<stamp>.xlsx --author "Your name" --role PO
+
+# --- 4. Agent 3: Playwright scripts ---
+#   YOU: write Yes in the Automation column of the same Excel
+uv run python -m script_agent check output/testcases-<stamp>.xlsx
+uv run python -m script_agent generate output/testcases-<stamp>.xlsx
+#   YOU: read output/scripts-<stamp>.md and the scripts in automation/tests/
+uv run python -m script_agent review TC-FR01-01 accepted                           # or minor-edit, rewrite
+uv run python -m script_agent pr                                                   # preview
+uv run --env-file automation/.env python -m script_agent pr --open                 # draft pull request
+
+# --- any time ---
+uv run python -m testcase_agent next                                               # what does each requirement need?
+uv run python -m workbench                                                         # the same steps in the browser
+ollama stop gemma4:e4b                                                             # free the memory when you are done
+```
+
+---
+
+## The web page: the same flow without commands
+
+```bash
+uv run python -m workbench                      # then open http://127.0.0.1:8080
+uv run python -m workbench --port 9000          # another port
+uv run --env-file .env python -m workbench      # with a client's model or the test database
+```
+
+| Step | Page | What you do |
+|---|---|---|
+| 1 | top right | Set your name and role. They are stored with what you decide |
+| 2 | Documents | Load a requirements document or a change request |
+| 3 | Ask the requirements | Ask, and ask follow-ups: "what is its severity?" works. "Understood as" shows how a follow-up was read. **New chat** starts again |
+| 4 | Test cases, first tab | Analyse, correct the conditions, approve (Agent 1) |
+| 5 | Test cases | Generate, review, answer the open items, update, download the Excel (Agent 2) |
+| 6 | Test scripts | Mark test cases, generate, read each result, tag it (Agent 3) |
+| 7 | Mismatches | Choose the right side where the review file and the Excel disagree |
+| 8 | Evals | See which evals are due, and start one |
+
+- A button runs the same command on the same files, so you can switch between page and terminal. One run at a time.
+- Only in the terminal: opening the pull request, context notes, and removing a document.
+- The chat remembers the last 5 questions. A follow-up right after a refused answer is often not understood: ask it as a complete question.
+- There is no login. The page answers this computer only. `--host <address of this computer>` opens it to your network: then everyone there can approve and start runs.
+
+---
+
 ## Set up once
 
 You need [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com) and, for Agent 3, Node.js.
@@ -58,6 +127,75 @@ uv run --env-file .env python -m testcase_agent generate "FR-24"
 - To compare models: `uv run --env-file .env python evals/compare_models.py --models ollama anthropic`
 
 This has not been tested with a real key yet.
+
+---
+
+## Test data from MySQL (optional, Agents 1 and 2)
+
+**Job:** give a test case a real record, for example "Black T-Shirt, price 150", in the Excel's **Test Data** column. Agent 3 reads that column too. Without `TEST_DB_URL` the agents work as before.
+
+```
+testdata/queries.toml (SQL written by a person)
+        |
+Agent 1 picks a query by name -> data: line in the review file -> YOU check -> Agent 2 reads the record -> Test Data column
+```
+
+The model never writes SQL and Agent 2's model never sees the record. Code reads it and fills the column.
+
+### Step 1. Set up MySQL (once)
+Skip the first block if you already have a MySQL **test** database.
+```bash
+brew install mysql@8.4
+brew services start mysql@8.4
+export PATH="$(brew --prefix)/opt/mysql@8.4/bin:$PATH"
+mysql -uroot < testdata/demo_shop.sql        # the 85 products of the demo shop
+```
+The data is then stored in `/opt/homebrew/var/mysql`, outside this project. Create a user that can only read, with your own password:
+```bash
+mysql -uroot -e "CREATE USER 'agent_ro'@'localhost' IDENTIFIED BY 'your-password'; GRANT SELECT ON demo_shop.* TO 'agent_ro'@'localhost';"
+```
+Add the address to `.env` (git-ignored; copy `.env.example` if you have none):
+```
+TEST_DB_URL=mysql://agent_ro:your-password@127.0.0.1:3306/demo_shop
+```
+Write `@ : / #` in a password as `%40 %3A %2F %23`.
+
+### Step 2. Describe your queries (once)
+`testdata/queries.toml` has 8 queries for the demo shop. For another database, write your own:
+```toml
+[product_by_brand]
+about = "one electronics product of a brand, for a test of the brand filter"
+sql = "SELECT id, name, brand, type, price FROM products WHERE brand = :brand ORDER BY id"
+params = { brand = ["Samsung", "LG", "Panasonic", "Toshiba", "Sony"] }
+```
+The model chooses by the `about` line, so use a tester's words. The file explains the other settings.
+
+### Step 3. Run the agents with the address
+Add `--env-file .env` to the usual commands:
+```bash
+uv run --env-file .env python -m rag_assistant.review analyze "FR-15"
+uv run --env-file .env python -m testcase_agent generate "FR-15"
+```
+- **Web page:** start it with `uv run --env-file .env python -m workbench`. It does not show the `data:` lines or the record yet; see them in the review file and the Excel.
+- **Review file:** `data: C1 = product_by_brand (brand = Samsung)` stands under its condition. Correct it, or write `none`. Requirements you approved earlier get these lines on the next `analyze` and stay approved.
+- **An Excel you already have:** run Agent 2, Step 3 (`update`) with `--env-file .env`. It fills the column for the requirements that got a `data:` line.
+- **Open items:** a row of type `test data` when no record matches. The test case is still written.
+- **Accepted** test cases are kept as they are, so they get no record.
+
+### Step 4. Before you run scripts
+```bash
+uv run --env-file .env python -m testcase_agent check-data output/testcases-<stamp>.xlsx
+```
+It lists the records in the Excel that have changed or are gone.
+
+### Safety
+- The run stops before the first model call if the database user can do more than read, or if the address contains `prod` or `live`.
+- One SELECT per query, at most 20 rows and 5 seconds, one retry.
+- The database gives inputs, never expected results, and never answers an open question.
+- Keep passwords and logins out of the queries. List private columns under `personal`: the Excel then shows `{{email}}` instead of the value.
+- Each read is logged in `data/traces/testdata-<date>.jsonl`, without the record.
+
+All rules: [rules/test_data.md](../rules/test_data.md). Not built: creating or changing data, SQL written by the model, reserving a record for one tester.
 
 ---
 
@@ -110,14 +248,25 @@ If you answered a QUESTION, run the `analyze` command again, then check the new 
 uv run python -m rag_assistant.review status
 ```
 
-**Inside the agent (LangGraph):** prepare → ask_model (one retry) → apply_rules → check_dependencies (if there are open questions) → finish
+### Optional: tell the agents something the document does not say
+```bash
+uv run python -m rag_assistant.notes add --ids FR-24 --author "Your name" --role PO --type clarification --text "The limit is per order line."
+uv run python -m rag_assistant.notes list
+```
+`--type` is `answer`, `change request`, `clarification` or `reviewer comment`. Run `analyze` again for these requirements. To answer an open question, use the review file or the Excel instead: they need no internal question code.
+
+```bash
+uv run python -W ignore -m rag_assistant.oq_links     # which requirements does each open question affect, and why?
+```
+
+**Inside the agent (LangGraph):** prepare → ask_model (one retry) → apply_rules → check_dependencies (if there are open questions) → pick_data (if there is a test database) → finish
 
 ### Also in this package: ask the document a question
 ```bash
 uv run python -W ignore -m rag_assistant.cli "What does FR-24 say?"   # without a question: chat, and rate the answers
 uv run python -m rag_assistant.report                                 # unanswered questions and ratings
 ```
-**Inside:** plan → rewrite → retrieve → answer → check → verify → finish. A refusal skips verify.
+**Inside:** (follow_up) → plan → rewrite → retrieve → answer → check → verify → finish. A refusal skips verify. `follow_up` runs only in the web chat, from the second question on: it turns "what is its severity?" into a complete question, and the page shows it as "Understood as".
 
 ---
 
@@ -131,6 +280,13 @@ uv run python -m testcase_agent generate "FR-24 FR-06"   # some IDs
 uv run python -m testcase_agent generate all             # every approved requirement
 ```
 Each run creates a **new** Excel and a coverage report in `output/`.
+
+| Option | Use |
+|---|---|
+| `--fresh` | Ask the model again. Without it, an unchanged test case gets its saved reply |
+| `--domain none` | Without the e-commerce view ([domains/](../domains/README.md)) |
+| `--app "Shop"` | The name in the Application column |
+| `--template docs/<file>.xlsx` | Another Excel template |
 
 ### Step 2. Review the Excel (you)
 - **Test cases sheet:** set the **Review** column to Accepted, Edited, Rejected or Unnecessary. Add a **Reviewer comment** when you reject one.
@@ -147,6 +303,11 @@ uv run python -W ignore -m testcase_agent update output/testcases-<stamp>.xlsx -
 - analyses the affected requirements again
 - writes the updated test cases into the **same** Excel, with a backup in `output/history/`
 
+Only store the reviews and answers, and change no test case yet:
+```bash
+uv run python -m testcase_agent import output/testcases-<stamp>.xlsx --author "Your name" --role PO
+```
+
 If an answer contradicts the requirement (a CONFLICT), that requirement waits. Settle it in the review file, set `reviewed: yes`, and run `update` again.
 
 ### Step 4. See the feedback so far (optional)
@@ -154,7 +315,7 @@ If an answer contradicts the requirement (a CONFLICT), that requirement waits. S
 uv run python -m testcase_agent report
 ```
 
-**Inside the agent (LangGraph):** prepare → write (one retry) → build_steps → check_steps → finish. A blocked condition stops after prepare, with no steps. After two unusable replies, hand_over passes the case to a person.
+**Inside the agent (LangGraph):** prepare → fetch_data → write (one retry) → build_steps → check_steps → finish. A blocked condition stops after prepare, with no steps. After two unusable replies, hand_over passes the case to a person.
 
 ---
 
@@ -246,6 +407,52 @@ cd ..
 
 ---
 
+## Check the agents: tests and evals
+
+```bash
+uv run pytest -q                                          # unit tests, no model needed
+uv run pytest -m ollama                                   # the few tests that call gemma
+uv run python -W ignore -m rag_assistant.eval_advisor     # which evals are due, and why
+```
+An eval compares an agent with an answer key. Run the ones the advisor names:
+
+| Agent | Command | Measures |
+|---|---|---|
+| Assistant | `uv run python -W ignore evals/retrieval_eval.py` | The right rows are found |
+| | `uv run python -W ignore evals/followup_eval.py` | Follow-up questions are understood |
+| | `uv run python -W ignore evals/answer_eval.py` | Citations and refusals (about 10 minutes) |
+| | `uv run python -W ignore evals/injection_eval.py` | Orders hidden in documents are ignored |
+| | `uv run --group eval python -W ignore evals/ragas_eval.py` | RAGAS scores of the last `answer_eval` |
+| Agent 1 | `uv run python -W ignore evals/analysis_eval.py` | Test conditions |
+| | `uv run python -W ignore evals/oq_link_eval.py` | Open questions reach the right requirements |
+| | `uv run python -W ignore evals/data_pick_eval.py` | The right test data query |
+| Agent 2 | `uv run python -W ignore evals/verifier_eval.py` | Invented expected results are noticed |
+| | `uv run --group eval python -W ignore evals/testcase_ragas.py` | Test cases stay with the requirement |
+| Agent 3 | `uv run python -W ignore evals/script_eval.py` | Right scripts, no false pass (about 10 minutes) |
+| | `uv run python -W ignore evals/check_match_eval.py` | A check agrees with the expected result |
+| | `uv run python -W ignore evals/page_injection_eval.py` | Orders hidden in web pages are ignored |
+| All | `uv run python evals/compare_models.py` | The same evals per model |
+
+---
+
+## The HTTP API (optional)
+
+```bash
+uv run uvicorn rag_assistant.api:app --port 8000          # then open http://127.0.0.1:8000/docs
+```
+For other programs: ask, retrieve, analyse, review status and generate. It treats every question as a first question.
+
+---
+
+## When you are done
+
+```bash
+ollama stop gemma4:e4b       # frees about 10 GB of memory; the next question loads the model again
+```
+Without this, the model leaves memory 10 minutes after the last call.
+
+---
+
 ## When something changes
 
 | What changed | What to run |
@@ -253,6 +460,7 @@ cd ..
 | New requirements document or change request | Agent 1 from Step 1, then Agent 2 from Step 1 |
 | You answered Open items in the Excel | Agent 2, Step 3 (`update`) |
 | You edited conditions or answers in the review file | Set `reviewed: yes`, then Agent 2, Step 3 (`update`) |
+| Data in the test database | `check-data`, then Agent 2 for the test cases it lists |
 | A test case with a script changed | Agent 3 from Step 3 |
 | The model (gemma, Claude, OpenAI) | `evals/compare_models.py`, before you rely on it |
 | Agent code, rules or model | `uv run python -W ignore -m rag_assistant.eval_advisor` shows which evals to run |

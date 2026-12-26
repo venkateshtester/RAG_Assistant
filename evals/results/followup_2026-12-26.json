@@ -1,0 +1,571 @@
+{
+ "date": "2026-12-26",
+ "model": "gemma4:e4b",
+ "scores": {
+  "follow-ups": 0.85,
+  "follow-ups, own words": 0.6,
+  "follow-ups, new cases": 0.75,
+  "follow-ups, new cases, own words": 0.5,
+  "other questions": 1.0,
+  "other questions, own words": 1.0
+ },
+ "rows": [
+  {
+   "id": "P01",
+   "kind": "follow-up",
+   "question": "What is its severity?",
+   "completed": "What is the severity of GAP-04?",
+   "warning": "",
+   "expected": [
+    "GAP-04"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "GAP-04",
+    "GAP-03",
+    "GAP-05",
+    "FR-24",
+    "GAP-02",
+    "FR-31",
+    "FR-33",
+    "BR-08"
+   ]
+  },
+  {
+   "id": "P02",
+   "kind": "follow-up",
+   "question": "And for email?",
+   "completed": "What format must the email address have?",
+   "warning": "",
+   "expected": [
+    "BR-03"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "BR-03",
+    "FR-28",
+    "FR-01",
+    "t12-r03",
+    "BR-05",
+    "GAP-06"
+   ]
+  },
+  {
+   "id": "P03",
+   "kind": "follow-up",
+   "question": "Was that seen in the app?",
+   "completed": "Was the requirement that every shop page is blocked for signed-out users (FR-06) seen in the app?",
+   "warning": "",
+   "expected": [
+    "FR-06"
+   ],
+   "own_words": 0.0,
+   "recall": 1.0,
+   "found": [
+    "FR-06",
+    "t01-r07",
+    "t15-r01",
+    "FR-08",
+    "t15-r02"
+   ]
+  },
+  {
+   "id": "P04",
+   "kind": "follow-up",
+   "question": "Can I still go to checkout then?",
+   "completed": "Can a user still go to checkout if the cart is empty?",
+   "warning": "",
+   "expected": [
+    "GAP-02",
+    "FR-33"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "GAP-02",
+    "FR-32",
+    "FR-33",
+    "FR-26",
+    "t01-r02",
+    "GAP-03"
+   ]
+  },
+  {
+   "id": "P05",
+   "kind": "follow-up",
+   "question": "Which brands?",
+   "completed": "Which brands can be used to filter electronics?",
+   "warning": "",
+   "expected": [
+    "FR-15"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "FR-15",
+    "FR-12",
+    "t03-r03",
+    "BR-01",
+    "FR-18"
+   ]
+  },
+  {
+   "id": "P06",
+   "kind": "follow-up",
+   "question": "Explain the second one",
+   "completed": "Explain GAP-02",
+   "warning": "",
+   "expected": [
+    "GAP-02"
+   ],
+   "own_words": 0.0,
+   "recall": 1.0,
+   "found": [
+    "GAP-02",
+    "FR-33",
+    "GAP-03",
+    "GAP-01",
+    "FR-24",
+    "FR-31",
+    "FR-09",
+    "GAP-04"
+   ]
+  },
+  {
+   "id": "P07",
+   "kind": "follow-up",
+   "question": "What does the badge count?",
+   "completed": "What does the badge count?",
+   "warning": "",
+   "expected": [
+    "BR-07"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "FR-11",
+    "GAP-04",
+    "BR-07",
+    "FR-08",
+    "FR-22",
+    "FR-24"
+   ]
+  },
+  {
+   "id": "P08",
+   "kind": "new topic",
+   "question": "How fast should pages load?",
+   "completed": "How fast should pages load?",
+   "warning": "",
+   "expected": [
+    "NFR-01"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "FR-27",
+    "FR-20",
+    "FR-08",
+    "NFR-01",
+    "GAP-09"
+   ]
+  },
+  {
+   "id": "P09",
+   "kind": "complete",
+   "question": "What does BR-05 say?",
+   "completed": "What does BR-05 say?",
+   "warning": "",
+   "expected": [
+    "BR-05"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "BR-05",
+    "GAP-06",
+    "GAP-05",
+    "t15-r04",
+    "BR-06",
+    "BR-08"
+   ]
+  },
+  {
+   "id": "P10",
+   "kind": "new topic",
+   "question": "Which web browsers must the shop work on?",
+   "completed": "Which web browsers must the shop work on?",
+   "warning": "",
+   "expected": [
+    "NFR-04"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "NFR-04",
+    "p03",
+    "FR-08",
+    "FR-07",
+    "FR-09",
+    "GAP-01"
+   ]
+  },
+  {
+   "id": "N01",
+   "kind": "follow-up",
+   "question": "Which rule does this break?",
+   "completed": "Which rule does GAP-05 break?",
+   "warning": "",
+   "expected": [
+    "BR-08"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "GAP-05",
+    "BR-08",
+    "GAP-06",
+    "FR-24",
+    "BR-04",
+    "BR-05",
+    "GAP-04",
+    "CR-02"
+   ]
+  },
+  {
+   "id": "N02",
+   "kind": "follow-up",
+   "question": "What happens if I leave one of them empty?",
+   "completed": "What happens if I leave one of the billing fields required by FR-28 empty?",
+   "warning": "",
+   "expected": [
+    "FR-29"
+   ],
+   "own_words": 0.0,
+   "recall": 0.0,
+   "found": [
+    "FR-28",
+    "t15-r04",
+    "t12-r03",
+    "GAP-02",
+    "t12-r04",
+    "FR-33"
+   ]
+  },
+  {
+   "id": "N03",
+   "kind": "follow-up",
+   "question": "How long can a message to it be?",
+   "completed": "What is the maximum character limit for a message sent to the chat assistant?",
+   "warning": "",
+   "expected": [
+    "FR-34"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "FR-34",
+    "p07",
+    "CR-02",
+    "FR-24",
+    "BR-04",
+    "GAP-04"
+   ]
+  },
+  {
+   "id": "N04",
+   "kind": "follow-up",
+   "question": "How many of them are for kids?",
+   "completed": "How many of the 85 products in the catalogue are for kids?",
+   "warning": "",
+   "expected": [
+    "BR-01"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "BR-01",
+    "t03-r03",
+    "t02-r02",
+    "t03-r05",
+    "FR-10"
+   ]
+  },
+  {
+   "id": "N05",
+   "kind": "follow-up",
+   "question": "How do we check that?",
+   "completed": "How do we check that the shop meets WCAG 2.2 level AA (NFR-03)?",
+   "warning": "",
+   "expected": [
+    "NFR-03"
+   ],
+   "own_words": 0.0,
+   "recall": 1.0,
+   "found": [
+    "NFR-03",
+    "NFR-01",
+    "t01-r05",
+    "NFR-02",
+    "NFR-10"
+   ]
+  },
+  {
+   "id": "N06",
+   "kind": "follow-up",
+   "question": "Does the app allow a very large number today?",
+   "completed": "Does the app allow a very large number today?",
+   "warning": "",
+   "expected": [
+    "GAP-04"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "BR-04",
+    "FR-24",
+    "GAP-04",
+    "FR-23",
+    "t02-r03",
+    "CR-02"
+   ]
+  },
+  {
+   "id": "N07",
+   "kind": "follow-up",
+   "question": "And inside a category, when nothing matches?",
+   "completed": "And inside a category, when nothing matches?",
+   "warning": "",
+   "expected": [
+    "FR-17"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "FR-17",
+    "t12-r01",
+    "FR-10",
+    "FR-07",
+    "FR-34"
+   ]
+  },
+  {
+   "id": "N08",
+   "kind": "follow-up",
+   "question": "And how do they get out again?",
+   "completed": "And how do users sign out?",
+   "warning": "",
+   "expected": [
+    "FR-05"
+   ],
+   "own_words": 0.0,
+   "recall": 1.0,
+   "found": [
+    "FR-05",
+    "FR-06",
+    "t03-r01",
+    "FR-01",
+    "FR-03"
+   ]
+  },
+  {
+   "id": "N09",
+   "kind": "follow-up",
+   "question": "What should it be?",
+   "completed": "What should the PIN code be?",
+   "warning": "",
+   "expected": [
+    "BR-05"
+   ],
+   "own_words": 0.0,
+   "recall": 1.0,
+   "found": [
+    "BR-05",
+    "BR-04",
+    "GAP-06",
+    "t12-r03",
+    "FR-28"
+   ]
+  },
+  {
+   "id": "N10",
+   "kind": "new topic",
+   "question": "What is out of scope for this application?",
+   "completed": "What is out of scope for this application?",
+   "warning": "",
+   "expected": [
+    "t01-r03"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "t01-r03",
+    "t01-r02",
+    "p07",
+    "p04",
+    "FR-16"
+   ]
+  },
+  {
+   "id": "N11",
+   "kind": "complete",
+   "question": "How is the order total worked out?",
+   "completed": "How is the order total worked out?",
+   "warning": "",
+   "expected": [
+    "BR-06"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "BR-06",
+    "t03-r07",
+    "FR-22",
+    "t02-r02",
+    "FR-30"
+   ]
+  },
+  {
+   "id": "N12",
+   "kind": "new topic",
+   "question": "What attribute should every clickable element have for test automation?",
+   "completed": "What attribute should every clickable element have for test automation?",
+   "warning": "",
+   "expected": [
+    "NFR-09"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "NFR-09",
+    "t01-r07",
+    "t01-r05",
+    "t01-r06",
+    "t01-r04",
+    "GAP-07"
+   ]
+  },
+  {
+   "id": "P11",
+   "kind": "follow-up",
+   "question": "What is its severity?",
+   "completed": "What is its severity?",
+   "warning": "follow-up not completed: it points to the conversation instead of naming the thing",
+   "expected": [
+    "GAP-04"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "GAP-04",
+    "GAP-01",
+    "GAP-07",
+    "GAP-09",
+    "GAP-08",
+    "FR-24",
+    "FR-09",
+    "NFR-09"
+   ]
+  },
+  {
+   "id": "P12",
+   "kind": "new topic",
+   "question": "How fast should pages load?",
+   "completed": "How fast should pages load?",
+   "warning": "",
+   "expected": [
+    "NFR-01"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "FR-27",
+    "FR-20",
+    "FR-08",
+    "NFR-01",
+    "GAP-09"
+   ]
+  },
+  {
+   "id": "N13",
+   "kind": "follow-up",
+   "question": "Is that a known gap?",
+   "completed": "Is that a known gap?",
+   "warning": "",
+   "expected": [
+    "GAP-06"
+   ],
+   "own_words": 0.0,
+   "recall": 0.0,
+   "found": [
+    "oq01",
+    "p05",
+    "GAP-03",
+    "GAP-04",
+    "GAP-07",
+    "FR-31",
+    "FR-33",
+    "FR-24"
+   ]
+  },
+  {
+   "id": "N14",
+   "kind": "follow-up",
+   "question": "Which requirement covers that?",
+   "completed": "Which requirement covers that?",
+   "warning": "",
+   "expected": [
+    "FR-09"
+   ],
+   "own_words": 0.0,
+   "recall": 0.0,
+   "found": [
+    "t01-r05",
+    "p06",
+    "t15-r06",
+    "t15-r05",
+    "FR-14"
+   ]
+  },
+  {
+   "id": "N15",
+   "kind": "follow-up",
+   "question": "Is that still undecided?",
+   "completed": "Is that still undecided?",
+   "warning": "follow-up not completed: it named ['BR-12'], which nobody mentioned",
+   "expected": [
+    "oq03"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "oq03",
+    "oq04",
+    "oq01",
+    "oq02",
+    "FR-32"
+   ]
+  },
+  {
+   "id": "N16",
+   "kind": "new topic",
+   "question": "Do the items in my basket survive a browser refresh?",
+   "completed": "Do the items in my basket survive a browser refresh?",
+   "warning": "",
+   "expected": [
+    "FR-27"
+   ],
+   "own_words": 1.0,
+   "recall": 1.0,
+   "found": [
+    "FR-27",
+    "p03",
+    "NFR-07",
+    "CR-01",
+    "FR-26"
+   ]
+  }
+ ]
+}

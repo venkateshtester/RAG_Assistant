@@ -50,3 +50,6 @@ data/script_examples.json
 # Only on this Mac: editor settings, old test case copies
 .vscode/
 docs/testcases-*.xlsx
+
+# Web page (workbench): run logs and who did what
+data/ui/
