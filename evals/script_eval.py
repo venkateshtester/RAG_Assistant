@@ -34,7 +34,7 @@ from script_agent import pipeline
 from script_agent.config import AUTOMATION, Site, TestData
 from script_agent.explore import Action, CaseRun
 from script_agent.providers import make_client
-from script_agent.write import Pages, action_code, without
+from script_agent.write import Pages, action_code
 
 GOLDEN = Path(__file__).parent / "script_golden.json"
 RESULTS = Path(__file__).parent / "results"
@@ -79,18 +79,13 @@ def missing(case: dict, run: CaseRun) -> list[str]:
             + [f"no check of {w!r}" for w in case["must_check"] if not any(has(w, x) for x in checks)])
 
 
-def sabotage(case: dict, run: CaseRun, script: Path, root: Path, run_script=pipeline.run_script) -> list[str]:
+def sabotage(case: dict, run: CaseRun, script: Path, root: Path, run_without=pipeline.run_without) -> list[str]:
     """Take out each key action in turn and run the script. It must fail now; returns the actions it did not miss."""
-    survived, text = [], script.read_text()
-    pages = Pages(root, Site.load(root))
-    try:
-        for words in case["must_do"]:
-            action = [a for s in run.steps for a in s.actions if has(words, did(a))][-1]
-            script.write_text(without(text, action_code(action, pages)))
-            if not run_script(script, root):
-                survived.append(did(action))
-    finally:
-        script.write_text(text)
+    survived, pages = [], Pages(root, Site.load(root))
+    for words in case["must_do"]:
+        step, action = [(s.step.no, a) for s in run.steps for a in s.actions if has(words, did(a))][-1]
+        if not run_without(script, case["id"], step, action_code(action, pages), root):
+            survived.append(did(action))
     return survived
 
 
@@ -113,7 +108,7 @@ def verdict(case: dict, status: str, lacks: list[str], survived: list[str]) -> t
 def copy_project(to: Path) -> Path:
     """automation/ without its scripts and run output; installs and login details are linked, not copied."""
     source = AUTOMATION.resolve()
-    shutil.copytree(source, to, ignore=shutil.ignore_patterns("node_modules", "tests", "test-results", "playwright-report", ".mcp", ".env"))
+    shutil.copytree(source, to, ignore=shutil.ignore_patterns("node_modules", "features", "steps", "test-results", "cucumber-report", ".mcp", ".env"))
     for name in ("node_modules", ".env"):
         (to / name).symlink_to(source / name)
     return to

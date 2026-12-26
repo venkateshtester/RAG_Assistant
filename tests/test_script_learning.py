@@ -7,6 +7,7 @@ import pytest
 
 from rag_assistant.llm import FakeLLMClient
 from script_agent import learn, pr
+from script_agent.bdd import Steps, script_text
 from script_agent.config import HASH, digest
 from script_agent.explore import Explorer
 from script_agent.learn import Library, as_line, compare, prompt_text, read_lines, refresh, tag
@@ -14,57 +15,79 @@ from script_agent.pr import blob_sha, make_plan, open_pr
 from script_agent.weekly import weekly
 from test_script_agent import CLICK, DATA, ENTER, FILLS, SITE, FakeBrowser, Model, case, excel
 
-SCRIPT = '''test("TC-1 Sign in", async ({ signInPage, page }) => {
-    await test.step("1. Enter the valid email and password", async () => {
-      await signInPage.emailInput.fill(testData.VALID_EMAIL);
-      await expect(signInPage.emailInput).toHaveValue(testData.VALID_EMAIL);
-    });
-    await test.step("2. Click the sign in button", async () => {
-      await signInPage.loginButton.click();
-      await expect(signInPage.logo).toBeVisible();
-    });
+SCENARIO = '''  # TC-1 from t.xlsx, written by Agent 3.
+  @TC-1 @FR-01
+  Scenario: TC-1 Sign in
+    # Step 1
+    When Enter the valid email and password
+    Then The fields hold the values
+
+    # Step 2
+    When Click the sign in button
+    Then The shop home page is opened
+'''
+STEPS = '''When("Enter the valid email and password", async function (this: ShopWorld) {
+  await this.signInPage.emailInput.fill(testData.VALID_EMAIL);
+});
+
+Then("The fields hold the values", async function (this: ShopWorld) {
+  await expect(this.signInPage.emailInput).toHaveValue(testData.VALID_EMAIL);
+});
+
+When("Click the sign in button", async function (this: ShopWorld) {
+  await this.signInPage.loginButton.click();
+});
+
+Then("The shop home page is opened", async function (this: ShopWorld) {
+  await expect(this.signInPage.logo).toBeVisible();
 });
 '''
-WEAK, STRONG = "await expect(signInPage.logo).toBeVisible();", 'await expect(page).toHaveURL((url) => url.pathname + url.search === "/shop.php");'
+SCRIPT = f"{SCENARIO}\n{STEPS}"
+WEAK, STRONG = "await expect(this.signInPage.logo).toBeVisible();", 'await expect(this.page).toHaveURL((url) => url.pathname + url.search === "/shop.php");'
 
 
 @pytest.fixture
 def shop(tmp_path):
     """One marked case with a passing script on record, one case that is not marked, one without steps."""
     root, runs = tmp_path / "automation", tmp_path / "runs" / "runs.jsonl"
-    path = root / "tests" / "sign-in" / "tc-1.spec.ts"
+    path = root / "features" / "cart.feature"
     path.parent.mkdir(parents=True)
-    path.write_text(f"{HASH}{digest(SCRIPT)}\n{SCRIPT}")
+    path.write_text(f"@cart\nFeature: Cart\n\n  {HASH}{digest(SCRIPT)}\n{SCENARIO}")
+    code = root / "steps" / "cart.steps.ts"
+    code.parent.mkdir()
+    code.write_text(STEPS)
+    assert script_text(path, "TC-1") == SCRIPT
     (root / "pages").mkdir()
     (root / "pages" / "SignInPage.ts").write_text("export class SignInPage {}\n")
     x = excel(tmp_path / "t.xlsx", [("TC-1", 1, *ENTER, "Yes"), (None, 2, *CLICK, None), ("TC-2", 1, *CLICK, None),
                                     ("TC-3", 1, None, None, None)])
     record = {"at": "2026-12-25T10:00:00", "run": "r1", "xlsx": str(x), "case": "TC-1", "type": "positive", "status": "Passing",
-              "confidence": 80, "script": "tests/sign-in/tc-1.spec.ts", "script_hash": digest(SCRIPT), "reasons": ["step 2: a | b"],
+              "confidence": 80, "script": "features/cart.feature", "script_hash": digest(SCRIPT), "reasons": ["step 2: a | b"],
               "doubts": [], "steps": [{"no": 1, "action": ENTER[0], "expected": ENTER[1]}, {"no": 2, "action": CLICK[0], "expected": CLICK[1]}]}
     learn.add_line(runs, record)
-    (runs.parent / "tc-1.spec-1.ts").write_text(SCRIPT)
-    return SimpleNamespace(root=root, runs=runs, path=path, xlsx=x, record=record, feedback=tmp_path / "f.jsonl", library=tmp_path / "e.json")
+    (runs.parent / "tc-1-1.txt").write_text(SCRIPT)
+    return SimpleNamespace(root=root, runs=runs, path=path, code=code, xlsx=x, record=record, feedback=tmp_path / "f.jsonl", library=tmp_path / "e.json")
 
 
-def plan(s, on_github=None):
-    return make_plan(s.xlsx, on_github or {}, DATA, s.root, s.runs)
+def plan(s, on_github=None, read=lambda path: ""):
+    return make_plan(s.xlsx, on_github or {}, DATA, s.root, s.runs, read)
 
 
 def review(s, value, reason="", error=""):
-    return tag("TC-1", value, reason, DATA, lambda _: error, s.root, s.runs, s.feedback)
+    return tag("TC-1", value, reason, DATA, lambda *_: error, s.root, s.runs, s.feedback)
 
 
 def correct(s, old=WEAK, new=STRONG):
-    s.path.write_text(s.path.read_text().replace(old, new))
+    s.code.write_text(s.code.read_text().replace(old, new))
 
 
 # ---- the pull request --------------------------------------------------------------------------------
 
 def test_the_pull_request_says_what_is_covered_and_what_is_not(shop):
     p = plan(shop)
-    assert [m.split(":")[0] for m, _ in p.commits] == ["Update page objects and fixtures for new scripts", "Add script TC-1"]
-    assert list(p.commits[1][1]) == ["automation/tests/sign-in/tc-1.spec.ts"]
+    assert [m.split(":")[0] for m, _ in p.commits] == ["Update page classes and step definitions for new scripts", "cart"]
+    assert list(p.commits[1][1]) == ["automation/features/cart.feature"]
+    assert "automation/steps/cart.steps.ts" in p.commits[0][1]
     assert "| 80 | step 2: a \\| b |" in p.body
     assert "2 of 3 test cases have no script: 1 not marked for automation, 1 no steps yet." in p.body
 
@@ -81,10 +104,51 @@ def test_open_questions_and_failures_are_listed_but_not_included(shop):
 def test_only_new_or_changed_scripts_that_still_match_the_tested_one_are_sent(shop):
     """R-S23"""
     with pytest.raises(ValueError, match="nothing to open"):
-        plan(shop, {"automation/tests/sign-in/tc-1.spec.ts": blob_sha(shop.path.read_text())})
+        plan(shop, {"automation/features/cart.feature": blob_sha(shop.path.read_text())}, lambda path: shop.path.read_text())
     correct(shop)
     with pytest.raises(ValueError, match="Changed since the agent tested it"):
         plan(shop)
+
+
+OTHER = """
+When("Only in TC-9", async function (this: ShopWorld) {
+  await this.signInPage.other.click();
+});
+"""
+FEATURE_FILE, STEP_FILE = "automation/features/cart.feature", "automation/steps/cart.steps.ts"
+
+
+def second_scenario(shop):
+    """TC-9 in the same feature file, not in the Excel; returns the file as it is now."""
+    shop.code.write_text(shop.code.read_text() + OTHER)
+    scenario = "  @TC-9\n  Scenario: TC-9 Other\n    # Step 1\n    When Only in TC-9\n"
+    signed = f"  {HASH}{digest(Steps(shop.root).script(scenario))}\n{scenario}"
+    shop.path.write_text(shop.path.read_text() + "\n" + signed)
+    return "@cart\nFeature: Cart\n\n" + signed
+
+
+def test_a_scenario_that_did_not_pass_stays_out_of_the_pull_request(shop):
+    """R-S23: the feature file and the step file are shared by the module."""
+    second_scenario(shop)
+    p = plan(shop)
+    assert "TC-1 Sign in" in p.commits[1][1][FEATURE_FILE] and "TC-9" not in p.commits[1][1][FEATURE_FILE]
+    assert "Click the sign in button" in p.commits[0][1][STEP_FILE] and "Only in TC-9" not in p.commits[0][1][STEP_FILE]
+
+
+def test_what_is_on_github_keeps_its_scenario_and_its_steps(shop):
+    """R-S23"""
+    there = second_scenario(shop)
+    go = lambda: plan(shop, {FEATURE_FILE: blob_sha(there)}, lambda path: there)  # noqa: E731
+    p = go()
+    assert all(x in p.commits[1][1][FEATURE_FILE] for x in ("TC-1 Sign in", "TC-9 Other")) and "Only in TC-9" in p.commits[0][1][STEP_FILE]
+    good = shop.code.read_text()
+    shop.code.write_text(good.replace("other.click", "other.dblclick"))
+    with pytest.raises(ValueError, match="step definitions were changed or removed here: TC-9 Other"):
+        go()
+    shop.code.write_text(good)
+    shop.path.write_text(shop.path.read_text().replace("TC-9 Other", "TC-9 New title"))
+    with pytest.raises(ValueError, match="changed or missing here and not passing: TC-9 Other"):
+        go()
 
 
 def test_blob_sha_is_the_one_git_uses():
@@ -162,25 +226,25 @@ def test_the_tag_must_match_the_file(shop):
     with pytest.raises(ValueError, match="already stored"):
         review(shop, "accepted")
     correct(shop)
-    with pytest.raises(ValueError, match="was edited"):
+    with pytest.raises(ValueError, match="were edited"):
         review(shop, "accepted")
     with pytest.raises(ValueError, match="does not pass"):
         review(shop, "minor-edit", error="expect failed")
-    correct(shop, STRONG, 'await expect(signInPage.name).toHaveText("user@shop.test");')
+    correct(shop, STRONG, 'await expect(this.signInPage.name).toHaveText("user@shop.test");')
     with pytest.raises(ValueError, match="login detail"):  # R-S25
         review(shop, "minor-edit")
     assert len(read_lines(shop.feedback)) == 1
 
 
 def test_a_change_the_agent_has_no_line_for_is_reported_not_learned():
-    found, untaught = compare(SCRIPT, SCRIPT.replace(WEAK, "await expect(signInPage.items).toHaveCount(3);"))
-    assert found == [] and untaught == ["step 2: await expect(signInPage.items).toHaveCount(3)"]
+    found, untaught = compare(SCRIPT, SCRIPT.replace(WEAK, "await expect(this.signInPage.items).toHaveCount(3);"))
+    assert found == [] and untaught == ["step 2: await expect(this.signInPage.items).toHaveCount(3)"]
 
 
 @pytest.mark.parametrize("code, line", [
-    ('await expect(page).toHaveURL("/cart.php")', "URL | /cart.php"),
-    ("await expect(page.getByTestId('total')).toHaveText('$0')", "TEXT | <ref of getByTestId('total')> | $0"),
-    ("await shopPage.sizeSelect.selectOption(\"M\")", "SELECT | <ref of sizeSelect> | M"),
+    ('await expect(this.page).toHaveURL("/cart.php")', "URL | /cart.php"),
+    ("await expect(this.page.getByTestId('total')).toHaveText('$0')", "TEXT | <ref of getByTestId('total')> | $0"),
+    ("await this.shopPage.sizeSelect.selectOption(\"M\")", "SELECT | <ref of sizeSelect> | M"),
     ("await expect(shopPage.logo).not.toBeVisible()", ""),
     ("await signInPage.open()", "")])
 def test_code_is_translated_back_or_refused(code, line):

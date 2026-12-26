@@ -3,7 +3,7 @@
 This project reads a software requirements document and helps a test team use it:
 
 - **An assistant** answers questions about the document and cites the requirement ID behind every claim.
-- **Three agents** turn the requirements into test conditions, then test cases, then Playwright scripts. A person approves each stage.
+- **Three agents** turn the requirements into test conditions, then test cases, then Cucumber (BDD) scripts that run with Playwright. A person approves each stage.
 
 Everything runs on a laptop with **gemma4:e4b through Ollama**. Claude or OpenAI can be switched on with your own key. The app under test is a public demo shop, described in [this requirements document](docs/Shop_demo_app_software_requirements.docx).
 
@@ -21,9 +21,9 @@ Requirements (Word) -> Agent 1 -> person -> Agent 2 -> person -> Agent 3 -> pers
 | Assistant | Answers questions from the document | An answer with its sources | [rag_assistant](src/rag_assistant/) |
 | Agent 1: requirement analysis | Decides **what** to test | A review file with test conditions, gaps and questions | [rag_assistant](src/rag_assistant/) |
 | Agent 2: test cases | Decides **how** to test it | An Excel with test cases and open items, plus a coverage report | [testcase_agent](src/testcase_agent/) |
-| Agent 3: scripts | Runs marked test cases in a browser | Playwright scripts and a report | [script_agent](src/script_agent/) |
+| Agent 3: scripts | Runs marked test cases in a browser | A Cucumber feature file per module with a scenario per test case, step definitions, page classes and a report | [script_agent](src/script_agent/) |
 
-**Example, requirement FR-01 (sign in):** Agent 1 lists "a user with an invalid password shows an error". A person approves it. Agent 2 writes test case `TC-FR01-02` with steps. A person marks it for automation. Agent 3 runs the steps in the shop and writes [this script](automation/tests/sign-in-and-session/tc-fr01-02.spec.ts).
+**Example, requirement FR-01 (sign in):** Agent 1 lists "a user with an invalid password shows an error". A person approves it. Agent 2 writes test case `TC-FR01-02` with steps. A person marks it for automation. Agent 3 runs the steps in the shop and writes a scenario in [this feature file](automation/features/sign-in-and-session.feature) with its [step definitions](automation/steps/sign-in-and-session.steps.ts).
 
 ## Rules all parts follow
 
@@ -151,7 +151,7 @@ uv run python -W ignore evals/retrieval_eval.py           # an eval; the others 
 | `rules/` | Test design rules, read on every run. [Add your team's rules](rules/README.md) |
 | `domains/` | What an e-commerce tester would think of. [Add a domain](domains/README.md) |
 | `testdata/` | Queries for test data from MySQL, and a demo database. [Set it up](docs/agent_flows.md#test-data-from-mysql-optional-agents-1-and-2) |
-| `automation/` | The Playwright project. [Script conventions](automation/CONVENTIONS.md) |
+| `automation/` | The Cucumber and Playwright project: features, step definitions, page classes. [Script conventions](automation/CONVENTIONS.md) |
 | `evals/` | Golden questions, eval scripts and dated results |
 | `tests/` | Unit tests |
 | `docs/` | Source documents, [step-by-step guide](docs/agent_flows.md), [findings](docs/findings.md), and the scope of the [assistant](docs/scope.md), [Agents 1 and 2](docs/scope_testcase_agent.md), [Agent 3](docs/scope_script_agent.md) and the [web page](docs/scope_ui.md) |

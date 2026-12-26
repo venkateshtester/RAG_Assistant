@@ -27,7 +27,7 @@ const PAGES = [
 // After a run: where its result is. [link text, address]
 const RESULT = {
   analyse: ["Review the analysis", "#/cases/review"], generate: ["See the test cases", "#/cases/list"], update: ["See the test cases", "#/cases/list"],
-  scripts: ["See the scripts", "#/scripts"], run_script: ["Open the Playwright report", "/report/"], eval: ["See the result", "#/evals"], index: ["See the documents", "#/documents"],
+  scripts: ["See the scripts", "#/scripts"], run_script: ["Open the test report", "/report/"], eval: ["See the result", "#/evals"], index: ["See the documents", "#/documents"],
   weekly: ["Download the report", "/api/files/"],  // the file name is in the log
 };
 

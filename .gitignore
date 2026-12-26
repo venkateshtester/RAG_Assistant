@@ -39,7 +39,9 @@ data/testcase_feedback.jsonl
 # Agent 3 (automation/): login details, installs, run output
 automation/.env
 automation/node_modules/
+automation/cucumber-report/
 automation/playwright-report/
+automation/.without/
 automation/test-results/
 automation/.mcp/
 data/script_runs/

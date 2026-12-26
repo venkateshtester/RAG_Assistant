@@ -127,7 +127,7 @@ Then the same approved conditions went through Agent 2 in three ways:
 
 With the values in its prompt, the model wrote them into expected results: "the list contains only Panasonic Mobile", although the shop has five Panasonic products. So the model is not told about the record, and code fills the Test Data column. One run each, and the first row replayed saved replies, so the size of the gap is uncertain.
 
-## 3. Agent 3: Playwright scripts
+## 3. Agent 3: test scripts (Cucumber since 2026-12-26, plain Playwright before)
 
 Ten test cases (sign-in, search, filter, sort, cart), run in a scratch copy before and after the speed work:
 
@@ -189,6 +189,13 @@ The same two new pairs failed every time. One is a missed difference: "Quantity 
 
 - The proof run costs 6 to 7 seconds per new script.
 - **S07 (filter by Mobile) is unstable.** gemma's first choice of a check is wrong every time, and the case works only when its second choice is the product count. When it does not work, the agent asks a person.
+
+### From plain Playwright to Cucumber (2026-12-26)
+
+Each module is now a feature file with one scenario per test case, with step definitions per module and the same page classes. Only the files that code writes and the test runner changed; the questions to the model did not.
+
+- **Same 18 cases, one run:** 18 right, 0 false passes, 4 of 4 traps caught, 554 s. All 9 generated features also pass together in one Cucumber run.
+- **Step definitions are shared, so three things needed care.** The same words with other code get their own step (R-S39). An edit in a step definition counts as an edit of every scenario that uses it (R-S10). The proof run works on a copy, so other scenarios keep their steps (R-S37).
 
 ### Pages that give the agent orders (2026-12-26)
 

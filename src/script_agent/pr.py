@@ -1,7 +1,7 @@
 """Open a draft pull request with the scripts that pass (PyGithub).
 
 Everything goes through the GitHub API: a new branch from the default branch, one commit for the shared
-files, one commit per script, then the PR. Your local branch and uncommitted work are not touched.
+files, one commit per feature file, then the PR. Your local branch and uncommitted work are not touched.
 """
 
 from __future__ import annotations
@@ -11,19 +11,21 @@ import os
 import re
 import subprocess
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
 from github import Auth, Github, InputGitTreeElement
 
+from script_agent.bdd import (Steps, definitions, hash_in, is_of, join_feature, scenario_in, scenario_of, script_text,
+                              split_feature, without_hash)
 from script_agent.cases import AutoCase, read_cases
-from script_agent.config import AUTOMATION, HASH, TestData, digest
+from script_agent.config import AUTOMATION, TestData, digest
 from script_agent.learn import RUNS, leaks, read_lines
-from script_agent.write import spec_path
 
 BRANCH = "agent3/scripts-"
-SHARED = ("pages/*.ts", "fixtures/test.ts", "data/test-data.json")  # what a script needs besides itself
+SHARED = ("pages/*.ts", "support/world.ts", "data/test-data.json")  # what a script needs besides its steps
 
 
 @dataclass
@@ -58,44 +60,74 @@ def blob_sha(content: str) -> str:
 
 def ready(record: dict, root: Path) -> str:
     """Why this script may not go into a PR, or '' when it may (R-S23)."""
-    path = root / record["script"] if record["script"] else None
     if record["status"] != "Passing":
         return record["status"]
-    if not path.exists():
-        return "The script file is gone"
-    first, _, rest = path.read_text().partition("\n")
-    if first != HASH + record["script_hash"] or digest(rest) != record["script_hash"]:
+    path, case = root / record["script"], record["case"]
+    if not (scenario := scenario_of(path, case)):
+        return "The scenario is gone"
+    if not hash_in(scenario) == digest(script_text(path, case)) == record["script_hash"]:
         return "Changed since the agent tested it"
     return ""
 
 
-def make_plan(xlsx: Path, on_github: dict[str, str], data: TestData, root: Path = AUTOMATION, runs: Path = RUNS) -> Plan:
-    """What the PR would hold. `on_github` is {path: blob sha} of the default branch."""
+def make_plan(xlsx: Path, on_github: dict[str, str], data: TestData, root: Path = AUTOMATION, runs: Path = RUNS,
+              read: Callable[[str], str] = lambda path: "") -> Plan:
+    """What the PR would hold. `on_github` is {path: blob sha} of the default branch, `read` gives a file's text there."""
     cases = {c.id: c for c in read_cases(xlsx, marked_only=False)[0]}
     marked = {c.id for c in read_cases(xlsx)[0]}
     latest = {r["case"]: r for r in read_lines(runs) if r["case"] in cases}
     problems = {i: ready(r, root) for i, r in latest.items()}
     repo_path = lambda p: f"{AUTOMATION.name}/{p.relative_to(root).as_posix()}"  # noqa: E731
 
-    def changed(paths: list[Path]) -> dict[str, str]:
-        files = {repo_path(p): p.read_text() for p in paths}
-        return {p: t for p, t in files.items() if on_github.get(p) != blob_sha(t)}
+    def changed(files: dict[Path, str]) -> dict[str, str]:
+        return {repo_path(p): t for p, t in files.items() if on_github.get(repo_path(p)) != blob_sha(t)}
 
-    scripts = {i: f for i, why in problems.items() if not why and (f := changed([root / latest[i]["script"]]))}
+    there = {p: read(p) for p in on_github if re.fullmatch(rf"{AUTOMATION.name}/features/[^/]+\.feature", p)}
+    scripts: dict[str, Path] = {}  # test case -> its feature file
+    for i, why in problems.items():
+        path = root / latest[i]["script"]
+        if not why and scenario_of(path, i) != scenario_in(there.get(repo_path(path), ""), i):
+            scripts[i] = path
     if not scripts:
         waiting = "; ".join(f"{i}: {why}" for i, why in problems.items() if why)
         raise ValueError("nothing to open: no passing script is new or different from GitHub" + (f" ({waiting})" if waiting else ""))
+    features = {path: feature_for(path, {i for i, p in scripts.items() if p == path}, there.get(repo_path(path), ""))
+                for path in sorted(set(scripts.values()))}
+    steps = Steps(root)
+    steps.keep([*features.values(), *(t for p, t in there.items() if p not in {repo_path(f) for f in features})])
+    if broken := [name_of(s) for t in there.values() for s in split_feature(t)[1]
+                  if hash_in(s) and not any(is_of(s, i) for i in scripts) and hash_in(s) != digest(steps.script(without_hash(s)))]:
+        raise ValueError(f"on GitHub, but its step definitions were changed or removed here: {'; '.join(broken)}. "
+                         "Run generate for it, or restore them, first")
+    shared = {p: p.read_text() for pattern in SHARED for p in sorted(root.glob(pattern))}
+    shared |= {p: text for p, text in steps.files.items() if definitions(text)}
     commits = []
-    if shared := changed([p for pattern in SHARED for p in sorted(root.glob(pattern))]):
-        commits.append(("Update page objects and fixtures for new scripts", shared))
-    commits += [(f"Add script {i}: {cases[i].title}", f) for i, f in sorted(scripts.items())]
-    done = {i for i, c in cases.items() if repo_path(spec_path(root, c)) in on_github} - set(scripts)
-    title = f"Agent 3: {len(scripts)} Playwright script(s) for {', '.join(sorted({cases[i].requirement_id for i in scripts}))}"
+    if files := changed(shared):
+        commits.append(("Update page classes and step definitions for new scripts", files))
+    commits += [(f"{path.stem}: scenarios {', '.join(sorted(i for i, p in scripts.items() if p == path))}", {repo_path(path): text})
+                for path, text in features.items()]
+    done = {i for i in cases if any(scenario_in(t, i) for t in there.values())} - set(scripts)
+    title = f"Agent 3: {len(scripts)} Cucumber scenario(s) for {', '.join(sorted({cases[i].requirement_id for i in scripts}))}"
     body = describe(cases, marked, latest, problems, sorted(scripts), done, xlsx.name)
     for text in [title, body, *(m for m, _ in commits), *(t for _, f in commits for t in f.values())]:
         if leaks(text, data):
             raise ValueError("a login detail is in the files or the PR text; nothing was sent (R-S25)")
     return Plan(title, body, commits)
+
+
+def name_of(scenario: str) -> str:
+    return next(line.partition(":")[2].strip() for line in scenario.splitlines() if re.match(r"\s*(Scenario|Example)", line))
+
+
+def feature_for(path: Path, sent: set[str], on_github: str) -> str:
+    """The module's feature file for the PR: the scenarios that passed and those already on GitHub, nothing else (R-S23)."""
+    head, scenarios = split_feature(path.read_text())
+    theirs = split_feature(on_github)[1] if on_github else []
+    is_sent = lambda s: any(is_of(s, i) for i in sent)  # noqa: E731
+    if lost := [s for s in theirs if not is_sent(s) and s not in scenarios]:
+        raise ValueError(f"on GitHub, but changed or missing here and not passing: {'; '.join(map(name_of, lost))} in {path.name}. "
+                         "Run generate for it, or restore it, first")
+    return join_feature(head, [s for s in scenarios if is_sent(s) or s in theirs])
 
 
 def cell(text: str) -> str:

@@ -103,8 +103,8 @@ def test_only_files_in_output_can_be_downloaded(web, folder, name):
     assert web.get(f"/api/files/{name}").status_code == 404
 
 
-def test_the_playwright_report_runs_in_a_box(web, folder):
-    report = folder / "automation" / "playwright-report"
+def test_the_test_report_runs_in_a_box(web, folder):
+    report = folder / "automation" / "cucumber-report"
     report.mkdir(parents=True)
     (folder / "automation" / ".env").write_text("PASSWORD=secret")
     (report / "index.html").write_text("<html><head></head>report</html>")

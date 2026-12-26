@@ -8,6 +8,7 @@ from openpyxl import Workbook, load_workbook
 
 from rag_assistant.llm import FakeLLMClient, LLMError, LLMReply, RunStopped
 from script_agent import pipeline
+from script_agent.bdd import Steps, definitions, edited_by_person, scenario_of, script_text, split_feature, statements, without
 from script_agent.cases import AutoCase, CaseStep, Doubt, check_case, read_cases, write_doubts
 from script_agent.config import Site, TestData
 from script_agent.explore import Action, CaseRun, Check, Explorer, StepRun, parse_lines, same_words
@@ -15,7 +16,7 @@ from script_agent.match import COMPARE, COVER, checks_differ, names_several, not
 from script_agent.mcp import Browser, BrowserError, Snapshot, locator_in
 from script_agent.pr import ready as pr_ready
 from script_agent.providers import make_client
-from script_agent.write import Pages, check_code, code_review, edited_by_person, key_action, property_name, spec, write_spec
+from script_agent.write import Pages, check_code, code_review, key_action, property_name, save_script, scenario_text
 
 SITE = Site("https://shop.test", {
     "bot_check_title": "Checking your browser", "page_names": {"/": "SignInPage"},
@@ -548,15 +549,21 @@ def ready_run():
                                                           "URL | /shop.php", "1 | OK"])[0]
 
 
+def script(run, pages) -> str:
+    """The scenario with its step definitions, as they would be on disk."""
+    steps = Steps(pages.root)
+    return steps.script(scenario_text(run, pages, steps, "t.xlsx"))
+
+
 def test_the_script_uses_page_objects_and_names_never_values(tmp_path):
     run = ready_run()
     pages = Pages(tmp_path, SITE)
-    text = spec(run, pages, "t.xlsx")
-    assert 'await signInPage.e2Input.fill(testData.VALID_EMAIL);' in text
+    text = script(run, pages)
+    assert 'await this.signInPage.e2Input.fill(testData.VALID_EMAIL);' in text
     assert 'url.pathname + url.search === "/shop.php"' in text
     assert "user@shop.test" not in text and '"demo"' not in text
     assert "readonly e2Input = this.page.getByTestId('e2-input');" in pages.sources["SignInPage"]
-    assert spec(run, pages, "t.xlsx") == text  # a second run reuses the locators
+    assert script(run, pages) == text  # a second run reuses the locators
     assert code_review(text, run, ["demo", "user@shop.test"]) == []
     assert code_review(text + "fill('demo')", run, ["demo"]) == ["a login detail is written in the script"]
 
@@ -567,17 +574,128 @@ def test_property_names():
     assert property_name("getByRole('heading', { name: '$0 total' })") == "n0TotalHeading"
 
 
+CART = "getByTestId('cart')"
+
+
+def put(root, id_, *steps, area="Cart", force=False):
+    """Write a script as the agent does. Each step: (action, expected, locator to click)."""
+    run = CaseRun(case(*[(a, e) for a, e, _ in steps], id=id_, area=area, title=id_),
+                  [StepRun(CaseStep(n, a, e), [Action("click", "/", loc)], [Check("visible", "/", CART)]) for n, (a, e, loc) in enumerate(steps, 1)])
+    (root / "pages").mkdir(exist_ok=True)
+    path, pages, code = pipeline.feature_path(root, run.case), Pages(root, SITE), Steps(root)
+    code.forget(path, id_)
+    scenario = scenario_text(run, pages, code, "t.xlsx")
+    save_script(path, run.case, scenario, code, force)
+    pages.save()
+    return path
+
+
+ADD, OPEN = ("Click Add", "The cart is shown", "getByTestId('add')"), ("Click Cart", "The cart is shown", "getByTestId('cart-link')")
+
+
+def test_a_module_is_one_feature_and_every_test_case_a_scenario_in_it(tmp_path):
+    """R-S39"""
+    path = put(tmp_path, "TC-FR01-01", ADD, area="Shopping cart")
+    assert put(tmp_path, "TC-FR01-02", OPEN, area="Shopping cart") == path
+    home = put(tmp_path, "TC-FR05-01", ADD, area="Home page")
+    assert [f.name for f in sorted((tmp_path / "features").iterdir())] == ["home-page.feature", "shopping-cart.feature"]
+    text = path.read_text()
+    assert text.startswith("@shopping-cart\nFeature: Shopping cart\n\n  # agent-hash: ") and text.count("Feature:") == 1
+    assert text.index("Scenario: TC-FR01-01") < text.index("Scenario: TC-FR01-02") and "TC-FR05-01" in home.read_text()
+    assert "  @TC-FR01-01 @FR-01 @positive\n  Scenario: TC-FR01-01" in text
+    assert "    # Step 1\n    When Click Add\n    Then The cart is shown\n" in text and "await" not in text
+    assert list(definitions((tmp_path / "steps" / "shopping-cart.steps.ts").read_text())) == ["Click Add", "The cart is shown", "Click Cart"]
+    assert "the application is open" in (tmp_path / "steps" / "common.steps.ts").read_text()
+    assert "get signInPage(): SignInPage" in (tmp_path / "support" / "world.ts").read_text()
+
+
+def test_a_new_version_takes_the_place_of_the_old_scenario_only(tmp_path):
+    path = put(tmp_path, "TC-1", ADD)
+    put(tmp_path, "TC-10", ADD)
+    path.write_text(path.read_text() + "\n  @mine\n  Scenario: my own\n    When I look\n")
+    others = split_feature(path.read_text())[1][1:]
+    put(tmp_path, "TC-1", OPEN)
+    head, scenarios = split_feature(path.read_text())
+    assert head == "@cart\nFeature: Cart\n" and scenarios[1:] == others and len(scenarios) == 3
+    assert "Click Cart" in scenarios[0] and "Click Add" not in scenarios[0]
+
+
+def test_the_same_words_share_a_step_and_other_code_gets_other_words(tmp_path):
+    """R-S39: Cucumber refuses two definitions with the same words, also in two files."""
+    cart, checkout = put(tmp_path, "TC-1", ADD), put(tmp_path, "TC-2", ADD, area="Checkout")
+    assert not (tmp_path / "steps" / "checkout.steps.ts").exists()
+    put(tmp_path, "TC-3", ("Click Add", "The cart is shown", "getByTestId('add-from-list')"), area="Checkout")
+    assert "When Click Add (TC-3, step 1)\n" in scenario_of(checkout, "TC-3") and "When Click Add\n" in scenario_of(checkout, "TC-2")
+    assert "addFromList" in script_text(checkout, "TC-3") and "addFromList" not in script_text(cart, "TC-1")
+    assert not any(edited_by_person(p, i) for p, i in ((cart, "TC-1"), (checkout, "TC-2"), (checkout, "TC-3")))
+
+
+def test_a_new_version_leaves_no_old_step_behind_and_no_shared_one_out(tmp_path):
+    path = put(tmp_path, "TC-1", ADD)
+    put(tmp_path, "TC-2", ADD, OPEN)
+    file = tmp_path / "steps" / "cart.steps.ts"
+    file.write_text(file.read_text() + "\nWhen(/^my own (.+)$/, async function (this: ShopWorld, x: string) {\n  await mine(x);\n});\n")
+    put(tmp_path, "TC-2", ADD)
+    assert "Click Cart" not in file.read_text() and "Click Add" in file.read_text() and "my own" in file.read_text()
+    assert not edited_by_person(path, "TC-1") and not edited_by_person(path, "TC-2")
+
+
+def test_signs_that_mean_something_to_cucumber_are_escaped(tmp_path):
+    words = 'Enter 5/10 (max) in {qty} and "OK" \\ go'
+    path = put(tmp_path, "TC-1", (words, "Shown", "getByTestId('x')"))
+    source = (tmp_path / "steps" / "cart.steps.ts").read_text()
+    assert r'5\\/10 \\(max\\) in \\{qty\\}' in source and words in definitions(source)
+    assert "no step definition" not in script_text(path, "TC-1")
+    assert "no step definition for: Gone" in Steps(tmp_path).script("  Scenario: x\n    When Gone\n")
+
+
 def test_a_script_a_person_edited_is_kept(tmp_path):
-    """R-S10"""
-    f = tmp_path / "a.spec.ts"
-    write_spec(f, "one\n")
-    write_spec(f, "two\n")
-    assert not edited_by_person(f)
-    f.write_text(f.read_text() + "// mine\n")
+    """R-S10: an edit in the scenario or in a step definition it uses, and only for the test cases it touches."""
+    path = put(tmp_path, "TC-1", ADD)
+    put(tmp_path, "TC-2", ADD)
+    path.write_text(path.read_text().replace("Scenario: TC-1 TC-1", "Scenario: TC-1 my title"))
+    assert edited_by_person(path, "TC-1") and not edited_by_person(path, "TC-2")
     with pytest.raises(Exception, match="edited by hand"):
-        write_spec(f, "three\n")
-    write_spec(f, "three\n", force=True)
-    assert f.read_text().endswith("three\n")
+        put(tmp_path, "TC-1", OPEN)
+    put(tmp_path, "TC-1", OPEN, force=True)
+    assert not edited_by_person(path, "TC-1") and "Click Cart" in scenario_of(path, "TC-1")
+    file = tmp_path / "steps" / "cart.steps.ts"
+    file.write_text(file.read_text().replace("this.signInPage.cartLink.click()", "this.signInPage.cartLink.dblclick()"))
+    assert edited_by_person(path, "TC-1") and not edited_by_person(path, "TC-2")
+
+
+def test_the_proof_copy_changes_one_step_and_no_real_file(tmp_path):
+    """R-S37: step 3 has the words and the code of step 1; only step 3 loses its click."""
+    path = put(tmp_path, "TC-1", ADD, OPEN, ADD)
+    put(tmp_path, "TC-2", ADD)
+    before = {f: f.read_text() for f in tmp_path.rglob("*") if f.is_file()}
+    feature, extra = without(path, "TC-1", 3, "await this.signInPage.add.click();", tmp_path / ".without")
+    assert all(f.read_text() == t for f, t in before.items())
+    text = feature.read_text()
+    assert text.count("When Click Add\n") == 1 and text.count("(one action taken out)") == 1 and "TC-2" not in text
+    assert text.index("# Step 3") < text.index("(one action taken out)") and "Feature: Cart" in text
+    assert "click" not in extra.read_text() and "taken out to see" in extra.read_text()
+    with pytest.raises(ValueError, match="has no line"):
+        without(path, "TC-1", 2, "await nothing();", tmp_path / ".without")
+
+
+def test_the_code_of_a_step_is_found_by_its_number(tmp_path):
+    path = put(tmp_path, "TC-1", ADD, OPEN)
+    assert statements(script_text(path, "TC-1")) == {
+        1: ["await this.signInPage.add.click()", "await expect(this.signInPage.cart).toBeVisible()"],
+        2: ["await this.signInPage.cartLink.click()", "await expect(this.signInPage.cart).toBeVisible()"]}
+
+
+def cucumber(*steps):
+    return [{"elements": [{"steps": [{"keyword": "When ", "name": "x", "result": {"status": s, **({"error_message": m} if m else {})}} for s, m in steps]}]}]
+
+
+def test_only_a_scenario_that_ran_and_passed_counts():
+    """R-S11"""
+    assert pipeline.first_error(cucumber(("passed", ""), ("passed", ""))) == ""
+    assert pipeline.first_error(cucumber(("passed", ""), ("failed", "\x1b[31mexpect(x) failed"), ("skipped", ""))) == "expect(x) failed"
+    assert pipeline.first_error(cucumber(("undefined", ""))) == "step undefined: x"
+    assert "no scenario" in pipeline.first_error([])
 
 
 @pytest.mark.parametrize("error, status", [("", "Passing"), ("expect failed", "Failing")])
@@ -592,7 +710,7 @@ def test_the_whole_run_reports_what_playwright_said(tmp_path, monkeypatch, error
     monkeypatch.setattr(pipeline, "TRACES", tmp_path / "traces")
     monkeypatch.setattr(pipeline, "ORIGINALS", tmp_path / "originals")
     monkeypatch.setattr(pipeline, "type_check", lambda root: "")
-    monkeypatch.setattr(pipeline, "run_script", lambda script, root, times=2: error if times == 2 else "expect(locator) failed")
+    monkeypatch.setattr(pipeline, "run_script", lambda script, case_id, root, times=2, extra=None: error if times == 2 else "expect(locator) failed")
     x = excel(tmp_path / "t.xlsx", [("TC-1", 1, *ENTER, "Yes"), (None, 2, *CLICK, None)])
     wb = load_workbook(x)
     for r in (2, 3):
@@ -617,7 +735,7 @@ def test_an_unchanged_case_is_only_run_again(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "ORIGINALS", tmp_path / "originals")
     monkeypatch.setattr(pipeline, "type_check", lambda root: "")
     errors = []
-    monkeypatch.setattr(pipeline, "run_script", lambda script, root, times=2:
+    monkeypatch.setattr(pipeline, "run_script", lambda script, case_id, root, times=2, extra=None:
                         "expect(locator) failed" if times == 1 else errors.pop(0) if errors else "")
 
     def table(expected=CLICK[1]):
@@ -643,7 +761,7 @@ def test_an_unchanged_case_is_only_run_again(tmp_path, monkeypatch):
     errors.append("the button is gone")  # the page changed: explore again
     assert go(table())[1] == 6
     assert go(table(expected="The shop page is opened"))[1] == 6  # the test case changed
-    first.script.write_text(first.script.read_text() + "// mine\n")
+    first.script.write_text(first.script.read_text().replace("When Click", "And Click"))
     assert go(table())[0].status == "Edited by a person"
 
 
@@ -696,7 +814,7 @@ def test_a_part_nobody_can_find_is_asked_and_written_into_the_script(tmp_path):
     assert run.outcome == "ready" and run.steps[1].missing == ["a greeting"] and [c.kind for c in run.steps[1].checks] == ["url"]
     assert "not: a greeting" in run.doubts[0].text
     (tmp_path / "pages").mkdir()
-    assert "// NOT CHECKED (see Open items): a greeting" in spec(run, Pages(tmp_path, SITE), "t.xlsx")
+    assert "# NOT CHECKED (see Open items): a greeting" in script(run, Pages(tmp_path, SITE))
     assert pipeline.confidence(run, [], "Incomplete")[0] <= 80
 
 
@@ -740,23 +858,23 @@ def test_a_script_that_does_not_miss_its_last_action_is_incomplete(tmp_path, mon
     """R-S37"""
     copies = []
 
-    def run_script(script, root, times=2):
+    def run_script(script, case_id, root, times=2, extra=None):
         if times == 2:
             return ""
-        copies.append((script, script.read_text()))
+        copies.append((script, script.read_text() + extra.read_text()))
         return without
     root = project(tmp_path, monkeypatch, run_script)
     r = generate_one(tmp_path, root, Model([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"]), ENTER, CLICK)
     assert r.status == status and says in " ".join(r.reasons) and bool(r.doubts) == (without == "")
     [(copy, text)] = copies
-    assert ".click()" not in text and ".click()" in r.script.read_text() and copy != r.script and not copy.exists()
-    assert pr_ready({"status": r.status, "script": r.script.relative_to(root).as_posix(), "script_hash": r.script_hash}, root) == (
+    assert ".click()" not in text and ".click()" in script_text(r.script, "TC-1") and copy != r.script and not copy.exists()
+    assert pr_ready({"case": "TC-1", "status": r.status, "script": r.script.relative_to(root).as_posix(), "script_hash": r.script_hash}, root) == (
         "" if status == "Passing" else "Incomplete")
 
 
 def test_a_step_without_a_check_makes_the_script_incomplete(tmp_path, monkeypatch):
     """R-S35: it used to be Passing, with a comment in the script."""
-    root = project(tmp_path, monkeypatch, lambda script, root, times=2: "" if times == 2 else "expect(page) failed")
+    root = project(tmp_path, monkeypatch, lambda script, case_id, root, times=2, extra=None: "" if times == 2 else "expect(page) failed")
     llm = Model([FILLS, "YES", "UNCLEAR | what does ready mean?", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
     r = generate_one(tmp_path, root, llm, (ENTER[0], "The form is ready"), CLICK)
     assert r.status == "Incomplete" and r.script.exists() and "NOT CHECKED" in r.script.read_text()

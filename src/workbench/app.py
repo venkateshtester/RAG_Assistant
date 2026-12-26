@@ -27,7 +27,7 @@ from workbench.jobs import ROLES, Runner
 from workbench.store import Problem, one_line, output_file
 
 STATIC = Path(__file__).parent / "static"
-REPORT = Path("automation/playwright-report")
+REPORT = Path("automation/cucumber-report")
 # In its box the report has no browser storage, which it needs to start. This gives it an empty one.
 STORAGE = ("<script>try { localStorage } catch { Object.defineProperty(window, 'localStorage', "
            "{ value: { getItem: () => null, setItem() {}, removeItem() {} } }) }</script>")
@@ -77,7 +77,7 @@ def create_app(make_assistant: Callable | None = None, hosts: tuple[str, ...] = 
         if request.method not in ("GET", "HEAD") and "x-who" not in request.headers:
             return JSONResponse({"detail": "This request did not come from the workbench page."}, 403)
         response = await call_next(request)
-        # The Playwright report holds text from the tested site: it runs in a box without access to this page.
+        # The test report holds text from the tested site: it runs in a box without access to this page.
         response.headers["Content-Security-Policy"] = ("sandbox allow-scripts allow-popups" if request.url.path.startswith("/report")
                                                        else CSP)
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -251,10 +251,10 @@ def create_app(make_assistant: Callable | None = None, hosts: tuple[str, ...] = 
 
     @app.get("/report/{path:path}")
     def report(path: str) -> Response:
-        """The newest Playwright report. Made again by every run, so it is looked up each time."""
+        """The newest test report. Made again by every run, so it is looked up each time."""
         file = (REPORT / (path or "index.html")).resolve()
         if not file.is_relative_to(REPORT.resolve()) or not file.is_file():
-            raise Problem("There is no Playwright report yet. Run a script first.", 404)
+            raise Problem("There is no test report yet. Run a script first.", 404)
         if file.suffix == ".html":
             return HTMLResponse(file.read_text().replace("<head>", "<head>" + STORAGE, 1))
         return FileResponse(file)

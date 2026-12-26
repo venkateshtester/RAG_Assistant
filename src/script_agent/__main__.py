@@ -51,7 +51,7 @@ def write_output(name: str, text: str) -> Path:
 
 def pull_request(xlsx: Path, really: bool) -> int:
     repo = connect(write=really)
-    plan = make_plan(xlsx, github_files(repo), TestData.load())
+    plan = make_plan(xlsx, github_files(repo), TestData.load(), read=lambda p: repo.get_contents(p).decoded_content.decode())
     preview = write_output("pr", f"# {plan.title}\n\n{plan.body}")
     for message, files in plan.commits:
         print(f"commit: {message}\n" + "\n".join(f"  {p}" for p in files))
@@ -66,7 +66,7 @@ def pull_request(xlsx: Path, really: bool) -> int:
 
 
 def review(case: str, value: str, reason: str) -> int:
-    event = tag(case, value, reason, TestData.load(), lambda p: type_check(AUTOMATION) or run_script(p, AUTOMATION))
+    event = tag(case, value, reason, TestData.load(), lambda p, c: type_check(AUTOMATION) or run_script(p, c, AUTOMATION))
     print(f"Stored: {case} {value}, {len(event['examples'])} example(s) for the library")
     for u in event["untaught"]:
         print(f"  not learnable, the agent has no such line: {u}")

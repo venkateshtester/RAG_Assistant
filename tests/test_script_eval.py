@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "evals"))
 import script_eval as ev  # noqa: E402
 
 KEY = json.loads(ev.GOLDEN.read_text())["cases"]
-CASE = {"right": ["script"], "must_do": ["login-submit"], "must_check": ["/shop.php"]}
+CASE = {"id": "S01", "right": ["script"], "must_do": ["login-submit"], "must_check": ["/shop.php"]}
 CLICK = Action("click", "/", "getByTestId('login-submit-btn')")
 OPENED = Check("url", "/shop.php", value="/shop.php")
 
@@ -47,21 +47,19 @@ def test_verdicts(right, status, lacks, survived, expected):
     assert ev.verdict({"right": right}, status, lacks, survived)[0] == expected
 
 
-def test_sabotage_takes_out_the_last_such_line_and_puts_the_script_back(tmp_path, monkeypatch):
+def test_sabotage_takes_out_the_last_such_action_in_its_own_step(tmp_path, monkeypatch):
     monkeypatch.setattr(ev.Site, "load", lambda root: None)
     monkeypatch.setattr(ev, "Pages", lambda root, site: None)
     monkeypatch.setattr(ev, "action_code", lambda a, pages: "await p.go.click();")
-    script = tmp_path / "x.spec.ts"
-    script.write_text("await p.go.click();\nawait p.go.click();\ncheck\n")
     seen = []
 
-    def still_green(path, root):
-        seen.append(path.read_text())
+    def still_green(*args):
+        seen.append(args)
         return ""
-    assert ev.sabotage(CASE, run(([CLICK], [OPENED])), script, tmp_path, still_green) == ["click getByTestId('login-submit-btn')"]
-    assert seen == ["await p.go.click();\n// taken out to see whether the test notices\ncheck\n"]
-    assert script.read_text().count("click") == 2
-    assert ev.sabotage(CASE, run(([CLICK], [OPENED])), script, tmp_path, lambda *_: "expect failed") == []
+    twice, script = run(([CLICK], []), ([CLICK], [OPENED])), tmp_path / "x.feature"
+    assert ev.sabotage(CASE, twice, script, tmp_path, still_green) == ["click getByTestId('login-submit-btn')"]
+    assert seen == [(script, CASE["id"], 2, "await p.go.click();", tmp_path)]
+    assert ev.sabotage(CASE, twice, script, tmp_path, lambda *_: "expect failed") == []
 
 
 def test_scores_show_false_passes_even_when_there_are_none():

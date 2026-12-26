@@ -19,7 +19,7 @@ CASE_SECONDS = 600  # hard stop per test case
 SNAPSHOT_CHARS = 24_000  # page text sent to the model; a cut is always reported
 
 
-HASH = "// agent-hash: "  # first line of every generated script (R-S10)
+HASH = "# agent-hash: "  # above every generated scenario (R-S10)
 
 
 def digest(text: str) -> str:

@@ -12,7 +12,7 @@ Word file -> Agent 1 -> YOU review -> Agent 2 -> YOU review -> Agent 3 -> YOU re
 |---|---|---|
 | 1. Requirement analysis | Word file in `docs/` | `data/review/analysis_review.md` |
 | 2. Test cases | Approved requirements | `output/testcases-<stamp>.xlsx` and `output/coverage-<stamp>.xlsx` |
-| 3. Scripts | Excel rows with Automation = `Yes` | `automation/tests/` and `output/scripts-<stamp>.md` |
+| 3. Scripts | Excel rows with Automation = `Yes` | `automation/features/`, `automation/steps/` and `output/scripts-<stamp>.md` |
 
 **Not sure where you are?** This lists what each requirement needs next:
 ```bash
@@ -45,11 +45,11 @@ uv run python -m testcase_agent generate "FR-24 FR-06"
 #   YOU: in output/testcases-<stamp>.xlsx fill in Review, and answer the Open items (Status = Resolved)
 uv run python -W ignore -m testcase_agent update output/testcases-<stamp>.xlsx --author "Your name" --role PO
 
-# --- 4. Agent 3: Playwright scripts ---
+# --- 4. Agent 3: Cucumber scripts ---
 #   YOU: write Yes in the Automation column of the same Excel
 uv run python -m script_agent check output/testcases-<stamp>.xlsx
 uv run python -m script_agent generate output/testcases-<stamp>.xlsx
-#   YOU: read output/scripts-<stamp>.md and the scripts in automation/tests/
+#   YOU: read output/scripts-<stamp>.md and the features in automation/features/
 uv run python -m script_agent review TC-FR01-01 accepted                           # or minor-edit, rewrite
 uv run python -m script_agent pr                                                   # preview
 uv run --env-file automation/.env python -m script_agent pr --open                 # draft pull request
@@ -319,9 +319,16 @@ uv run python -m testcase_agent report
 
 ---
 
-## Agent 3: Playwright scripts
+## Agent 3: Cucumber scripts
 
-**Job:** run each marked test case in a browser and write a TypeScript script for it.
+**Job:** run each marked test case in a browser and write it as a Cucumber (BDD) test with Playwright.
+
+| File in `automation/` | Holds |
+|---|---|
+| `features/<module>.feature` | One feature file per module. Each test case is a scenario in it, in the words of the test case |
+| `steps/<module>.steps.ts` | The step definitions of the module |
+| `pages/<Name>Page.ts` | The page classes with the locators |
+| `support/` | Browser start and stop, and the link from steps to page classes |
 
 ### Step 1. Set up once
 ```bash
@@ -355,7 +362,7 @@ uv run python -m script_agent generate output/testcases-<stamp>.xlsx --cases TC-
 
 ### Step 5. Review the result (you)
 1. Read `output/scripts-<stamp>.md`: status, confidence and what to look at.
-2. Read the scripts in `automation/tests/`.
+2. Read the feature files in `automation/features/` and their code in `automation/steps/`.
 3. Answer rows of type `automation` in the Excel's **Open items** sheet, then run Step 4 again.
 4. If the agent cannot find a page a step names, add the page to `site_map` in `automation/conventions.json`.
 
@@ -385,7 +392,7 @@ uv run python -m script_agent review TC-FR01-01 accepted
 uv run python -m script_agent review TC-FR01-02 minor-edit --reason "the check was on every page"
 uv run python -m script_agent review TC-FR05-01 rewrite --reason "wrong page"
 ```
-Correct the script file **before** you tag it `minor-edit` or `rewrite`. The command runs the corrected script, then stores the original next to your version. Every 50 tags the example library is rebuilt, and the agent sees similar corrections in later runs.
+Correct the scenario or its step definitions **before** you tag it `minor-edit` or `rewrite`. The command runs the corrected script, then stores the original next to your version. Every 50 tags the example library is rebuilt, and the agent sees similar corrections in later runs.
 
 `uv run python -m script_agent examples` lists the library; `--refresh` rebuilds it now.
 
@@ -399,7 +406,9 @@ It shows the scripts produced, the acceptance rate at first review and which tes
 ```bash
 cd automation
 npm test                # or: npm run test:headed
-npm run report          # opens the Playwright report
+npx cucumber-js features/sign-in-and-session.feature    # one module
+npx cucumber-js --tags @TC-FR01-01              # one test case; also @FR-01, @negative
+npm run report          # opens the test report
 cd ..
 ```
 

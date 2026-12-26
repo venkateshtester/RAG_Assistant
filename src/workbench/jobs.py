@@ -64,6 +64,11 @@ def script_file(p: dict) -> str:
     return script_of(cases({"cases": [p.get("case")]})[0]).relative_to("automation").as_posix()
 
 
+def tag(p: dict) -> str:
+    from script_agent.bdd import tag_of
+    return tag_of(cases({"cases": [p.get("case")]})[0])
+
+
 def person(p: dict) -> list[str]:
     who = p["who"]
     if not who["name"] or who["role"] not in ROLES:
@@ -117,8 +122,8 @@ KINDS: dict[str, Kind] = {
     "scripts": Kind("Generate scripts", lambda p: [*PY, "-m", "script_agent", "generate", workbook(p),
                                                    *(["--cases", *cases(p)] if p.get("cases") else []),
                                                    *flags(p, "headed", "force", "fresh")], ("excel",), ok=(0, 1)),  # 1: a script fails
-    "run_script": Kind("Run script", lambda p: ["npx", "--no-install", "playwright", "test", script_file(p),
-                                                *flags(p, "headed")], cwd="automation"),
+    "run_script": Kind("Run script", lambda p: ["npx", "--no-install", "cucumber-js", script_file(p), "--tags", tag(p), "-p", "default",
+                                                *(["-p", "headed"] if p.get("headed") is True else [])], cwd="automation"),
     "tag": Kind("Store script review", tag_command),
     "weekly": Kind("Weekly script report", lambda p: [*PY, "-m", "script_agent", "report"]),
     "pr_preview": Kind("Preview pull request", lambda p: [*PY, "-m", "script_agent", "pr", workbook(p)]),

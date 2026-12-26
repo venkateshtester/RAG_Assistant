@@ -5,15 +5,15 @@ Written 2026-12-25 from the owner's answers. Design framework: `Design_System.md
 ## Layer 1: scope
 | Question | Answer |
 |---|---|
-| Who is the user, and what is their problem? | A tester with approved manual test cases. Turning each one into a Playwright script by hand is slow. |
-| Which outcome improves? | A marked test case becomes a running, reviewed-ready TypeScript script in minutes. |
+| Who is the user, and what is their problem? | A tester with approved manual test cases. Turning each one into an automated test by hand is slow. |
+| Which outcome improves? | A marked test case becomes a running, review-ready Cucumber scenario in minutes. |
 | Which part of the work does the AI handle? | Mapping each step to a page element, choosing what proves the expected result, and a second look at those checks. Code does the rest. |
 | How much may it do on its own? | Run the case on the demo shop and write files in `automation/`. When asked, it opens a draft PR on its own branch. It never commits to main, merges or emails. |
 
 ## Assumptions
 - **S1. Input:** Agent 2's Excel. `Yes` in the **Automation** column on a test case's first row marks the whole case, all its steps (owner). `Yes` on a later row alone does not count.
 - **S2. Approval:** `Automation = Yes` is enough; `Review = Accepted` is not needed. Open clarifications are shown in the report (owner).
-- **S3. Output:** Playwright with TypeScript in `automation/`: page objects, fixtures, `getByTestId` first (owner).
+- **S3. Output:** since 2026-12-26 BDD with Cucumber.js, TypeScript and Playwright in `automation/`: one feature file per module, one scenario per test case, step definitions per module, page classes, `getByTestId` first (owner). Before that: plain Playwright tests.
 - **S4. Doubts:** go to the Excel **Open items** sheet, type `automation`, raised for the Tester. No email (owner). An Answer there is used on the next run.
 - **S5. Model:** gemma4:e4b by default. A client may use Claude or OpenAI instead (owner). Same pipeline and same rules for all three; only the model behind it changes. Since 2026-12-25 this holds for all agents (`rag_assistant/providers.py`).
 - **S6. App:** a public demo shop, UI only. It shows a "Checking your browser" page for a few seconds. The agent waits for it and does nothing to get around it.
@@ -36,7 +36,7 @@ person reviews -> tag -> original + correction stored -> example library (every 
 - **Act:** snapshot, open, click, type, select, press key, read one element. Nothing else of MCP's 25 tools, and only on the shop's own site: a move to another site is blocked before the request is sent. (S6)
 - **Act on GitHub:** one draft PR, on a new branch, only on the command `pr --open` or `generate --pr`. The token needs this one repository only. (S10)
 - **Remember (examples):** a person's corrections, translated into the model's own answer lines; at most 3 similar ones per question. (S11)
-- **Remember:** page objects grow run by run. Each generated script carries a hash, so a script a person edited is never overwritten. (S3)
+- **Remember:** page classes and step definitions grow run by run. Each scenario carries a hash of itself and its step definitions, so a script a person edited is never overwritten. (S3)
 - **Coordinate:** one fixed LangGraph graph (owner decision, 2026-12-25; first built in plain Python). The model never chooses the next node. Limits: 15 steps, 2 retries per question, 10 minutes per case. An unchanged test case skips the model (`rerun`). (S8, S12)
 
 ## Layer 3: observe

@@ -2,10 +2,12 @@
 
 Agent 3 follows these, and so should people who edit its scripts.
 
-- **One file per test case:** `tests/<area>/<test-case-id>.spec.ts`. The test title starts with the test case ID.
-- **One `test.step` per manual step,** with the same number and words, so a failure points to the Excel row.
-- **Page objects** in `pages/<Name>Page.ts` hold locators. The agent adds locators above the marker line and changes nothing else, so your own methods are safe.
-- **Fixtures** in `fixtures/test.ts` give each test its page objects. This file is generated: do not edit it.
+- **One feature file per module:** `features/<module>.feature`. **Each test case is its own scenario** in it. The scenario name starts with the test case ID. `# Step 3` is step 3 in the Excel.
+- **Words of the test case:** `When` is the test step, `Then` is its expected result. No code and no locators in a feature.
+- **Tags:** requirement, type, module and test case, for example `@FR-01 @positive @sign-in-and-session @TC-FR01-01`.
+- **Step definitions** in `steps/<module>.steps.ts`. Two scenarios with the same words share one definition. If the same words need other code, the new step gets the test case behind it: `Click Add (TC-FR05-02, step 1)`.
+- **Page classes** in `pages/<Name>Page.ts` hold locators. The agent adds locators above the marker line and changes nothing else, so your own methods are safe.
+- **World and hooks** in `support/`: `world.ts` gives each step its page classes (generated: do not edit it), `hooks.ts` opens a fresh browser per scenario.
 - **Locators:** `getByTestId` first, then role and name. CSS only when Playwright finds nothing better; it lowers the confidence score.
 - **Test data** by name from `data/test-data.json`. Login details come from `.env`. No password in code.
 - **Checks:** `expect` with auto-wait. No `waitForTimeout`.

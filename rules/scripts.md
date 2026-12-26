@@ -1,4 +1,4 @@
-# Script rules (Agent 3: how to turn a test case into a Playwright script)
+# Script rules (Agent 3: how to turn a test case into a Cucumber scenario with Playwright step definitions)
 
 ## Enforced by code
 - **R-S01** [code] Only a test case with Automation = Yes on its first row is automated; that Yes covers all its steps.
@@ -10,7 +10,7 @@
 - **R-S07** [code] A test case whose last action has no accepted check gets no script, only an Open item.
 - **R-S08** [code] When the app does not show the expected result, no script is written to fit the app: it is reported as a possible defect for a person to decide.
 - **R-S09** [code] Locators come from Playwright MCP for an element that was really on the page; the model never writes a locator or code.
-- **R-S10** [code] A script a person has edited is never overwritten unless asked with --force.
+- **R-S10** [code] A script a person has edited is never overwritten unless asked with --force. The script is the scenario and the step definitions it uses; an edit in either counts.
 - **R-S11** [code] Every script is type-checked and run twice; a failing script is reported as failing and is never changed to pass.
 - **R-S12** [code] A value typed by the script that is neither in the test case nor in the test data list is reported as chosen by the agent.
 
@@ -36,8 +36,10 @@
 - **R-S37** [code] A newly written script is run once more with its last action taken out. When it still passes, it would not notice a broken feature: it is Incomplete, and the Tester is asked.
 - **R-S38** [code] When a link, a form or a pop-up leads to another site, the agent's browser stops it before the request is sent. Pictures, styles and scripts of other sites still load, because the shop needs them.
 
+- **R-S39** [code] Every module is one feature file and every test case one scenario in it; the code is in the module's step definitions. The same words with the same code share one definition; with other code the new step gets the test case and step number behind it, so an existing step never changes its meaning.
+
 ## Pull request, reviews and learning
-- **R-S23** [code] A pull request holds only scripts that passed and have not changed since, with the page objects, fixtures and test data they need; everything else is listed as not included.
+- **R-S23** [code] A pull request holds only scripts that passed and have not changed since, with the page classes, step definitions and test data they need; everything else is listed as not included. Scenarios that did not pass stay out of the module's feature file, with the step definitions only they use, and a scenario that is already on GitHub never loses its steps.
 - **R-S24** [code] A pull request is opened only when a person asks for it, always as a draft, on a new branch, one at a time; the agent never commits to the main branch and never merges.
 - **R-S25** [code] A login detail in any file or in the text stops the pull request, and stops a correction from being stored.
 - **R-S26** [code] A tag must match the file: accepted means unchanged, minor-edit means changed; a corrected script must pass twice before it is stored.

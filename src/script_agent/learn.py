@@ -5,7 +5,7 @@
   data/script_examples.json      examples made from corrections, rebuilt every 50 tags
 
 The model never writes TypeScript, so a correction is translated back into the lines the model does
-write: `expect(page).toHaveURL(... === "/cart.php")` becomes `URL | /cart.php`.
+write: `expect(this.page).toHaveURL(... === "/cart.php")` becomes `URL | /cart.php`.
 """
 
 from __future__ import annotations
@@ -17,7 +17,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from script_agent.config import AUTOMATION, HASH, TestData, digest
+from script_agent.bdd import hash_in, scenario_of, script_text, statements
+from script_agent.config import AUTOMATION, TestData, digest
 
 RUNS = Path("data/script_runs/runs.jsonl")
 FEEDBACK = Path("data/script_feedback.jsonl")
@@ -44,18 +45,6 @@ def leaks(text: str, data: TestData) -> bool:
 
 # ---- from TypeScript back to the model's own lines ---------------------------------------------------
 
-STEP = re.compile(r'^ *await test\.step\("(\d+)\. .*?", async \(\) => \{\n(.*?)^ {4}\}\);', re.M | re.S)
-
-
-def statements(script: str) -> dict[int, list[str]]:
-    """{step number: its statements}, comments left out."""
-    out = {}
-    for no, body in STEP.findall(script):
-        body = re.sub(r"^\s*//.*$", "", body, flags=re.M)
-        out[int(no)] = [" ".join(s.split()) for s in re.split(r";\s*(?:\n|$)", body) if s.strip()]
-    return out
-
-
 def _value(code: str) -> str:
     code = code.strip()
     if m := re.fullmatch(r"testData\.(\w+)", code):
@@ -71,6 +60,7 @@ def _element(code: str) -> str:
 
 def as_line(statement: str) -> str:
     """One statement as the model would write it, or '' when the agent has no such line."""
+    statement = re.sub(r"(?<=[ (])this\.(?=\w*[pP]age\b)", "", statement)
     if m := re.fullmatch(r"await expect\(page\)\.toHaveURL\((.+)\)", statement):
         address = re.search(r"[\"'`](/[^\"'`]*)[\"'`]", m[1])
         return f"URL | {address[1]}" if address else ""
@@ -114,38 +104,35 @@ def last_runs(path: Path = RUNS) -> dict[str, dict]:
     return {r["case"]: r for r in read_lines(path) if r["script_hash"]}
 
 
-def _original(record: dict, script: str, runs: Path) -> str:
+def _original(record: dict, path: Path, runs: Path) -> str:
     """What the agent wrote: the version whose hash is in the script's first line, else the last run's."""
-    first = script.partition("\n")[0]
-    wanted = first.removeprefix(HASH).strip() if first.startswith(HASH) else record["script_hash"]
-    for f in sorted(runs.parent.glob("*.ts"), reverse=True):
+    wanted = hash_in(scenario_of(path, record["case"])) or record["script_hash"]
+    for f in sorted(runs.parent.glob("*.txt"), reverse=True):
         if digest(text := f.read_text()) == wanted:
             return text
     raise ValueError(f"the agent's own version of {record['case']} is not in {runs.parent}")
 
 
-def tag(case_id: str, value: str, reason: str, data: TestData, test: Callable[[Path], str], root: Path = AUTOMATION,
+def tag(case_id: str, value: str, reason: str, data: TestData, test: Callable[[Path, str], str], root: Path = AUTOMATION,
         runs: Path = RUNS, feedback: Path = FEEDBACK) -> dict:
     """Store one review (R-S26). `test` runs the corrected script and returns its error, or ''."""
     record = last_runs(runs).get(case_id)
     if not record:
         raise ValueError(f"no script of {case_id} is on record: run generate for it first")
     path = root / record["script"]
-    if not path.exists():
-        raise ValueError(f"{path} does not exist")
-    text = path.read_text()
-    original = _original(record, text, runs)
-    corrected = text.partition("\n")[2] if text.startswith(HASH) else text
+    if not scenario_of(path, case_id):
+        raise ValueError(f"{path} has no scenario with the tag of {case_id}")
+    original, corrected = _original(record, path, runs), script_text(path, case_id)
     changed = corrected != original
     if value == "accepted" and changed:
-        raise ValueError(f"{path} was edited, so it is not accepted as written: use minor-edit or rewrite")
+        raise ValueError(f"{case_id} in {path} or its step definitions were edited, so it is not accepted as written: use minor-edit or rewrite")
     if value == "minor-edit" and not changed:
-        raise ValueError(f"{path} is unchanged: correct it first, or use accepted")
+        raise ValueError(f"{case_id} in {path} is unchanged: correct it first, or use accepted")
     if value == "rewrite" and not changed and not reason:
         raise ValueError("a rewrite without a corrected script needs --reason, or nothing can be learned from it")
     if leaks(corrected + reason, data):  # R-S25
         raise ValueError("a login detail is written out in the script or the reason: use testData instead")
-    if changed and (error := test(path)):  # a broken correction would teach a broken habit
+    if changed and (error := test(path, case_id)):  # a broken correction would teach a broken habit
         raise ValueError(f"the corrected script does not pass, so it was not stored: {data.mask(error)}")
     found, untaught = compare(original, corrected) if changed else ([], [])
     steps = {s["no"]: s for s in record["steps"]}

@@ -1,4 +1,4 @@
-// Agent 3: Playwright scripts. The list shows what is marked and how it went; the detail shows what a script really proves.
+// Agent 3: Cucumber scripts. The list shows what is marked and how it went; the detail shows what a script really proves.
 import { api, attempt, caseStatus, choice, dialog, empty, enc, fill, get, h, head, matches, needPerson, pill, plural, resultPill, run, search } from "../lib.js";
 
 const MEANING = {
@@ -41,13 +41,13 @@ export async function show([id]) {
       h("label", { class: "check" }, headed, "Show the browser while it works"), h("label", { class: "check" }, fresh, "Write every script anew, also for unchanged test cases")), "Generate")) run("scripts", { workbook: d.workbook, headed: headed.checked, fresh: fresh.checked });
   }
   return h("div", { class: "stack" },
-    head("Test scripts", "Mark the test cases you want automated. The agent tries each one in a real browser and writes a Playwright script that proves the expected result.",
+    head("Test scripts", "Mark the test cases you want automated. The agent tries each one in a real browser and writes a Cucumber scenario with step definitions that proves the expected result.",
       h("button", { class: "btn main", disabled: !marked.length, onclick: generate, test: "generate-scripts" }, marked.length ? `Generate ${plural(marked.length, "script")}` : "Mark a test case first"),
       h("a", { class: "btn", href: "/api/automation.zip", download: "", test: "download-project" }, "Download project")),
     h("div", { class: "row" }, h("div", { class: "grow" }, search("", (v) => { filter.text = v; draw(); }, "Search test cases")), choice([["marked", "Marked"], ["script", "With a script"], ["all", "All test cases"]], filter.which, (v) => { filter.which = v; draw(); }, "Show"),
       choice(d.all.map((n) => [n, n]), d.workbook, (v) => { chosen = v; dispatchEvent(new Event("refresh")); }, "Excel file"), count),
     h("div", { class: "card flush scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Automate", "ID", "Test case", "Test case status", "Script", ""].map((t) => h("th", {}, t)))), body)),
-    h("div", { class: "row" }, d.has_report && h("a", { class: "btn text", href: "/report/", target: "_blank" }, "Last Playwright report"), h("button", { class: "btn text", onclick: () => run("weekly") }, "Weekly report"),
+    h("div", { class: "row" }, d.has_report && h("a", { class: "btn text", href: "/report/", target: "_blank" }, "Last test report"), h("button", { class: "btn text", onclick: () => run("weekly") }, "Weekly report"),
       h("button", { class: "btn text", onclick: () => run("pr_preview", { workbook: d.workbook }) }, "Preview the pull request")));
 }
 

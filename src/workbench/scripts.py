@@ -1,7 +1,7 @@
 """Agent 3's results: per test case a status, what each step did and checked, the questions and the code.
 
 Sources: data/script_runs/runs.jsonl (one line per run), output/scripts-*.md (the words for each step)
-and the script itself in automation/tests/."""
+and the script itself: a scenario in automation/features/ with its step definitions in automation/steps/."""
 
 from __future__ import annotations
 
@@ -10,20 +10,21 @@ import re
 import zipfile
 from pathlib import Path
 
+from script_agent.bdd import edited_by_person, scenario_of, script_text, statements
 from script_agent.cases import AutoCase, read_cases
-from script_agent.config import AUTOMATION, HASH
-from script_agent.learn import FEEDBACK, RUNS, TAGS, last_runs, read_lines, statements
+from script_agent.config import AUTOMATION
+from script_agent.learn import FEEDBACK, RUNS, TAGS, last_runs, read_lines
 from script_agent.pipeline import case_hash
-from script_agent.write import edited_by_person, spec_path
+from script_agent.write import feature_path
 from workbench import sheet
 from workbench.store import OUTPUT, Problem
 
-ZIP = ("pages/*.ts", "tests/**/*.spec.ts", "fixtures/*.ts", "data/*.ts", "data/*.json", "*.json", "*.ts", "*.md", ".env.example")
+ZIP = ("pages/*.ts", "features/*.feature", "steps/*.ts", "support/*.ts", "data/*.ts", "data/*.json", "*.json", "*.js", "*.md", ".env.example")
 
 
 def script_of(case_id: str) -> Path:
-    """The script file of a test case, wherever its area folder is."""
-    found = sorted((AUTOMATION / "tests").glob(f"*/{re.sub(r'[^a-z0-9]+', '-', case_id.lower())}.spec.ts"))
+    """The feature file that has the scenario of a test case."""
+    found = [f for f in sorted((AUTOMATION / "features").glob("*.feature")) if scenario_of(f, case_id)]
     if not found:
         raise Problem(f"{case_id} has no script yet.", 404)
     return found[0]
@@ -35,11 +36,11 @@ def _records() -> tuple[dict, dict, dict]:
 
 
 def _row(c: AutoCase, marked: bool, not_ready: str, runs: dict, tags: dict, reports: dict) -> dict:
-    path, run = spec_path(AUTOMATION, c), runs.get(c.id)
+    path, run = feature_path(AUTOMATION, c), runs.get(c.id)
     report = reports.get(c.id, {})
     return {"id": c.id, "title": c.title, "requirement": c.requirement_id, "area": c.area, "type": c.type,
-            "case_status": c.status or "Draft", "marked": marked, "not_ready": not_ready, "has_script": path.exists(),
-            "edited": edited_by_person(path), "result": run["status"] if run else report.get("status", ""),
+            "case_status": c.status or "Draft", "marked": marked, "not_ready": not_ready, "has_script": bool(scenario_of(path, c.id)),
+            "edited": edited_by_person(path, c.id), "result": run["status"] if run else report.get("status", ""),
             "confidence": run["confidence"] if run else report.get("confidence"),
             "at": run["at"] if run else report.get("at", ""),
             "outdated": bool(run and run["case_hash"] != case_hash(c)),
@@ -53,7 +54,7 @@ def overview(name: str = "") -> dict:
     runs, _, tags = _records()
     reports = _reports()
     rows = [_row(c, c.id in marked, "; ".join(d.text for d in sheet.doubts(c)), runs, tags, reports) for c in cases]
-    return {"workbook": path.name, "all": sheet.names(), "cases": rows, "has_report": (AUTOMATION / "playwright-report/index.html").exists()}
+    return {"workbook": path.name, "all": sheet.names(), "cases": rows, "has_report": (AUTOMATION / "cucumber-report/index.html").exists()}
 
 
 def _reports() -> dict[str, dict]:
@@ -109,13 +110,13 @@ def show(case_id: str, name: str = "") -> dict:
     report = _reports().get(case_id, {"text": "", "file": "", "at": ""})
     try:
         file = script_of(case_id)
-        code = file.read_text()
+        code = script_text(file, case_id)
     except Problem:
         file, code = None, ""
     run = _records()[0].get(case_id)
     text = report["text"]
     error = re.search(r"^- Error:\n\n```\n(.*?)\n```", text, re.M | re.S)
-    return {**row, "workbook": path.name, "path": str(file) if file else "", "code": code.partition("\n")[2] if code.startswith(HASH) else code,
+    return {**row, "workbook": path.name, "path": str(file) if file else "", "code": code,
             "steps": _steps(case, text, code), "report": report["file"], "tags": TAGS, "error": error[1] if error else "",
             "reasons": run["reasons"] if run else re.findall(r"^- (?:Lower confidence|Note): (.+)$", text, re.M),
             "questions": [i for i in sheet.read(path)["items"] if i["cases"] == case_id and i["type"] == "automation"],
@@ -123,7 +124,7 @@ def show(case_id: str, name: str = "") -> dict:
 
 
 def project_zip() -> bytes:
-    """The Playwright project to run elsewhere: no login details, no installed packages, no run output."""
+    """The Cucumber project to run elsewhere: no login details, no installed packages, no run output."""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted({f for pattern in ZIP for f in AUTOMATION.glob(pattern) if f.is_file()}):
