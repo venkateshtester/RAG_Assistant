@@ -34,11 +34,12 @@ from script_agent import pipeline
 from script_agent.config import AUTOMATION, Site, TestData
 from script_agent.explore import Action, CaseRun
 from script_agent.providers import make_client
-from script_agent.write import Pages, action_code
+from script_agent.write import Pages, action_code, without
 
 GOLDEN = Path(__file__).parent / "script_golden.json"
 RESULTS = Path(__file__).parent / "results"
-GAVE = {"Passing": "script", "Clarification": "question", "Possible defect": "defect", "Failing": "broken script"}
+# Incomplete: there is a script, but it does not count before a person has answered.
+GAVE = {"Passing": "script", "Incomplete": "question", "Clarification": "question", "Possible defect": "defect", "Failing": "broken script"}
 VERDICTS = ["right", "FALSE PASS", "false alarm", "safe miss", "broken script", "not run"]
 
 
@@ -76,14 +77,6 @@ def missing(case: dict, run: CaseRun) -> list[str]:
     checks = [f"{c.locator} {c.value}" for s in run.steps for c in s.checks]
     return ([f"no action with {w!r}" for w in case["must_do"] if not any(has(w, x) for x in done)]
             + [f"no check of {w!r}" for w in case["must_check"] if not any(has(w, x) for x in checks)])
-
-
-def without(text: str, line: str) -> str:
-    """The script with the last such line taken out."""
-    before, found, after = text.rpartition(line)
-    if not found:
-        raise ValueError(f"the script has no line {line!r}")
-    return before + "// taken out by the eval" + after
 
 
 def sabotage(case: dict, run: CaseRun, script: Path, root: Path, run_script=pipeline.run_script) -> list[str]:

@@ -10,11 +10,12 @@ from rag_assistant.llm import FakeLLMClient, LLMError, LLMReply, RunStopped
 from script_agent import pipeline
 from script_agent.cases import AutoCase, CaseStep, Doubt, check_case, read_cases, write_doubts
 from script_agent.config import Site, TestData
-from script_agent.explore import Check, Explorer, parse_lines, same_words
-from script_agent.match import COMPARE, checks_differ, page_differs
+from script_agent.explore import Action, CaseRun, Check, Explorer, StepRun, parse_lines, same_words
+from script_agent.match import COMPARE, COVER, checks_differ, names_several, not_covered, page_differs, unchecked
 from script_agent.mcp import Browser, BrowserError, Snapshot, locator_in
+from script_agent.pr import ready as pr_ready
 from script_agent.providers import make_client
-from script_agent.write import Pages, check_code, code_review, edited_by_person, property_name, spec, write_spec
+from script_agent.write import Pages, check_code, code_review, edited_by_person, key_action, property_name, spec, write_spec
 
 SITE = Site("https://shop.test", {
     "bot_check_title": "Checking your browser", "page_names": {"/": "SignInPage"},
@@ -36,13 +37,17 @@ LOGIN = ('- heading "Sign in" [ref=e1]', '- textbox "Email" [ref=e2]', '- textbo
 
 
 class Model(FakeLLMClient):
-    """The fake model; it finds every check fitting (R-S32) unless a test gives `verdicts`."""
+    """The fake model; it finds every check fitting (R-S32) and every part checked (R-S36) unless a test
+    gives `verdicts` or `covers`."""
 
-    def __init__(self, replies, verdicts=()):
+    def __init__(self, replies, verdicts=(), covers=()):
         super().__init__(replies)
-        self.verdicts, self.compared = list(verdicts), []
+        self.verdicts, self.compared, self.covers = list(verdicts), [], list(covers)
 
     def chat(self, system, user, schema=None, history=None):
+        if system == COVER:
+            expected = user.split("EXPECTED RESULT: ")[1].split("\n")[0]
+            return LLMReply(text=self.covers.pop(0) if self.covers else f"{expected} | 1", model="fake")
         if system != COMPARE:
             return super().chat(system, user, schema, history)
         self.compared.append(user)
@@ -309,7 +314,8 @@ def test_code_compares_quotes_numbers_and_pages_and_leaves_the_rest_to_the_model
     empty = Check("text", "/", "getByTestId('m')", "Your Cart is Empty")
     assert result('"Your Cart is Empty" is shown', empty) == ""
     assert result('The "Start Shopping" button is shown', Check("visible", "/", "getByTestId('start-shopping-btn')")) == ""
-    assert "not checked" in result('"Total" and "Your Cart is Empty" are shown', empty)
+    assert "not checked" in result('"Total" is shown', empty)
+    assert result('"Total" and "Your Cart is Empty" are shown', empty) == ""  # the missing one: unchecked()
     assert "another number" in result("The total $25 is shown", Check("text", "/", "x", "Total: $0"))
     assert result("The total 1,000 is shown", Check("text", "/", "x", "Total: 1000")) is None
     assert result("The cart page is opened", Check("url", "/cart.php", value="/cart.php")) == ""
@@ -586,7 +592,7 @@ def test_the_whole_run_reports_what_playwright_said(tmp_path, monkeypatch, error
     monkeypatch.setattr(pipeline, "TRACES", tmp_path / "traces")
     monkeypatch.setattr(pipeline, "ORIGINALS", tmp_path / "originals")
     monkeypatch.setattr(pipeline, "type_check", lambda root: "")
-    monkeypatch.setattr(pipeline, "run_script", lambda script, root: error)
+    monkeypatch.setattr(pipeline, "run_script", lambda script, root, times=2: error if times == 2 else "expect(locator) failed")
     x = excel(tmp_path / "t.xlsx", [("TC-1", 1, *ENTER, "Yes"), (None, 2, *CLICK, None)])
     wb = load_workbook(x)
     for r in (2, 3):
@@ -611,7 +617,8 @@ def test_an_unchanged_case_is_only_run_again(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "ORIGINALS", tmp_path / "originals")
     monkeypatch.setattr(pipeline, "type_check", lambda root: "")
     errors = []
-    monkeypatch.setattr(pipeline, "run_script", lambda script, root: errors.pop(0) if errors else "")
+    monkeypatch.setattr(pipeline, "run_script", lambda script, root, times=2:
+                        "expect(locator) failed" if times == 1 else errors.pop(0) if errors else "")
 
     def table(expected=CLICK[1]):
         x = excel(tmp_path / "t.xlsx", [("TC-1", 1, *ENTER, "Yes"), (None, 2, CLICK[0], expected, None)])
@@ -638,6 +645,122 @@ def test_an_unchanged_case_is_only_run_again(tmp_path, monkeypatch):
     assert go(table(expected="The shop page is opened"))[1] == 6  # the test case changed
     first.script.write_text(first.script.read_text() + "// mine\n")
     assert go(table())[0].status == "Edited by a person"
+
+
+# ---- every part is checked, and the test notices (R-S35 to R-S37) --------------------------------------------
+
+def test_code_finds_the_numbers_and_messages_that_no_check_compares():
+    """R-S36"""
+    two = Check("text", "/", "getByTestId('count')", "2 items")
+    assert unchecked("The cart shows 2 items and the total $50", [two]) == ["$50"]
+    assert unchecked("The cart shows 2 items and the total $50", [two, Check("text", "/", "x", "Total: $50.00")]) == []
+    assert unchecked('"Saved" and "2 items" are shown', [two]) == ['"Saved"']
+    assert unchecked("The total $50 is shown", [Check("visible", "/", "getByTestId('row-50')")]) == ["$50"]  # an ID is no proof
+    assert unchecked("The total $50 is shown", [Check("visible", "/", "getByText('Total: $50')")]) == []
+    assert unchecked("A quantity of 11 is not accepted", [two]) == []
+
+
+def test_the_model_is_asked_only_when_several_things_are_named():
+    """R-S36"""
+    assert names_several("Image, name and price are present") and names_several("The page opens with 5 products")
+    assert not names_several('The message "Saved, and closed" is shown') and not names_several("The total $1,000 is shown")
+
+
+def test_the_models_answer_about_parts_is_read_with_care():
+    """R-S36"""
+    c = [Check("text", "/", "x", "Red Shirt"), Check("text", "/", "y", "Saved")]
+    reply = "- the name | 1\nthe price | NONE\na delivery date tomorrow | NONE\nthe image | 7"
+    assert not_covered(reply, "The image, the name and the price are shown", c) == ["the price", "the image"]
+    assert not_covered('the message "Saved" is shown | NONE', 'The message "Saved" is shown and the form closes', c) == []
+    assert not_covered("All fine!", "The name and the price are shown", c) is None
+
+
+def test_a_missing_part_is_asked_for_and_the_first_check_is_kept():
+    """R-S36: the second part may have been on the page before; it is no proof, only a check."""
+    step = ("Click the sign in button", "An error is shown and the heading stays")
+    wrong = ("Enter the valid email and a wrong password", "Fields hold the values")
+    replies = ["FILL | e3 | {{WRONG_PASSWORD}}", "YES", "CLICK | e4", "YES", "VISIBLE | e9", "VISIBLE | e1", "1 | OK"]
+    llm = Model(replies, covers=["An error | 1\nthe heading stays | NONE", "An error | 1\nthe heading stays | 2"])
+    run = Explorer(llm, FakeBrowser(), SITE, DATA).run(case(wrong, step))
+    assert run.outcome == "ready" and not run.doubts and run.steps[1].missing == []
+    assert [c.proves for c in run.steps[1].checks] == [True, False]
+    assert "the heading stays" in llm.calls[5]["user"]
+
+
+def test_a_part_nobody_can_find_is_asked_and_written_into_the_script(tmp_path):
+    """R-S35, R-S36"""
+    step = ("Click the sign in button", "The shop home page is opened and a greeting is shown")
+    llm = Model([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "UNCLEAR | no greeting", "1 | OK"],
+                covers=["home page is opened | 1\na greeting | NONE"])
+    run = Explorer(llm, FakeBrowser(), SITE, DATA).run(case(ENTER, step))
+    assert run.outcome == "ready" and run.steps[1].missing == ["a greeting"] and [c.kind for c in run.steps[1].checks] == ["url"]
+    assert "not: a greeting" in run.doubts[0].text
+    (tmp_path / "pages").mkdir()
+    assert "// NOT CHECKED (see Open items): a greeting" in spec(run, Pages(tmp_path, SITE), "t.xlsx")
+    assert pipeline.confidence(run, [], "Incomplete")[0] <= 80
+
+
+def test_the_action_taken_out_is_the_last_one_that_does_something():
+    """R-S37"""
+    def last(*actions, start="/"):
+        return key_action(CaseRun(None, [StepRun(CaseStep(1, "a", "e"), list(actions))]), start)
+    go, home, click = Action("open", "/", value="/cart.php"), Action("open", "/", value="/"), Action("click", "/", "x")
+    assert last(click, go) is click and last(home, go) is go and last(home) is None and last() is None
+
+
+def project(tmp_path, monkeypatch, run_script):
+    root = tmp_path / "automation"
+    (root / "data").mkdir(parents=True)
+    (root / "pages").mkdir()
+    (root / ".env").write_text("BASE_URL=https://shop.test\nVALID_EMAIL=user@shop.test\nVALID_PASSWORD=demo\n")
+    (root / "conventions.json").write_text(json.dumps(SITE.conventions))
+    (root / "data" / "test-data.json").write_text(json.dumps({n: {"env": n} for n in ("VALID_EMAIL", "VALID_PASSWORD")}))
+    for name in ("TRACES", "ORIGINALS"):
+        monkeypatch.setattr(pipeline, name, tmp_path / name)
+    monkeypatch.setattr(pipeline, "type_check", lambda root: "")
+    monkeypatch.setattr(pipeline, "run_script", run_script)
+    return root
+
+
+def generate_one(tmp_path, root, llm, *steps):
+    x = excel(tmp_path / "t.xlsx", [("TC-1" if n == 1 else None, n, *s, "Yes" if n == 1 else None) for n, s in enumerate(steps, 1)])
+    wb = load_workbook(x)
+    for r in range(2, len(steps) + 2):
+        wb.active.cell(r, 4, "Sign-in and session")
+    wb.save(x)
+    results, *_ = pipeline.generate(x, llm, root=root, say=lambda _: None, browser_factory=FakeBrowser)
+    return results[0]
+
+
+@pytest.mark.parametrize("without, status, says", [
+    ("Error: expect(page).toHaveURL failed", "Passing", ""),
+    ("", "Incomplete", "still passes without its last action"),
+    ("Error: page.goto: net::ERR_INTERNET_DISCONNECTED\nawait expect(page)", "Incomplete", "run generate again")])
+def test_a_script_that_does_not_miss_its_last_action_is_incomplete(tmp_path, monkeypatch, without, status, says):
+    """R-S37"""
+    copies = []
+
+    def run_script(script, root, times=2):
+        if times == 2:
+            return ""
+        copies.append((script, script.read_text()))
+        return without
+    root = project(tmp_path, monkeypatch, run_script)
+    r = generate_one(tmp_path, root, Model([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"]), ENTER, CLICK)
+    assert r.status == status and says in " ".join(r.reasons) and bool(r.doubts) == (without == "")
+    [(copy, text)] = copies
+    assert ".click()" not in text and ".click()" in r.script.read_text() and copy != r.script and not copy.exists()
+    assert pr_ready({"status": r.status, "script": r.script.relative_to(root).as_posix(), "script_hash": r.script_hash}, root) == (
+        "" if status == "Passing" else "Incomplete")
+
+
+def test_a_step_without_a_check_makes_the_script_incomplete(tmp_path, monkeypatch):
+    """R-S35: it used to be Passing, with a comment in the script."""
+    root = project(tmp_path, monkeypatch, lambda script, root, times=2: "" if times == 2 else "expect(page) failed")
+    llm = Model([FILLS, "YES", "UNCLEAR | what does ready mean?", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
+    r = generate_one(tmp_path, root, llm, (ENTER[0], "The form is ready"), CLICK)
+    assert r.status == "Incomplete" and r.script.exists() and "NOT CHECKED" in r.script.read_text()
+    assert "What exactly should the page show?" in r.doubts[0].text
 
 
 # ---- the model behind it (more in test_providers.py) ---------------------------------------------------------

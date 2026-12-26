@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -21,7 +22,8 @@ from script_agent.config import AUTOMATION, MAX_STEPS, Site, TestData
 from script_agent.explore import CaseRun, Explorer
 from script_agent.learn import Library, add_line, read_lines
 from script_agent.mcp import Browser, BrowserError
-from script_agent.write import Pages, code_review, digest, edited_by_person, spec, spec_path, write_spec
+from script_agent.write import (Pages, action_code, code_review, digest, edited_by_person, key_action, spec, spec_path, without,
+                                write_spec)
 
 TRACES = Path("data/traces")
 ORIGINALS = Path("data/script_runs")  # what the agent wrote, to compare with a person's corrections later
@@ -30,7 +32,7 @@ ORIGINALS = Path("data/script_runs")  # what the agent wrote, to compare with a 
 @dataclass
 class ScriptResult:
     case: AutoCase
-    status: str = ""  # Passing | Failing | Clarification | Possible defect | Edited by a person | Not run
+    status: str = ""  # Passing | Incomplete | Failing | Clarification | Possible defect | Edited by a person | Not run
     script: Path | None = None
     script_hash: str = ""  # of the script this run wrote and tested
     confidence: int = 0
@@ -49,6 +51,7 @@ def case_hash(case: AutoCase) -> str:
 def confidence(run: CaseRun, findings: list[str], status: str) -> tuple[int, list[str]]:
     """100 minus a fixed amount per known weakness. A guide for the reviewer, not a probability."""
     minus = [(20, f"step {s.step.no} has no check") for s in run.steps if not s.checks]
+    minus += [(20, f"step {s.step.no} does not check: {', '.join(s.missing)}") for s in run.steps if s.checks and s.missing]
     minus += [(10, f"step {s.step.no}: {s.weak}") for s in run.steps if s.weak]
     minus += [(5, f"step {s.step.no} needed {s.retries} more tries") for s in run.steps if s.retries]
     minus += [(10, f) for f in findings] + [(5, n) for n in run.notes]
@@ -69,14 +72,14 @@ def type_check(root: Path) -> str:
     return "" if r.returncode == 0 else (r.stdout or r.stderr).strip()[:600]
 
 
-def run_script(script: Path, root: Path) -> str:
-    """Run the script twice in a fresh browser (R-S11). Returns the error, or '' when both passed."""
-    r = _npx(["playwright", "test", str(script.relative_to(root)), "--repeat-each=2", "--reporter=json"], root)
+def run_script(script: Path, root: Path, times: int = 2) -> str:
+    """Run the script twice in a fresh browser (R-S11). Returns the error, or '' when it passed every time."""
+    r = _npx(["playwright", "test", str(script.relative_to(root)), f"--repeat-each={times}", "--reporter=json"], root)
     try:
         report = json.loads(r.stdout[r.stdout.index("{"):])
     except ValueError:
         return (r.stderr or r.stdout).strip()[:600] or "playwright gave no report"
-    if report["stats"]["expected"] == 2 and report["stats"]["unexpected"] == 0:
+    if report["stats"]["expected"] == times and report["stats"]["unexpected"] == 0:
         return ""
     messages = [e.get("message", "") for e in report.get("errors", [])]
 
@@ -87,7 +90,21 @@ def run_script(script: Path, root: Path) -> str:
             for t in sp["tests"]:
                 messages.extend(e.get("message", "") for res in t["results"] for e in res.get("errors", []))
     walk(report)
-    return re.sub(r"\x1b\[[\d;]*m", "", (messages or ["the script did not pass twice"])[0])[:600]
+    return re.sub(r"\x1b\[[\d;]*m", "", (messages or ["the script did not pass every time"])[0])[:600]
+
+
+# How a test fails that has seen the difference. A page that did not load, or no report at all, proves nothing.
+NOTICED = re.compile(r"^(?!.*(page\.goto|net::)).*(expect\(|Timeout)", re.I | re.S)
+
+
+def run_without(script: Path, line: str, root: Path) -> str:
+    """Run a copy of the script once, with one action taken out (R-S37). Returns its error, or '' when it still passes."""
+    copy = script.with_name(script.name.replace(".spec.ts", ".without.spec.ts"))
+    try:
+        copy.write_text(without(script.read_text(), line))
+        return run_script(copy, root, times=1)
+    finally:
+        copy.unlink(missing_ok=True)
 
 
 def generate(xlsx: Path, llm, only: set[str] | None = None, root: Path = AUTOMATION, headed: bool = False,
@@ -152,7 +169,7 @@ class ScriptState(TypedDict, total=False):
 
 def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force: bool, fresh: bool, trace,
                 browser_factory):
-    """check_case -> rerun -> explore -> write -> test. A status set on the way means: stop."""
+    """check_case -> rerun -> explore -> write -> test -> prove. A status set on the way means: stop."""
     library = Library.load()
     last = {r["case"]: r for r in read_lines(ORIGINALS / "runs.jsonl")}
 
@@ -212,8 +229,31 @@ def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force
     def test(s: ScriptState) -> ScriptState:
         result = s["result"]
         result.error = type_check(root) or run_script(s["path"], root)
-        result.status = "Failing" if result.error else "Passing"
+        unproven = any(not st.checks or st.missing for st in result.run.steps)  # its question is in Open items (R-S35)
+        result.status = "Failing" if result.error else "Incomplete" if unproven else "Passing"
         result.confidence, result.reasons = confidence(result.run, s["findings"], result.status)
+        return {"result": result}
+
+    def prove(s: ScriptState) -> ScriptState:
+        """Would the test notice if the feature did nothing? Take its last action out: it must fail (R-S37)."""
+        result, run = s["result"], s["result"].run
+        action = key_action(run, site.conventions["sign_in"]["lands_on"] if run.signed_in else "/")
+        if action is None:
+            result.reasons.append("the case only looks at the page, so there was no action to take out as a proof")
+            return {"result": result}
+        started = time.monotonic()
+        error = run_without(s["path"], action_code(action, Pages(root, site)), root)
+        did = data.mask(f"{action.kind} {action.locator or action.value}")
+        trace({"event": "proof run", "case": s["case"].id, "without": did, "error": data.mask(error),
+               "seconds": round(time.monotonic() - started, 1)})
+        if not error:
+            result.status, result.confidence = "Incomplete", max(0, result.confidence - 50)
+            result.reasons.append(f"the script still passes without its last action ({did})")
+            run.doubt("proof run", f"The script still passes when its last action is taken out ({did}), so it would not notice "
+                                   "a broken feature. What is different on the page only after that action?")
+        elif not NOTICED.search(error):  # not proven is not passing; no question for the Tester, only another run
+            result.status = "Incomplete"
+            result.reasons.append(f"the proof run without the last action ended with another error, run generate again: {data.mask(error)[:150]}")
         return {"result": result}
 
     g = StateGraph(ScriptState)
@@ -222,12 +262,14 @@ def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force
     g.add_node("explore", explore)
     g.add_node("write", write)
     g.add_node("test", test)
+    g.add_node("prove", prove)
     g.add_edge(START, "check_case")
     g.add_conditional_edges("check_case", lambda s: END if s["result"].status else "rerun", ["rerun", END])
     g.add_conditional_edges("rerun", lambda s: END if s["result"].status else "explore", ["explore", END])
     g.add_conditional_edges("explore", lambda s: END if s["result"].status else "write", ["write", END])
     g.add_edge("write", "test")
-    g.add_edge("test", END)
+    g.add_conditional_edges("test", lambda s: END if s["result"].status == "Failing" else "prove", ["prove", END])
+    g.add_edge("prove", END)
     return g.compile()
 
 

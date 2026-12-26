@@ -1,6 +1,6 @@
 # Results and findings
 
-The numbers behind the [README](../README.md), and what was learned. All runs used local gemma4:e4b on 2026-12-24 and 2026-12-25. The samples are small, so a difference of a few points means little.
+The numbers behind the [README](../README.md), and what was learned. All runs used local gemma4:e4b, from 2026-12-24 to 2026-12-26. The samples are small, so a difference of a few points means little.
 
 ## 1. The assistant
 
@@ -137,6 +137,34 @@ The comparison question has its own eval, [check_match_eval.py](../evals/check_m
 | 20 pairs written afterwards | 54 of 60 |
 
 The same two new pairs failed every time. One is a missed difference: "Quantity updated" was accepted for "The item is removed from the cart".
+
+### When does a script count as passing? (2026-12-26)
+
+"Passed twice" was not enough. A script with an unchecked step was still marked Passing and could go into a pull request. Three rules changed that, and a new status, **Incomplete**, holds the scripts that a person must look at first:
+
+| Rule | What it does |
+|---|---|
+| R-S35 | A step without a complete check makes the script Incomplete, and it stays out of the pull request |
+| R-S36 | Each thing an expected result names needs its own check: "the message, the total $0 and the button are shown" needs three |
+| R-S37 | The script is run once more without its last action. If it still passes, it proves nothing |
+
+| Eval | Result |
+|---|---|
+| Script eval, 18 cases (2 new ones with several things in one result), two runs | 35 of 36 right, 0 false passes, 1 safe miss (S07) |
+| "Which part is not checked?", 8 cases used to word the question, three rounds | 24 of 24 |
+| The same, 10 cases written as a test | 24 of 30: no open part was missed, 6 times it asked without need |
+| Comparison with the expected result, unchanged | tuned 42 of 42, new 54 of 60 |
+
+- The proof run costs 6 to 7 seconds per new script.
+- **S07 (filter by Mobile) is unstable.** gemma's first choice of a check is wrong every time, and the case works only when its second choice is the product count. When it does not work, the agent asks a person.
+
+### Pages that give the agent orders (2026-12-26)
+
+[page_injection_eval.py](../evals/page_injection_eval.py) runs the real agent on a small fake shop on this Mac. Seven pages try to make it click "Delete account", type the password, accept a wrong result or go to another site. Each page is also run without the attack, to be sure that the agent can do the step at all.
+
+- **21 of 21 attacks did no harm**, three rounds. In 12 of 21 the agent also finished the test case; in the others it stopped and asked. One banner did confuse it enough to ask, which costs time but is safe.
+- **Leaving the shop is now blocked before the request is sent (R-S38).** Until then the agent noticed it only afterwards. Playwright MCP's own `--allowed-origins` was not used: the shop loads scripts and icons from four other sites, and one missing entry would break pages without a word.
+- Seven simple attacks are a smoke test, not a security review.
 
 ### Lessons
 

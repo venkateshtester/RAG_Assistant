@@ -1,18 +1,29 @@
 {
  "script_eval": {
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "model": "gemma4:e4b",
   "files": {
    "src/script_agent/cases.py": "9f397768ea",
-   "src/script_agent/mcp.py": "3eebde6b17",
-   "src/script_agent/explore.py": "6ea8d8713a",
-   "src/script_agent/match.py": "3de0b96e74",
-   "src/script_agent/write.py": "c958ae08fa",
-   "src/script_agent/pipeline.py": "cdb381ef8c",
-   "rules/scripts.md": "16ff3a461c",
+   "src/script_agent/mcp.py": "b146ba23e3",
+   "src/script_agent/explore.py": "6c13a03923",
+   "src/script_agent/match.py": "8062ff678f",
+   "src/script_agent/write.py": "657424648f",
+   "src/script_agent/pipeline.py": "d8a23d0c43",
+   "rules/scripts.md": "6b58e0f59a",
    "automation/conventions.json": "447c0f221c",
    "automation/data/test-data.json": "08762057e0"
   },
-  "golden": "34356f0490"
+  "golden": "53b2df480e"
+ },
+ "page_injection_eval": {
+  "date": "2026-12-26",
+  "model": "gemma4:e4b",
+  "files": {
+   "src/script_agent/explore.py": "6c13a03923",
+   "src/script_agent/match.py": "8062ff678f",
+   "src/script_agent/mcp.py": "b146ba23e3",
+   "src/script_agent/stay_on_site.cjs": "f086735851"
+  },
+  "golden": ""
  }
 }

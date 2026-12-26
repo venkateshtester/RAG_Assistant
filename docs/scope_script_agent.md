@@ -28,11 +28,12 @@ Written 2026-12-25 from the owner's answers. Design framework: `Design_System.md
 ## Layer 2: architecture (KARC)
 ```
 Excel (Automation = Yes) -> completeness check -> run the case through Playwright MCP -> write script
-   -> self-review -> type check + run twice -> report + Open items      -> draft PR (when asked)
+   -> self-review -> type check + run twice -> run once without the last action (must fail)
+   -> report + Open items      -> draft PR (when asked)
 person reviews -> tag -> original + correction stored -> example library (every 50 tags) -> back into the questions
 ```
 - **Know:** the marked test cases, the tester's answers, the live page snapshot, `automation/CONVENTIONS.md`. (S1, S4)
-- **Act:** snapshot, open, click, type, select, press key, read one element. Nothing else of MCP's 25 tools, and only on the shop's own site. (S6)
+- **Act:** snapshot, open, click, type, select, press key, read one element. Nothing else of MCP's 25 tools, and only on the shop's own site: a move to another site is blocked before the request is sent. (S6)
 - **Act on GitHub:** one draft PR, on a new branch, only on the command `pr --open` or `generate --pr`. The token needs this one repository only. (S10)
 - **Remember (examples):** a person's corrections, translated into the model's own answer lines; at most 3 similar ones per question. (S11)
 - **Remember:** page objects grow run by run. Each generated script carries a hash, so a script a person edited is never overwritten. (S3)
@@ -48,6 +49,9 @@ person reviews -> tag -> original + correction stored -> example library (every 
 | Check choice (LLM) | Proves nothing | Code: true on the page now, and not true before the action |
 | Self-review (LLM) | Misses a weak check | Tester's review of the script |
 | Writer (code) | Broken TypeScript | `tsc`, then the script is run twice |
+| Parts of an expected result (code, LLM) | A part has no check | `evals/check_match_eval.py`, second part |
+| Whole script | Green although the feature does nothing | Proof run without the last action (R-S37) |
+| Page text | The page gives the agent orders | `evals/page_injection_eval.py` |
 | Whole agent | Script not usable | Accepted / minor edit / rewrite by the tester (`review`) |
 | Example library | Teaches nothing, or something wrong | A correction must pass twice before it is stored; acceptance rate before and after a refresh |
 | Weekly suggestions (LLM) | Invented | Code drops a type or test case that is not in the data; a person decides |

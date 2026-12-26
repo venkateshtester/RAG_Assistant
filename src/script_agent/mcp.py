@@ -23,6 +23,9 @@ from rag_assistant.providers import without_keys
 from script_agent.config import AUTOMATION, Site
 
 
+STAY = Path(__file__).with_name("stay_on_site.cjs")  # blocks a move to another site before it happens (R-S38)
+
+
 class BrowserError(Exception):
     """MCP or the page refused what was asked."""
 
@@ -78,11 +81,12 @@ class Browser:
         self.site, self.timeout, self._id = site, timeout, 0
         out = root / ".mcp"
         out.mkdir(exist_ok=True)
-        cmd = ["node_modules/.bin/playwright-mcp", "--isolated", "--browser", "chromium", "--output-dir", ".mcp"]
+        cmd = ["node_modules/.bin/playwright-mcp", "--isolated", "--browser", "chromium", "--output-dir", ".mcp",
+               "--init-page", str(STAY)]
         self._log = open(out / "server.log", "w")
         try:
             self._p = subprocess.Popen(cmd + ([] if headed else ["--headless"]), cwd=root, text=True,
-                                       env=without_keys(dict(os.environ)),
+                                       env={**without_keys(dict(os.environ)), "AGENT_SITE": site.base_url},
                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._log)
         except FileNotFoundError as e:
             raise BrowserError(f"Playwright MCP is not installed: run  npm install  in {root}/") from e

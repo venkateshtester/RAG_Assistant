@@ -122,6 +122,22 @@ def check_code(c: Check, pages: Pages) -> str:
             "value": f"await expect({target}).toHaveValue({value_code(c.value)});"}[c.kind]
 
 
+def without(text: str, line: str) -> str:
+    """The script with the last such line taken out."""
+    before, found, after = text.rpartition(line)
+    if not found:
+        raise ValueError(f"the script has no line {line!r}")
+    return before + "// taken out to see whether the test notices" + after
+
+
+def key_action(run: CaseRun, start: str) -> Action | None:
+    """The last thing the case does. Opening a page counts only when nothing else is done, and not when it is
+    the page the test starts on. None: the case only looks, so there is nothing to take out."""
+    done = [a for s in run.steps for a in s.actions]
+    other = [a for a in done if a.kind != "open"] or [a for a in done if a.value != start]
+    return other[-1] if other else None
+
+
 def one_line(text: str) -> str:
     return " ".join(text.split())
 
@@ -134,7 +150,9 @@ def spec(run: CaseRun, pages: Pages, source: str) -> str:
             *(f"      {line}" for line in setup), "    });"]
     for s in run.steps:
         code = [action_code(a, pages) for a in s.actions]
-        code += [check_code(c, pages) for c in s.checks] or [f"// NOT CHECKED (see Open items): {one_line(s.step.expected)}"]
+        code += [check_code(c, pages) for c in s.checks]
+        if left := [s.step.expected] if not s.checks else s.missing:
+            code.append(f"// NOT CHECKED (see Open items): {one_line(', '.join(left))}")
         body += [f"    await test.step({json.dumps(f'{s.step.no}. {one_line(s.step.action)}', ensure_ascii=False)}, async () => {{",
                  *(f"      {line}" for line in code), "    });"]
     text = "\n".join(body)

@@ -19,7 +19,7 @@ from rag_assistant.rules import load_rules, prompt_rules
 from script_agent.cases import AutoCase, CaseStep, Doubt
 from script_agent.config import CASE_SECONDS, MAX_RETRIES, SNAPSHOT_CHARS, Site, TestData
 from script_agent.learn import Library, prompt_text
-from script_agent.match import COMPARE, checks_differ, page_differs, readable
+from script_agent.match import COMPARE, COVER, checks_differ, names_several, not_covered, page_differs, readable, unchecked
 from script_agent.mcp import Browser, BrowserError, Snapshot, bare
 
 SYSTEM = """You help to run a manual test case in a browser, one step at a time. You see the page as a snapshot: first in full,
@@ -76,6 +76,7 @@ TALK_CHARS = 32_000  # a longer conversation starts again, so that it always fit
 ACT_LINES = "\nWhich actions do this step? Only lines with FILL, CLICK, SELECT, PRESS, OPEN, NONE or STUCK:"
 CHECK_LINES = "\nThe step is done. What proves the expected result? Only lines with URL, TEXT, VISIBLE, VALUE, MISMATCH or UNCLEAR:"
 NEWS_LINES = 10  # how many new lines a repeated question shows again
+MAX_CHECKS = 6  # lines of one CHECK reply that are used; a question about missing parts may need more than three
 LOOK_EVERY = 0.25  # seconds between two looks at a page that may still be changing
 REF = re.compile(r"\[ref=(\w+)\]")
 NAME = re.compile(r"^\{\{(\w+)\}\}$")
@@ -113,6 +114,7 @@ class StepRun:
     typed: list[tuple[str, str]] = field(default_factory=list)  # (ref, value) of every field filled
     retries: int = 0
     weak: str = ""  # the self-review's remark
+    missing: list[str] = field(default_factory=list)  # parts of the expected result that no check covers (R-S36)
 
     @property
     def proves(self) -> bool:
@@ -365,6 +367,7 @@ class Explorer:
             return True
         was = before.path if before else "none, the browser was just opened"
         why, disagrees = "", False
+        kept: list[Check] = []  # right, but not yet enough: a part of the expected result is still unchecked
         for attempt in range(MAX_RETRIES + 1):
             if attempt:
                 after = self.browser.snapshot()  # a late message may be there by now
@@ -397,16 +400,18 @@ class Explorer:
                                                   "Which element does it?") and self.verify(run, sr, before, redo=True))
                     break
                 if lines[0][0] == "MISMATCH":
-                    run.outcome = "mismatch"
+                    run.outcome, sr.missing = "mismatch", []
                     run.doubt(f"step {step.no} mismatch", f'Step {step.no} "{step.action}" should give "{step.expected}", but the '
                               f"agent saw something else on {after.path}: {reason}. Is this a defect, or is the test case wrong?")
                     return False
                 why = reason
                 break
             else:
-                for line in lines[:3]:
+                for line in lines[:MAX_CHECKS]:
                     try:
-                        check = self.confirm(line, after, before, bool(sr.actions) or before is None)
+                        # With a proof in hand, a further part may be something that was there before ("the user stays on the page").
+                        news = (bool(sr.actions) or before is None) and not any(c.proves for c in kept)
+                        check = self.confirm(line, after, before, news)
                     except BrowserError as e:
                         why = self.data.mask(str(e))
                         self.trace({"event": "check rejected", "case": run.case.id, "step": step.no, "line": line, "why": why})
@@ -422,17 +427,34 @@ class Explorer:
                 if sr.checks:
                     why = self.differs(sr, after)
                     if not why:
-                        return True
-                    disagrees, sr.checks = True, []
+                        disagrees, kept = False, list(sr.checks)
+                        sr.missing = self.not_checked(sr, after)
+                        if not sr.missing:
+                            return True
+                        why = f"nothing checks {', '.join(sr.missing)}"
+                        self.trace({"event": "part not checked", "case": run.case.id, "step": step.no, "parts": sr.missing})
+                        problem = (f"\n\nYour checks so far are right and are kept, but nothing checks this part of the expected result: "
+                                   f"{', '.join(sr.missing)}.\nWrite only the lines for that, one per part; it may have been on the page before. If the "
+                                   "page clearly shows something else instead, write MISMATCH | <what it shows>. If you cannot find it, write UNCLEAR | <why>.")
+                        sr.retries += 1
+                        continue
+                    disagrees, sr.checks = not kept, list(kept)
                     self.trace({"event": "check rejected", "case": run.case.id, "step": step.no, "why": why})
                     problem = (f"\n\nYour last check does not prove the expected result: {why}. Check what the test case expects: "
                                f"{step.expected}\nIf the page shows something else instead, write MISMATCH | <what it shows>.")
                     sr.retries += 1
                     continue
             problem = f"\n\nYour last check was rejected: {why}. Choose a different one, or write UNCLEAR | <why>."
+            if kept:
+                problem += f" Still not checked: {', '.join(sr.missing)}."
             if "already on the page" in why and before and (fresh := after.new_lines(before)):
                 problem += "\nNew or changed since the step:\n" + self.data.mask("\n".join(fresh[:NEWS_LINES]))
             sr.retries += 1
+        if kept:  # a script can be written, but it does not count as finished (R-S35, R-S36)
+            sr.checks = kept
+            run.doubt(f"step {step.no} part", f'Step {step.no} "{step.action}" expects "{step.expected}". The script checks a part of it, '
+                                              f"but not: {', '.join(sr.missing)}. Where on the page is that shown?")
+            return True
         run.doubt(f"step {step.no} check", f'Step {step.no} "{step.action}" expects "{step.expected}", but the agent found '
                                            f"no sure way to check it ({why}). What exactly should the page show?")
         # A setup step may go on unchecked; the last one may not, nor one where the page seems to disagree.
@@ -453,6 +475,20 @@ class Explorer:
             return ""
         m = re.search(r"^\W*FOUND\W+(.+)$", reply, re.M | re.I)
         return f"it shows something else ({m[1].strip()})" if m else "the comparison gave no clear answer"
+
+    def not_checked(self, sr: StepRun, after: Snapshot) -> list[str]:
+        """The parts of the expected result that no check covers (R-S36). Code finds messages and numbers;
+        the model is asked only when the result names several things."""
+        step = sr.step
+        if missing := unchecked(step.expected, sr.checks):
+            return missing
+        if not names_several(step.expected):
+            return []
+        about = self.about_page(after)
+        checks = "\n".join(f"{n}. {found(c, about)}" for n, c in enumerate(sr.checks, start=1))
+        reply = self.ask(COVER, f"STEP: {step.action}\nEXPECTED RESULT: {step.expected}\nCHECKS:\n{self.data.mask(checks)}", f"cover {step.no}")
+        parts = not_covered(reply, step.expected, sr.checks)
+        return [step.expected] if parts is None else parts
 
     def typed_only(self, run: CaseRun, sr: StepRun, before: Snapshot | None, after: Snapshot) -> bool:
         """The step only typed and expects only that the fields take it: read the fields, ask nobody (R-S29)."""

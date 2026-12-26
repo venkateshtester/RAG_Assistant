@@ -31,6 +31,10 @@
 - **R-S32** [prompt+code] A check must agree with the expected result of the test case, not only with the page. Code compares quoted messages, named pages (page_words in automation/conventions.json) and numbers; for the rest a separate question asks SAME or DIFFERENT. A quoted message or named page that is not there is a possible defect; any other disagreement is asked.
 - **R-S33** [code] A checkbox that lies under its own label is ticked by clicking that label, as a person does.
 - **R-S34** [code] When an element's text changed and the new text is a part of the old one ("25 products" became "5 products"), the script checks the whole text, not a part of it.
+- **R-S35** [code] A script with a step that is not fully checked is Incomplete, not Passing: it is kept, its question is in Open items, and it stays out of the pull request.
+- **R-S36** [prompt+code] Every separate thing an expected result names needs its own check. Code finds quoted messages and numbers; for a list or an "and" the model says which check proves which thing. What stays unchecked is asked.
+- **R-S37** [code] A newly written script is run once more with its last action taken out. When it still passes, it would not notice a broken feature: it is Incomplete, and the Tester is asked.
+- **R-S38** [code] When a link, a form or a pop-up leads to another site, the agent's browser stops it before the request is sent. Pictures, styles and scripts of other sites still load, because the shop needs them.
 
 ## Pull request, reviews and learning
 - **R-S23** [code] A pull request holds only scripts that passed and have not changed since, with the page objects, fixtures and test data they need; everything else is listed as not included.

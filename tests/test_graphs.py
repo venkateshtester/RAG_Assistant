@@ -62,7 +62,7 @@ def test_every_graph_has_the_nodes_the_readme_shows():
         {"plan", "rewrite", "retrieve", "answer", "check", "verify", "finish"},
         {"prepare", "ask_model", "apply_rules", "check_dependencies", "finish"},
         {"prepare", "write", "hand_over", "build_steps", "check_steps", "finish"},
-        {"check_case", "rerun", "explore", "write", "test"}]
+        {"check_case", "rerun", "explore", "write", "test", "prove"}]
 
 
 def test_the_step_limit_stops_a_routing_bug():

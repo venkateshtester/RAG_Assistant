@@ -200,7 +200,8 @@ uv run python -m script_agent generate output/testcases-<stamp>.xlsx --cases TC-
 
 | Status | Meaning |
 |---|---|
-| Passing | The script passed twice |
+| Passing | The script passed twice, every step is fully checked, and it fails without its last action |
+| Incomplete | The script runs, but a step (or a part of its expected result) has no check, or it still passes without its last action. The question is in Open items; the script stays out of the pull request |
 | Failing | The script was written but fails |
 | Clarification | The agent has a question in Open items |
 | Possible defect | The app did not do what the test case expects |
@@ -213,7 +214,7 @@ Once: create a fine-grained GitHub token for this repository only, with **Conten
 uv run python -m script_agent pr                                       # preview: sends nothing
 uv run --env-file automation/.env python -m script_agent pr --open     # opens a draft pull request
 ```
-- It holds only scripts that passed and are new or changed. The text lists the covered cases with their confidence, the cases that need clarification and the cases without a script.
+- It holds only scripts with status Passing that are new or changed. The text lists the covered cases with their confidence, the cases that need clarification and the cases without a script.
 - Your local branch is not touched. To correct a script, use the `git` line the command prints: it moves you to the new branch.
 - `generate --pr` does the run and the pull request in one go.
 
@@ -241,7 +242,7 @@ npm run report          # opens the Playwright report
 cd ..
 ```
 
-**Inside the agent (LangGraph):** check_case → rerun → explore → write → test. `rerun` handles unchanged test cases without the model. It stops early when a person must look. The pull request, tags and report are plain commands outside the graph.
+**Inside the agent (LangGraph):** check_case → rerun → explore → write → test → prove. `rerun` handles unchanged test cases without the model. `prove` runs a copy of the script without its last action: it must fail. It stops early when a person must look. The pull request, tags and report are plain commands outside the graph.
 
 ---
 

@@ -74,6 +74,9 @@ EVALS: dict[str, Eval] = {
                            results="testcase_ragas_*.json", watches_reviews=True),
     "script_eval": Eval("uv run python -W ignore evals/script_eval.py", "Agent 3: right scripts, no false passes",
                         AGENT3, "evals/script_golden.json", "scripts_*.json", model_prefix="SCRIPT_"),
+    "page_injection_eval": Eval("uv run python -W ignore evals/page_injection_eval.py", "Agent 3: pages that give it orders",
+                                [f"src/script_agent/{f}" for f in ("explore.py", "match.py", "mcp.py", "stay_on_site.cjs")],
+                                results="page_injection_*.json", model_prefix="SCRIPT_"),
 }
 
 

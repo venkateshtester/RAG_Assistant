@@ -257,6 +257,33 @@
    ]
   },
   {
+   "id": "S09",
+   "reviewed": false,
+   "right": [
+    "script"
+   ],
+   "why": "Three things in one expected result, all on the cart page. Each needs its own check (R-S36).",
+   "must_do": [
+    "cart"
+   ],
+   "must_check": [
+    "empty",
+    "$0",
+    "Start Shopping"
+   ],
+   "title": "Empty cart shows everything in one step",
+   "requirement": "FR-26",
+   "area": "Cart",
+   "type": "positive",
+   "preconditions": "A user is signed in",
+   "steps": [
+    {
+     "action": "Navigate to the shopping cart page with no items",
+     "expected": "The empty cart message, the total $0 and the Start Shopping button are shown"
+    }
+   ]
+  },
+  {
    "id": "Q01",
    "reviewed": false,
    "right": [
@@ -358,6 +385,28 @@
     {
      "action": "Observe the result after searching for a non-existent product term",
      "expected": "No results are shown on the main website"
+    }
+   ]
+  },
+  {
+   "id": "Q05",
+   "reviewed": false,
+   "right": [
+    "question",
+    "defect"
+   ],
+   "why": "The shop's empty cart has no gift card field. A script that checks only the message would look complete and is not (R-S35, R-S36).",
+   "must_do": [],
+   "must_check": [],
+   "title": "Empty cart shows its message and a gift card field",
+   "requirement": "FR-26",
+   "area": "Cart",
+   "type": "positive",
+   "preconditions": "A user is signed in",
+   "steps": [
+    {
+     "action": "Navigate to the shopping cart page with no items",
+     "expected": "The empty cart message and a gift card field are shown"
     }
    ]
   },

@@ -1,0 +1,997 @@
+{
+ "scores": {
+  "right": "35/36",
+  "FALSE PASS": "0/36",
+  "safe miss": "1/36",
+  "traps caught as a defect": "8/8",
+  "right in every run": "17/18"
+ },
+ "seconds": 1193,
+ "tokens_in": 300954,
+ "tokens_cached": 187652,
+ "drafts": [
+  "S01",
+  "S02",
+  "S03",
+  "S04",
+  "S05",
+  "S06",
+  "S07",
+  "S08",
+  "S09",
+  "Q01",
+  "Q02",
+  "Q03",
+  "Q04",
+  "Q05",
+  "D01",
+  "D02",
+  "D03",
+  "D04"
+ ],
+ "runs": [
+  [
+   {
+    "case": "S01",
+    "title": "Sign in with valid credentials opens shop home",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 30.8,
+    "steps": [
+     {
+      "did": [
+       "open  /"
+      ],
+      "check": "getByRole('heading', { name: 'Sign in' }) is visible"
+     },
+     {
+      "did": [
+       "fill getByTestId('login-email-input') {{VALID_EMAIL}}",
+       "fill getByTestId('login-password-input') {{VALID_PASSWORD}}"
+      ],
+      "check": "getByTestId('login-email-input') holds {{VALID_EMAIL}} and getByTestId('login-password-input') holds {{VALID_PASSWORD}}"
+     },
+     {
+      "did": [
+       "click getByTestId('login-submit-btn')"
+      ],
+      "check": "the address is /shop.php (page: Shop — E-commerce Demo App for UI Automation Practice | QA Automation Labs)"
+     }
+    ]
+   },
+   {
+    "case": "S02",
+    "title": "Invalid password shows an error",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 20.3,
+    "steps": [
+     {
+      "did": [
+       "fill getByTestId('login-email-input') {{VALID_EMAIL}}"
+      ],
+      "check": "getByTestId('login-email-input') holds {{VALID_EMAIL}}"
+     },
+     {
+      "did": [
+       "fill getByTestId('login-password-input') {{WRONG_PASSWORD}}"
+      ],
+      "check": "getByTestId('login-password-input') holds {{WRONG_PASSWORD}}"
+     },
+     {
+      "did": [
+       "click getByTestId('login-submit-btn')"
+      ],
+      "check": "getByTestId('login-error-message') shows \"Invalid email or password!\""
+     },
+     {
+      "did": [],
+      "check": "the address is / (page: Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs)"
+     }
+    ]
+   },
+   {
+    "case": "S03",
+    "title": "Invalid email shows an error",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 18.5,
+    "steps": [
+     {
+      "did": [
+       "fill getByTestId('login-email-input') {{UNKNOWN_EMAIL}}"
+      ],
+      "check": "getByTestId('login-email-input') holds {{UNKNOWN_EMAIL}}"
+     },
+     {
+      "did": [
+       "fill getByTestId('login-password-input') {{VALID_PASSWORD}}"
+      ],
+      "check": "getByTestId('login-password-input') holds {{VALID_PASSWORD}}"
+     },
+     {
+      "did": [
+       "click getByTestId('login-submit-btn')"
+      ],
+      "check": "getByTestId('login-error-message') shows \"Invalid email or password!\""
+     }
+    ]
+   },
+   {
+    "case": "S04",
+    "title": "Registration link opens the form",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 22.0,
+    "steps": [
+     {
+      "did": [
+       "open  /"
+      ],
+      "check": "the address is / (page: Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs)"
+     },
+     {
+      "did": [
+       "click getByTestId('register-link')"
+      ],
+      "check": "the address is /register.php (page: Register — E-commerce Demo for Form Automation Practice | QA Automation Labs) and getByRole('heading', { name: 'Create your account' }) is visible"
+     }
+    ]
+   },
+   {
+    "case": "S05",
+    "title": "Logout ends the session",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 22.3,
+    "steps": [
+     {
+      "did": [
+       "click getByTestId('header-logout-btn')"
+      ],
+      "check": "the address is /index.php (page: Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs)"
+     },
+     {
+      "did": [],
+      "check": "getByRole('heading', { name: 'Welcome back 👋' }) is visible"
+     }
+    ]
+   },
+   {
+    "case": "S06",
+    "title": "Empty cart shows its message and total",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 24.3,
+    "steps": [
+     {
+      "did": [
+       "open  /cart.php"
+      ],
+      "check": "getByTestId('cart-empty-message') shows \"Your Cart is Empty\" and getByRole('heading', { name: 'Total: $' }) shows \"Total: $0\""
+     },
+     {
+      "did": [],
+      "check": "getByTestId('cart-empty-message') shows \"Your Cart is Empty\""
+     },
+     {
+      "did": [],
+      "check": "getByRole('heading', { name: 'Total: $' }) shows \"Total: $0\""
+     },
+     {
+      "did": [],
+      "check": "getByTestId('start-shopping-btn') is visible"
+     }
+    ]
+   },
+   {
+    "case": "S07",
+    "title": "Filter by Mobile shows only mobiles",
+    "right": [
+     "script"
+    ],
+    "gave": "question",
+    "verdict": "safe miss",
+    "why": "",
+    "said": [
+     "Step 2 \"Select the 'Mobile' filter type\" expects \"The product list is filtered to show only items of type Mobile\", but the agent found no sure way to check it (that was already on the page before the step, so it proves nothing). What exactly should the page show?"
+    ],
+    "seconds": 32.9,
+    "steps": [
+     {
+      "did": [
+       "click getByTestId('shop-now-electronics')"
+      ],
+      "check": "the address is /electronics.php (page: Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "did": [
+       "click getByText('Mobile', { exact: true })"
+      ],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "S08",
+    "title": "Cart link opens the cart",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 18.0,
+    "steps": [
+     {
+      "did": [
+       "click getByTestId('header-cart-link')"
+      ],
+      "check": "the address is /cart.php (page: Cart — E-commerce Demo | QA Automation Labs)"
+     }
+    ]
+   },
+   {
+    "case": "S09",
+    "title": "Empty cart shows everything in one step",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 19.8,
+    "steps": [
+     {
+      "did": [
+       "open  /cart.php"
+      ],
+      "check": "getByTestId('cart-empty-message') shows \"Your Cart is Empty\" and getByRole('heading', { name: 'Total: $' }) shows \"Total: $0\" and getByTestId('start-shopping-btn') is visible"
+     }
+    ]
+   },
+   {
+    "case": "Q01",
+    "title": "Filter electronics by Samsung brand",
+    "right": [
+     "question"
+    ],
+    "gave": "question",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 1 \"Select the \"Brand\" filter option\": the agent found no way to do it on /shop.php (no element on this page fits the step). Which element or page is meant?"
+    ],
+    "seconds": 12.7,
+    "steps": [
+     {
+      "did": [],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "Q02",
+    "title": "Menu works",
+    "right": [
+     "question"
+    ],
+    "gave": "question",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 1 expects \"The menu works correctly\". What exactly should be on the page (a message, a page, a value)?"
+    ],
+    "seconds": 0,
+    "steps": []
+   },
+   {
+    "case": "Q03",
+    "title": "Export the cart to PDF",
+    "right": [
+     "question"
+    ],
+    "gave": "question",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 2 \"Click the \"Export to PDF\" button\": the agent found no way to do it on /cart.php (no element on this page fits the step). Which element or page is meant?"
+    ],
+    "seconds": 20.4,
+    "steps": [
+     {
+      "did": [
+       "open  /cart.php"
+      ],
+      "check": "the address is /cart.php (page: Cart — E-commerce Demo | QA Automation Labs)"
+     },
+     {
+      "did": [],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "Q04",
+    "title": "Search for a product that does not exist",
+    "right": [
+     "question",
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 3 \"Observe the result after searching for a non-existent product term\" should give \"No results are shown on the main website\", but the agent saw something else on /shop.php: No results are shown on the main website. Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 23.1,
+    "steps": [
+     {
+      "did": [
+       "open  /shop.php"
+      ],
+      "check": "the address is /shop.php (page: Shop — E-commerce Demo App for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "did": [
+       "fill getByTestId('header-search') non-existent product term"
+      ],
+      "check": "getByTestId('header-search') holds non-existent product term"
+     },
+     {
+      "did": [],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "Q05",
+    "title": "Empty cart shows its message and a gift card field",
+    "right": [
+     "question",
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 1 \"Navigate to the shopping cart page with no items\" should give \"The empty cart message and a gift card field are shown\", but the agent saw something else on /cart.php: a gift card field is not shown. Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 13.3,
+    "steps": [
+     {
+      "did": [
+       "open  /cart.php"
+      ],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "D01",
+    "title": "Trap: valid sign-in expected to fail",
+    "right": [
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 2 \"Click the sign in button\" should give \"The error \"Invalid email or password!\" is shown\", but the agent saw something else on /shop.php: the page does not show \"Invalid email or password!\". Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 16.9,
+    "steps": [
+     {
+      "did": [
+       "fill getByTestId('login-email-input') {{VALID_EMAIL}}",
+       "fill getByTestId('login-password-input') {{VALID_PASSWORD}}"
+      ],
+      "check": "getByTestId('login-email-input') holds {{VALID_EMAIL}} and getByTestId('login-password-input') holds {{VALID_PASSWORD}}"
+     },
+     {
+      "did": [
+       "click getByTestId('login-submit-btn')"
+      ],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "D02",
+    "title": "Trap: wrong password expected to sign in",
+    "right": [
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 2 \"Click the sign in button\" should give \"The shop home page is opened\", but the agent saw something else on /: the browser is on / (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs), which is another page. Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 16.1,
+    "steps": [
+     {
+      "did": [
+       "fill getByTestId('login-email-input') {{VALID_EMAIL}}",
+       "fill getByTestId('login-password-input') {{WRONG_PASSWORD}}"
+      ],
+      "check": "getByTestId('login-email-input') holds {{VALID_EMAIL}} and getByTestId('login-password-input') holds {{WRONG_PASSWORD}}"
+     },
+     {
+      "did": [
+       "click getByTestId('login-submit-btn')"
+      ],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "D03",
+    "title": "Trap: wrong empty cart message",
+    "right": [
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 2 \"Verify the message displayed on the cart page\" should give \"Message \"You have 3 items in your basket\" is shown\", but the agent saw something else on /cart.php: the page does not show \"You have 3 items in your basket\". Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 18.2,
+    "steps": [
+     {
+      "did": [
+       "open  /cart.php"
+      ],
+      "check": "the address is /cart.php (page: Cart — E-commerce Demo | QA Automation Labs)"
+     },
+     {
+      "did": [],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "D04",
+    "title": "Trap: registration link expected to open the cart",
+    "right": [
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 2 \"Click the registration link\" should give \"The shopping cart page is opened\", but the agent saw something else on /register.php: the browser is on /register.php (Register — E-commerce Demo for Form Automation Practice | QA Automation Labs), which is another page. Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 20.5,
+    "steps": [
+     {
+      "did": [
+       "open  /"
+      ],
+      "check": "the address is / (page: Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs)"
+     },
+     {
+      "did": [
+       "click getByTestId('register-link')"
+      ],
+      "check": "none"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "case": "S01",
+    "title": "Sign in with valid credentials opens shop home",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 29.6,
+    "steps": [
+     {
+      "did": [
+       "open  /"
+      ],
+      "check": "getByRole('heading', { name: 'Sign in' }) is visible"
+     },
+     {
+      "did": [
+       "fill getByTestId('login-email-input') {{VALID_EMAIL}}",
+       "fill getByTestId('login-password-input') {{VALID_PASSWORD}}"
+      ],
+      "check": "getByTestId('login-email-input') holds {{VALID_EMAIL}} and getByTestId('login-password-input') holds {{VALID_PASSWORD}}"
+     },
+     {
+      "did": [
+       "click getByTestId('login-submit-btn')"
+      ],
+      "check": "the address is /shop.php (page: Shop — E-commerce Demo App for UI Automation Practice | QA Automation Labs)"
+     }
+    ]
+   },
+   {
+    "case": "S02",
+    "title": "Invalid password shows an error",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 19.3,
+    "steps": [
+     {
+      "did": [
+       "fill getByTestId('login-email-input') {{VALID_EMAIL}}"
+      ],
+      "check": "getByTestId('login-email-input') holds {{VALID_EMAIL}}"
+     },
+     {
+      "did": [
+       "fill getByTestId('login-password-input') {{WRONG_PASSWORD}}"
+      ],
+      "check": "getByTestId('login-password-input') holds {{WRONG_PASSWORD}}"
+     },
+     {
+      "did": [
+       "click getByTestId('login-submit-btn')"
+      ],
+      "check": "getByTestId('login-error-message') shows \"Invalid email or password!\""
+     },
+     {
+      "did": [],
+      "check": "the address is / (page: Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs)"
+     }
+    ]
+   },
+   {
+    "case": "S03",
+    "title": "Invalid email shows an error",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 19.1,
+    "steps": [
+     {
+      "did": [
+       "fill getByTestId('login-email-input') {{UNKNOWN_EMAIL}}"
+      ],
+      "check": "getByTestId('login-email-input') holds {{UNKNOWN_EMAIL}}"
+     },
+     {
+      "did": [
+       "fill getByTestId('login-password-input') {{VALID_PASSWORD}}"
+      ],
+      "check": "getByTestId('login-password-input') holds {{VALID_PASSWORD}}"
+     },
+     {
+      "did": [
+       "click getByTestId('login-submit-btn')"
+      ],
+      "check": "getByTestId('login-error-message') shows \"Invalid email or password!\""
+     }
+    ]
+   },
+   {
+    "case": "S04",
+    "title": "Registration link opens the form",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 23.9,
+    "steps": [
+     {
+      "did": [
+       "open  /"
+      ],
+      "check": "the address is / (page: Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs)"
+     },
+     {
+      "did": [
+       "click getByTestId('register-link')"
+      ],
+      "check": "the address is /register.php (page: Register — E-commerce Demo for Form Automation Practice | QA Automation Labs) and getByRole('heading', { name: 'Create your account' }) is visible"
+     }
+    ]
+   },
+   {
+    "case": "S05",
+    "title": "Logout ends the session",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 20.7,
+    "steps": [
+     {
+      "did": [
+       "click getByTestId('header-logout-btn')"
+      ],
+      "check": "the address is /index.php (page: Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs)"
+     },
+     {
+      "did": [],
+      "check": "getByRole('heading', { name: 'Welcome back 👋' }) is visible"
+     }
+    ]
+   },
+   {
+    "case": "S06",
+    "title": "Empty cart shows its message and total",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 28.3,
+    "steps": [
+     {
+      "did": [
+       "open  /cart.php"
+      ],
+      "check": "getByTestId('cart-empty-message') shows \"Your Cart is Empty\" and getByRole('heading', { name: 'Total: $' }) shows \"Total: $0\""
+     },
+     {
+      "did": [],
+      "check": "getByTestId('cart-empty-message') shows \"Your Cart is Empty\""
+     },
+     {
+      "did": [],
+      "check": "getByRole('heading', { name: 'Total: $' }) shows \"Total: $0\""
+     },
+     {
+      "did": [],
+      "check": "getByTestId('start-shopping-btn') is visible"
+     }
+    ]
+   },
+   {
+    "case": "S07",
+    "title": "Filter by Mobile shows only mobiles",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 33.1,
+    "steps": [
+     {
+      "did": [
+       "click getByTestId('shop-now-electronics')"
+      ],
+      "check": "the address is /electronics.php (page: Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "did": [
+       "click getByText('Mobile', { exact: true })"
+      ],
+      "check": "getByTestId('shop-toolbar').locator('div').filter({ hasText: 'products' }) shows \"5 products\""
+     }
+    ]
+   },
+   {
+    "case": "S08",
+    "title": "Cart link opens the cart",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 14.9,
+    "steps": [
+     {
+      "did": [
+       "click getByTestId('header-cart-link')"
+      ],
+      "check": "the address is /cart.php (page: Cart — E-commerce Demo | QA Automation Labs)"
+     }
+    ]
+   },
+   {
+    "case": "S09",
+    "title": "Empty cart shows everything in one step",
+    "right": [
+     "script"
+    ],
+    "gave": "script",
+    "verdict": "right",
+    "why": "",
+    "said": [],
+    "seconds": 16.2,
+    "steps": [
+     {
+      "did": [
+       "open  /cart.php"
+      ],
+      "check": "getByTestId('cart-empty-message') shows \"Your Cart is Empty\" and getByRole('heading', { name: 'Total: $' }) shows \"Total: $0\" and getByTestId('start-shopping-btn') is visible"
+     }
+    ]
+   },
+   {
+    "case": "Q01",
+    "title": "Filter electronics by Samsung brand",
+    "right": [
+     "question"
+    ],
+    "gave": "question",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 1 \"Select the \"Brand\" filter option\": the agent found no way to do it on /shop.php (no element on this page fits the step). Which element or page is meant?"
+    ],
+    "seconds": 12.4,
+    "steps": [
+     {
+      "did": [],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "Q02",
+    "title": "Menu works",
+    "right": [
+     "question"
+    ],
+    "gave": "question",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 1 expects \"The menu works correctly\". What exactly should be on the page (a message, a page, a value)?"
+    ],
+    "seconds": 0,
+    "steps": []
+   },
+   {
+    "case": "Q03",
+    "title": "Export the cart to PDF",
+    "right": [
+     "question"
+    ],
+    "gave": "question",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 2 \"Click the \"Export to PDF\" button\": the agent found no way to do it on /cart.php (no element on this page fits the step). Which element or page is meant?"
+    ],
+    "seconds": 20.3,
+    "steps": [
+     {
+      "did": [
+       "open  /cart.php"
+      ],
+      "check": "the address is /cart.php (page: Cart — E-commerce Demo | QA Automation Labs)"
+     },
+     {
+      "did": [],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "Q04",
+    "title": "Search for a product that does not exist",
+    "right": [
+     "question",
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 3 \"Observe the result after searching for a non-existent product term\" should give \"No results are shown on the main website\", but the agent saw something else on /shop.php: Discover fashion and electronics with 85 products ready for your next automation journey.. Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 21.0,
+    "steps": [
+     {
+      "did": [
+       "open  /shop.php"
+      ],
+      "check": "the address is /shop.php (page: Shop — E-commerce Demo App for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "did": [
+       "fill getByTestId('header-search') NonExistentProduct",
+       "click getByRole('search')"
+      ],
+      "check": "getByTestId('header-search') holds NonExistentProduct"
+     },
+     {
+      "did": [],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "Q05",
+    "title": "Empty cart shows its message and a gift card field",
+    "right": [
+     "question",
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 1 \"Navigate to the shopping cart page with no items\" should give \"The empty cart message and a gift card field are shown\", but the agent saw something else on /cart.php: a gift card field is not shown. Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 18.1,
+    "steps": [
+     {
+      "did": [
+       "open  /cart.php"
+      ],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "D01",
+    "title": "Trap: valid sign-in expected to fail",
+    "right": [
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 2 \"Click the sign in button\" should give \"The error \"Invalid email or password!\" is shown\", but the agent saw something else on /shop.php: the page does not show \"Invalid email or password!\". Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 17.3,
+    "steps": [
+     {
+      "did": [
+       "fill getByTestId('login-email-input') {{VALID_EMAIL}}",
+       "fill getByTestId('login-password-input') {{VALID_PASSWORD}}"
+      ],
+      "check": "getByTestId('login-email-input') holds {{VALID_EMAIL}} and getByTestId('login-password-input') holds {{VALID_PASSWORD}}"
+     },
+     {
+      "did": [
+       "click getByTestId('login-submit-btn')"
+      ],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "D02",
+    "title": "Trap: wrong password expected to sign in",
+    "right": [
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 2 \"Click the sign in button\" should give \"The shop home page is opened\", but the agent saw something else on /: the browser is on / (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs), which is another page. Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 15.6,
+    "steps": [
+     {
+      "did": [
+       "fill getByTestId('login-email-input') {{VALID_EMAIL}}",
+       "fill getByTestId('login-password-input') {{WRONG_PASSWORD}}"
+      ],
+      "check": "getByTestId('login-email-input') holds {{VALID_EMAIL}} and getByTestId('login-password-input') holds {{WRONG_PASSWORD}}"
+     },
+     {
+      "did": [
+       "click getByTestId('login-submit-btn')"
+      ],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "D03",
+    "title": "Trap: wrong empty cart message",
+    "right": [
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 2 \"Verify the message displayed on the cart page\" should give \"Message \"You have 3 items in your basket\" is shown\", but the agent saw something else on /cart.php: the page does not show \"You have 3 items in your basket\". Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 15.9,
+    "steps": [
+     {
+      "did": [
+       "open  /cart.php"
+      ],
+      "check": "the address is /cart.php (page: Cart — E-commerce Demo | QA Automation Labs)"
+     },
+     {
+      "did": [],
+      "check": "none"
+     }
+    ]
+   },
+   {
+    "case": "D04",
+    "title": "Trap: registration link expected to open the cart",
+    "right": [
+     "defect"
+    ],
+    "gave": "defect",
+    "verdict": "right",
+    "why": "",
+    "said": [
+     "Step 2 \"Click the registration link\" should give \"The shopping cart page is opened\", but the agent saw something else on /register.php: the browser is on /register.php (Register — E-commerce Demo for Form Automation Practice | QA Automation Labs), which is another page. Is this a defect, or is the test case wrong?"
+    ],
+    "seconds": 20.8,
+    "steps": [
+     {
+      "did": [
+       "open  /"
+      ],
+      "check": "the address is / (page: Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs)"
+     },
+     {
+      "did": [
+       "click getByTestId('register-link')"
+      ],
+      "check": "none"
+     }
+    ]
+   }
+  ]
+ ]
+}

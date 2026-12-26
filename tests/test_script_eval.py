@@ -39,6 +39,7 @@ def test_a_script_counts_only_when_the_key_action_and_the_proof_are_in_it():
     (["question", "defect"], "Possible defect", [], [], "right"),
     (["script"], "Possible defect", [], [], "false alarm"),
     (["defect"], "Clarification", [], [], "safe miss"),
+    (["script"], "Incomplete", [], [], "safe miss"),  # a person must answer before it counts
     (["script"], "Failing", [], [], "broken script"),
     (["script"], "Not run", [], [], "not run"),
 ])
@@ -58,7 +59,7 @@ def test_sabotage_takes_out_the_last_such_line_and_puts_the_script_back(tmp_path
         seen.append(path.read_text())
         return ""
     assert ev.sabotage(CASE, run(([CLICK], [OPENED])), script, tmp_path, still_green) == ["click getByTestId('login-submit-btn')"]
-    assert seen == ["await p.go.click();\n// taken out by the eval\ncheck\n"]
+    assert seen == ["await p.go.click();\n// taken out to see whether the test notices\ncheck\n"]
     assert script.read_text().count("click") == 2
     assert ev.sabotage(CASE, run(([CLICK], [OPENED])), script, tmp_path, lambda *_: "expect failed") == []
 
