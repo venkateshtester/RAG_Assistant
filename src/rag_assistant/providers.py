@@ -8,7 +8,7 @@ Every client is wrapped in a Guard, which does three things around each call:
   3. adds up what was spent (spent() prints it; data/llm_usage.jsonl keeps it)
 
 Prompt caching: a model does not read again what is exactly the beginning of an earlier prompt. So the
-fixed instructions come first, and Agent 3 asks its questions about one page as one growing conversation
+fixed instructions come first, and Agent 4 asks its questions about one page as one growing conversation
 (history). Ollama does this by itself. Claude and OpenAI bill it at 5 to 10% of the input price, and
 charge 25% extra to store it, so the clients mark only what is sent again.
 
@@ -17,7 +17,7 @@ charge 25% extra to store it, so the clients mark only what is sent again.
     LLM_ALLOW_CLOUD=yes                          needed for anthropic and openai: cloud is off by default
     LLM_MAX_USD=2.00   LLM_MAX_CALLS=500         limits of one run in the cloud
     LLM_PRICE=2.00,10.00,0.10                    USD per 1M input,output,cached tokens, for a model not in PRICES
-    SCRIPT_LLM_PROVIDER / SCRIPT_LLM_MODEL       another choice for Agent 3 only
+    SCRIPT_LLM_PROVIDER / SCRIPT_LLM_MODEL       another choice for Agent 4 only
 
 The two cloud SDKs are optional: uv sync --extra cloud
 """
@@ -40,7 +40,7 @@ CLAUDE_MODEL = "claude-opus-5-6"
 MAX_TOKENS = 16_000  # includes the model's own thinking, so far above the few lines we need
 CLOUD = ("anthropic", "openai")
 USAGE_FILE = Path("data/llm_usage.jsonl")
-LOGIN_FILE = Path("automation/.env")  # the test account of Agent 3
+LOGIN_FILE = Path("automation/.env")  # the test account of Agent 4
 MAX_USD, MAX_CALLS = 2.00, 500
 
 # USD per 1M input, output and cached input tokens, standard rates, read on 2026-12-25 from the Claude model table and
@@ -294,7 +294,7 @@ _run: Budget | None = None  # one per process: every command is one run
 
 
 def choice(prefix: str = "") -> tuple[str, str]:
-    """(provider, model) from the environment. prefix "SCRIPT_" is Agent 3's own choice, if it has one."""
+    """(provider, model) from the environment. prefix "SCRIPT_" is Agent 4's own choice, if it has one."""
     provider = (os.environ.get("LLM_PROVIDER") or "ollama").lower()
     model = os.environ.get("LLM_MODEL", "")
     if own := prefix and os.environ.get(f"{prefix}LLM_PROVIDER", "").lower():

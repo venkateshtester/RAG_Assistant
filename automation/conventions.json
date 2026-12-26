@@ -29,5 +29,47 @@
     "password": "login-password-input",
     "submit": "login-submit-btn",
     "lands_on": "/shop.php"
-  }
+  },
+  "setups": [
+    {
+      "when": ["(a|the) user is logged in and has added one item to the cart", "(a|an|one) (product|item) (is|is present|has been( successfully)? added) (in|to) the (shopping )?cart", "a cart containing at least one item is visible"],
+      "do": [["open", "/product.php?id=21"], ["click", "add-to-cart-21"], ["open", "/cart.php"]],
+      "proof": { "path": "/cart.php", "shows": { "header-cart-count": "^1$", "cart-item-name-21": "\\w", "cart-qty-21": "^1$" } }
+    },
+    {
+      "when": ["(a|the) user has added multiple items to the cart", "(multiple|several|two) (products|items) are in the (shopping )?cart"],
+      "do": [["open", "/product.php?id=21"], ["click", "add-to-cart-21"], ["open", "/product.php?id=22"], ["click", "add-to-cart-22"], ["open", "/cart.php"]],
+      "proof": { "path": "/cart.php", "shows": { "cart-item-name-21": "\\w", "cart-item-name-22": "\\w" } }
+    },
+    {
+      "when": ["(a|an|one) (product|item) is in the (shopping )?cart with a quantity greater than (1|one)"],
+      "do": [["open", "/product.php?id=21"], ["click", "add-to-cart-21"], ["open", "/cart.php"], ["fill", "cart-qty-21", "2"], ["press", "Tab"], ["open", "/cart.php"]],
+      "proof": { "path": "/cart.php", "shows": { "cart-qty-21": "^2$" } }
+    },
+    {
+      "when": ["(a|the) user is on the (shopping )?cart page", "the (shopping )?cart is empty"],
+      "do": [["open", "/cart.php"]],
+      "proof": { "path": "/cart.php", "shows": { "cart-table": "Your Cart is Empty" } }
+    },
+    {
+      "when": ["the billing details collection screen is displayed", "(a|the) user is on the (address entry form|checkout page|billing (details )?(page|form))"],
+      "do": [["open", "/product.php?id=21"], ["click", "add-to-cart-21"], ["open", "/cart.php"], ["click", "proceed-to-checkout-btn"]],
+      "proof": { "path": "/checkout.php", "shows": { "order-total": "\\$[1-9]", "checkout-firstname-input": "^$" } }
+    },
+    {
+      "when": ["the shop (home )?page is (loaded|displayed)", "the shop header is visible"],
+      "do": [["open", "/shop.php"]],
+      "proof": { "path": "/shop.php", "shows": { "site-header": "" } }
+    },
+    {
+      "when": ["the electronics product listing page is displayed", "the product listing page is displayed with various electronics items"],
+      "do": [["open", "/electronics.php"]],
+      "proof": { "path": "/electronics.php", "shows": { "results-count": "^[1-9]\\d* products?$" } }
+    },
+    {
+      "when": ["the clothing catalog page is displayed", "the clothing filter interface is visible", "a category page is loaded with products", "the product listing page is displayed", "a list of products (with varying prices )?is displayed( on the product listing page)?"],
+      "do": [["open", "/mens-wear.php"]],
+      "proof": { "path": "/mens-wear.php", "shows": { "results-count": "^[1-9]\\d* products?$", "sort-select": "" } }
+    }
+  ]
 }

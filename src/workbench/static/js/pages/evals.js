@@ -3,7 +3,7 @@ import { empty, get, h, head, pill, plural, run } from "../lib.js";
 
 const STATE = { run: ["Due", "warn"], "fix first": ["Check the answer key first", "warn"], "up to date": ["Up to date", "good"] };
 const minutes = (s) => s < 90 ? `${s} seconds` : `${Math.round(s / 60)} minutes`;
-const AGENT = { RAG: "Ask the requirements", "Agent 1": "Requirement analysis", "Agent 2": "Test cases", "Agent 3": "Test scripts" };
+const AGENT = { RAG: "Ask the requirements", "Agent 1": "Requirement analysis", "Agent 2": "Test cases", "Agent 3": "Test execution", "Agent 4": "Test scripts" };
 
 export async function show() {
   const d = await get("/api/evals");

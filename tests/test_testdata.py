@@ -285,7 +285,7 @@ def test_agent_2_fills_the_test_data_column_and_R_Q04_the_model_never_sees_a_val
     assert [ws.cell(n, column).value for n in (2, 3)] == [tc.test_data, None]
     assert read_edited(xlsx)[tc.id]["test_data"] == tc.test_data  # an Edited case keeps it
     from script_agent.cases import read_cases
-    assert "LG Laptop" in read_cases(xlsx, marked_only=False)[0][0].test_data  # Agent 3 sees it
+    assert "LG Laptop" in read_cases(xlsx, marked_only=False)[0][0].test_data  # Agent 4 sees it
 
 
 def test_R_Q05_agent_2_writes_the_case_without_data_and_tells_the_tester(env):  # noqa: F811

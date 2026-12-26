@@ -24,6 +24,7 @@ from script_agent.config import AUTOMATION, MAX_STEPS, Site, TestData
 from script_agent.explore import CaseRun, Explorer
 from script_agent.learn import Library, add_line, read_lines
 from script_agent.mcp import Browser, BrowserError
+from script_agent.passed import not_passed
 from script_agent.write import Pages, action_code, code_review, digest, feature_path, key_action, save_script, scenario_text
 
 TRACES = Path("data/traces")
@@ -33,7 +34,7 @@ ORIGINALS = Path("data/script_runs")  # what the agent wrote, to compare with a 
 @dataclass
 class ScriptResult:
     case: AutoCase
-    status: str = ""  # Passing | Incomplete | Failing | Clarification | Possible defect | Edited by a person | Not run
+    status: str = ""  # Passing | Incomplete | Failing | Clarification | Possible defect | Edited by a person | Not executed | Not run
     script: Path | None = None
     script_hash: str = ""  # of the script this run wrote and tested
     confidence: int = 0
@@ -122,8 +123,10 @@ def run_without(script: Path, case_id: str, step: int, line: str, root: Path) ->
 
 
 def generate(xlsx: Path, llm, only: set[str] | None = None, root: Path = AUTOMATION, headed: bool = False,
-             force: bool = False, fresh: bool = False, say=print, browser_factory=Browser) -> tuple[list[ScriptResult], list[str], Path]:
+             force: bool = False, fresh: bool = False, say=print, browser_factory=Browser, need_pass: bool = True) -> tuple[list[ScriptResult], list[str], Path]:
+    """`need_pass=False` is for the eval only: its made-up test cases were never executed (R-S40)."""
     cases, warnings = read_cases(xlsx)
+    refused = not_passed(xlsx) if need_pass else {}
     if only:
         warnings += [f"{i}: not marked Yes in {xlsx.name}, so not automated" for i in sorted(only - {c.id for c in cases})]
         cases = [c for c in cases if c.id in only]
@@ -141,7 +144,7 @@ def generate(xlsx: Path, llm, only: set[str] | None = None, root: Path = AUTOMAT
     for case in cases:
         say(f"{case.id} {case.title}")
         start: ScriptState = {"case": case, "source": xlsx.name, "stamp": stamp, "path": feature_path(root, case),
-                              "result": ScriptResult(case)}
+                              "result": ScriptResult(case), "refused": refused.get(case.id, "")}
         stopped = ""
         try:
             result = graph.invoke(start, GRAPH_LIMITS)["result"]
@@ -150,9 +153,9 @@ def generate(xlsx: Path, llm, only: set[str] | None = None, root: Path = AUTOMAT
         results.append(result)
         trace({"event": "result", "case": case.id, "status": result.status, "confidence": result.confidence,
                "seconds": result.run.seconds if result.run else 0, "error": data.mask(result.error)})
-        if not result.kept:  # its last record still describes it
+        if not result.kept and result.status != "Not executed":  # its last record still describes it
             add_line(ORIGINALS / "runs.jsonl", record(result, stamp, xlsx, root, data))
-        say(f"  -> {result.status}" + (" (unchanged, only run again)" if result.kept else "") + (f", confidence {result.confidence}" if result.script else ""))
+        say(f"  -> {result.status}" + (f": {result.reasons[0]}" if result.status == "Not executed" else "") + (" (unchanged, only run again)" if result.kept else "") + (f", confidence {result.confidence}" if result.script else ""))
         if stopped:
             left = [c.id for c in cases[len(results):]]
             warnings.append(f"The run stopped at {case.id}: {stopped}" + (f" Not started: {', '.join(left)}" if left else ""))
@@ -177,6 +180,7 @@ class ScriptState(TypedDict, total=False):
     source: str
     stamp: str
     path: Path
+    refused: str  # why it may not be automated yet
     result: ScriptResult
     findings: list[str]
 
@@ -188,9 +192,11 @@ def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force
     last = {r["case"]: r for r in read_lines(ORIGINALS / "runs.jsonl")}
 
     def check(s: ScriptState) -> ScriptState:
-        """Code only, before a browser opens: is the case complete, and may its script be replaced?"""
+        """Code only, before a browser opens: is the case complete, and may its script be replaced, has it passed?"""
         result = s["result"]
-        if doubts := check_case(s["case"], MAX_STEPS):
+        if s["refused"]:  # R-S40
+            result.status, result.reasons = "Not executed", [s["refused"]]
+        elif doubts := check_case(s["case"], MAX_STEPS):
             result.status, result.doubts = "Clarification", doubts
         elif edited_by_person(s["path"], s["case"].id) and not force:
             result.status, result.script = "Edited by a person", s["path"]
@@ -317,7 +323,7 @@ def report(results: list[ScriptResult], warnings: list[str], xlsx: Path, model: 
 
 def save(results: list[ScriptResult], warnings: list[str], xlsx: Path, model: str, output: Path = Path("output")) -> Path:
     """Open items into the Excel, report into output/."""
-    ran = {r.case.id for r in results if r.status not in ("Edited by a person", "Not run") and not r.kept}
+    ran = {r.case.id for r in results if r.status not in ("Edited by a person", "Not executed", "Not run") and not r.kept}
     if ran:
         write_doubts(xlsx, ran, [d for r in results for d in r.doubts])
     path = output / f"scripts-{datetime.now():%Y-%m-%d-%H%M%S}.md"

@@ -25,7 +25,8 @@ from rag_assistant.providers import CLOUD, MAX_USD
 HERE = Path(__file__).parent
 EVALS = {"verifier": "Agent 2: checks test steps", "analysis": "Agent 1: lists test conditions",
          "oq_link": "Agent 1: links open questions", "answer": "Question answering",
-         "script": "Agent 3: writes test scripts (live shop, several minutes)"}
+         "execution": "Executes test cases (live shop, about 15 minutes)",
+         "script": "Agent 4: writes test scripts (live shop, several minutes)"}
 DEFAULT = ["verifier", "analysis", "oq_link"]
 
 

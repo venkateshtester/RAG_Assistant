@@ -11,6 +11,7 @@ import json
 import os
 import queue
 import re
+import shutil
 import subprocess
 import threading
 import time
@@ -23,6 +24,8 @@ from rag_assistant.providers import without_keys
 from script_agent.config import AUTOMATION, Site
 
 
+DOWNLOADING = re.compile(r'^- Downloading file (.+) \.\.\.$', re.M)
+DOWNLOADED = re.compile(r'^- Downloaded file (.+) to "([^"\n]+)"$', re.M)
 STAY = Path(__file__).with_name("stay_on_site.cjs")  # blocks a move to another site before it happens (R-S38)
 
 
@@ -58,6 +61,21 @@ class Snapshot:
         """The lines without refs, to compare two snapshots (refs change on a new page)."""
         return {bare(ln) for ln in self.lines}
 
+    def frames(self) -> list[str]:
+        """One ref from inside every frame on the page, frames within frames included. An empty frame has none."""
+        inside, refs = [], []  # indents of the frames whose first element is still to come
+        for ln in self.lines:
+            indent, ref = len(ln) - len(ln.lstrip()), re.search(r"\[ref=(\w+)\]", ln)
+            inside = [i for i in inside if indent > i]
+            if not ref:
+                continue
+            if inside:
+                refs.append(ref[1])
+                inside.pop()
+            if re.match(r"\s*- iframe\b", ln):
+                inside.append(indent)
+        return refs
+
     def new_lines(self, before: Snapshot | None) -> list[str]:
         old = before.seen() if before else set()
         return [ln.strip() for ln in self.lines if bare(ln) not in old]
@@ -79,6 +97,8 @@ def bare(line: str) -> str:
 class Browser:
     def __init__(self, site: Site, root: Path = AUTOMATION, headed: bool = False, timeout: float = 60):
         self.site, self.timeout, self._id = site, timeout, 0
+        self.root = root
+        self._started, self._files = 0, []  # downloads that began; (name, file) of the finished ones not yet taken
         out = root / ".mcp"
         out.mkdir(exist_ok=True)
         cmd = ["node_modules/.bin/playwright-mcp", "--isolated", "--browser", "chromium", "--output-dir", ".mcp",
@@ -134,6 +154,12 @@ class Browser:
         text = "\n".join(c.get("text", "") for c in result.get("content", []))
         if result.get("isError") or text.startswith("### Error"):
             raise BrowserError(" ".join(text.replace("### Error", "").split())[:300])
+        events = text.rpartition("\n### Events\n")[2] if "\n### Events\n" in text else ""
+        self._started += len(DOWNLOADING.findall(events))
+        for name, where in DOWNLOADED.findall(events):
+            self._started -= 1
+            # Only the name is used: the text comes from outside, and MCP saves in this one folder.
+            self._files.append((name, self.root / ".mcp" / Path(where).name))
         return text
 
     def snapshot(self) -> Snapshot:
@@ -197,6 +223,36 @@ class Browser:
 
     def press(self, key: str) -> None:
         self._call("browser_press_key", key=key)
+
+    def screenshot(self, to: Path) -> None:
+        """The whole page as a picture. MCP writes inside its own folder only, so the file is moved from there."""
+        shot = self.root / ".mcp" / "shot.png"
+        shot.unlink(missing_ok=True)
+        self._call("browser_take_screenshot", filename=".mcp/shot.png", fullPage=True)
+        if not shot.exists():
+            raise BrowserError("Playwright MCP saved no screenshot")
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(shot, to)
+
+    def downloads(self, wait: float = 30, begin: float = 3) -> list[tuple[str, Path]]:
+        """The finished downloads since the last call, as (name the site gave, file). Waits `begin` seconds for
+        one to start and `wait` seconds for it to finish."""
+        until, start = time.monotonic() + wait, time.monotonic() + begin
+        while time.monotonic() < until and (self._started > 0 or not self._files and time.monotonic() < start):
+            self.wait(0.25)
+            self._call("browser_snapshot")  # MCP reports a finished download with its next answer
+        if self._started > 0:
+            raise BrowserError(f"the download did not finish in {wait:.0f} s")
+        done, self._files = [(n, f) for n, f in self._files if f.is_file() and not f.is_symlink()], []
+        return done
+
+    def read(self, function: str, ref: str = "") -> dict:
+        """What a function of ours reads from the page. With a ref, the function gets that element: this is how
+        it runs inside a frame."""
+        found = re.search(r"### Result\n(.*?)(?:\n### |\Z)", self._call("browser_evaluate", function=function, **({"target": ref} if ref else {})), re.S)
+        if not found:
+            raise BrowserError("could not read the page")
+        return json.loads(found[1])
 
     def inspect(self, target: str) -> tuple[str, dict]:
         """An element's locator and what it shows now: {"text", "value", "visible"}."""

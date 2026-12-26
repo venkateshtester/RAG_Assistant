@@ -107,7 +107,7 @@ def make_plan(xlsx: Path, on_github: dict[str, str], data: TestData, root: Path 
     commits += [(f"{path.stem}: scenarios {', '.join(sorted(i for i, p in scripts.items() if p == path))}", {repo_path(path): text})
                 for path, text in features.items()]
     done = {i for i in cases if any(scenario_in(t, i) for t in there.values())} - set(scripts)
-    title = f"Agent 3: {len(scripts)} Cucumber scenario(s) for {', '.join(sorted({cases[i].requirement_id for i in scripts}))}"
+    title = f"Agent 4: {len(scripts)} Cucumber scenario(s) for {', '.join(sorted({cases[i].requirement_id for i in scripts}))}"
     body = describe(cases, marked, latest, problems, sorted(scripts), done, xlsx.name)
     for text in [title, body, *(m for m, _ in commits), *(t for _, f in commits for t in f.values())]:
         if leaks(text, data):
@@ -137,7 +137,7 @@ def cell(text: str) -> str:
 def describe(cases: dict[str, AutoCase], marked: set[str], latest: dict[str, dict], problems: dict[str, str],
              covered: list[str], done: set[str], source: str) -> str:
     """The PR text. Playwright's error text stays in the local report: it can hold page content."""
-    out = [f"Scripts written by Agent 3 from `{source}`. Each one passed twice. Nothing here is reviewed yet.", "",
+    out = [f"Scripts written by Agent 4 from `{source}`. Each one passed twice. Nothing here is reviewed yet.", "",
            "## Covered test cases", "", "| Test case | Requirement | Type | Confidence | Look at |", "|---|---|---|---|---|"]
     out += [f"| {i} {cell(cases[i].title)} | {cases[i].requirement_id} | {cases[i].type} | {latest[i]['confidence']} | "
             f"{cell('; '.join(latest[i]['reasons'])) or '-'} |" for i in covered]
@@ -172,7 +172,7 @@ def open_pr(repo, plan: Plan) -> tuple[str, str]:
     """Commits first, the branch name after them, so a failure half way leaves no branch behind."""
     for pr in repo.get_pulls(state="open"):
         if pr.head.ref.startswith(BRANCH):
-            raise ValueError(f"an Agent 3 pull request is still open: {pr.html_url}. Merge or close it first (R-S24)")
+            raise ValueError(f"an Agent 4 pull request is still open: {pr.html_url}. Merge or close it first (R-S24)")
     parent = repo.get_git_commit(repo.get_branch(repo.default_branch).commit.sha)
     for message, files in plan.commits:
         tree = repo.create_git_tree([InputGitTreeElement(p, "100644", "blob", content=t) for p, t in files.items()], parent.tree)

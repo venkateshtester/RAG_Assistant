@@ -263,3 +263,35 @@ def test_a_stop_in_the_middle_keeps_the_approvals_of_what_was_finished(tmp_path,
                           review=review, notes_path=tmp_path / "n", register_path=tmp_path / "r", feedback_file=tmp_path / "f",
                           decisions_file=tmp_path / "d", history=tmp_path / "h", say=lambda _: None)
     assert seen == [["FR-24"]] and saved and xlsx.read_bytes() == before
+
+
+def test_functional_execution_comes_from_the_template_and_its_marks_survive_an_update(tmp_path):
+    from testcase_agent.export import AUTOMATION_CHOICES
+    xlsx = tmp_path / "tc.xlsx"
+    old = GenerationResult(test_cases=[case("FR-01", 1, "sign in", steps=2), case("FR-24", 1, "quantity 1", steps=2),
+                                       case("FR-26", 1, "blocked", steps=0)])
+    write_excel(old, xlsx)
+
+    def column():
+        ws = load_workbook(xlsx).worksheets[0]
+        return [c.value for c in ws[1]].index("Functional_Execution") + 1
+
+    def marks():
+        ws = load_workbook(xlsx).worksheets[0]
+        return [ws.cell(r, column()).value for r in range(2, ws.max_row + 1)]
+
+    def listed():
+        ws = load_workbook(xlsx).worksheets[0]
+        lists = [dv for dv in ws.data_validations.dataValidation if dv.formula1 == AUTOMATION_CHOICES]
+        return [any(ws.cell(r, column()).coordinate in dv for dv in lists) for r in range(2, ws.max_row + 1)]
+    assert marks() == [None] * 5  # a person's decision: the agent never fills it
+    assert listed() == [True] * 4 + [False]  # every step, not the case without steps
+
+    wb = load_workbook(xlsx)
+    for r in range(2, 6):
+        wb.worksheets[0].cell(r, column(), "Yes")
+    wb.save(xlsx)
+    update_excel(GenerationResult(test_cases=[case("FR-24", 1, "quantity 1", steps=2, version=2)]), xlsx, {"FR-24"})
+    assert marks() == ["Yes"] * 4 + [None] and listed() == [True] * 4 + [False]
+    update_excel(GenerationResult(test_cases=[case("FR-24", 1, "quantity 1", steps=3, version=3)]), xlsx, {"FR-24"})
+    assert marks() == ["Yes"] * 2 + [None] * 4  # changed steps need a new Yes

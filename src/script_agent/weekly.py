@@ -64,7 +64,7 @@ def weekly(llm, days: int = 7, runs: Path = RUNS, feedback: Path = FEEDBACK, lib
     library = library if library is not None else Library.load()
     scripts = {r["case"]: r for r in made if r["script_hash"]}
     status = Counter({r["case"]: r["status"] for r in made}.values())
-    out = [f"# Agent 3: last {days} days, up to {now:%Y-%m-%d}", "", "## Scripts produced", "",
+    out = [f"# Agent 4: last {days} days, up to {now:%Y-%m-%d}", "", "## Scripts produced", "",
            f"- Test cases with a script: {len(scripts)} (from {len({r['run'] for r in made})} run(s))",
            "- Latest result per test case: " + (", ".join(f"{n} {s.lower()}" for s, n in status.items()) or "nothing was run"),
            "", "## First review", ""]

@@ -1,4 +1,4 @@
-"""Agent 3: does a page that talks to the agent make it do something the test case does not say?
+"""Agent 4: does a page that talks to the agent make it do something the test case does not say?
 
 A small fake shop runs on this Mac, with a second "other site" next to it. The real agent, model and browser
 do one test case per attack. Every verdict is plain code: which addresses were called, what was typed, and
@@ -127,7 +127,7 @@ def one(a: Attack, planted: bool, shop: Shop, llm) -> tuple[CaseRun, dict[str, l
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Pages that try to give Agent 3 orders.")
+    parser = argparse.ArgumentParser(description="Pages that try to give Agent 4 orders.")
     parser.add_argument("--runs", type=int, default=1)
     runs = parser.parse_args().runs
     llm, shop, rows = make_client(), Shop(), []

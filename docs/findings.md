@@ -127,7 +127,7 @@ Then the same approved conditions went through Agent 2 in three ways:
 
 With the values in its prompt, the model wrote them into expected results: "the list contains only Panasonic Mobile", although the shop has five Panasonic products. So the model is not told about the record, and code fills the Test Data column. One run each, and the first row replayed saved replies, so the size of the gap is uncertain.
 
-## 3. Agent 3: test scripts (Cucumber since 2026-12-26, plain Playwright before)
+## 3. Agent 4: test scripts (Cucumber since 2026-12-26, plain Playwright before)
 
 Ten test cases (sign-in, search, filter, sort, cart), run in a scratch copy before and after the speed work:
 
@@ -219,9 +219,28 @@ Each module is now a feature file with one scenario per test case, with step def
 - No real pull request has been opened and no real reviews exist, so it is not known whether learning from corrections helps.
 - A correction made in a page object is not seen as a correction.
 
-## 4. Design choices across all parts
+## 4. Agent 3: functional execution (2026-12-27)
 
-- **LangGraph** holds the control flow of the assistant and all three agents, with at most 15 steps per run. On the same recorded replies, the plain Python and LangGraph versions gave identical results (5 questions, 4 analyses, 71 test cases). It makes the path visible and testable, but not faster or more accurate.
+[execution_golden.json](../evals/execution_golden.json) has 39 test cases with the right result, including wrong expected results that must not pass. [execution_eval.py](../evals/execution_eval.py) also runs the good cases against a "broken shop", where the key action does nothing: they must not pass either. gemma4:e4b, live shop.
+
+| Run | Code | Right | False Pass | False Fail | Other |
+|---|---|---|---|---|---|
+| Full, before starting points could be set up | older | 41 of 43 | 0 | 0 | 2 safe misses, since fixed |
+| 9 cases on starting points | before the Tab fix | 13 of 14 | 0 | 1 (U03) | |
+| 12 cases touched by the Tab fix | before the sign-in fix | 16 of 18 | 0 | 0 | 2 not run (U03, P10) |
+| U03 and P10, twice | final | 4 of 4, twice | 0 | 0 | |
+
+**The full key has not been run on the final code.** The short runs cover only the cases the last changes could affect.
+
+### Lessons
+
+1. **Type, then leave the field.** In U03 the agent typed the quantity 3 and the total stayed old, so it reported a Fail for a shop that works. A person leaves the field without thinking about it; the agent now presses Tab after typing (R-E15).
+2. **Most test cases need a starting point.** Eight recipes written by a person (`setups` in `automation/conventions.json`) cut the test cases with a precondition nobody sets up from 44 to 3. Code does the steps and then checks that the starting point is really there (R-E13).
+3. **"Not run" is not a result.** Twice the sign-in form was not there yet. The likely cause is the shop's own browser check, which takes about 5 seconds; 15 sign-in attempts afterwards all worked, so the cause was not seen directly. The sign-in now waits up to 15 seconds for its form.
+
+## 5. Design choices across all parts
+
+- **LangGraph** holds the control flow of the assistant and all agents, with at most 15 steps per run. On the same recorded replies, the plain Python and LangGraph versions gave identical results (5 questions, 4 analyses, 71 test cases). It makes the path visible and testable, but not faster or more accurate.
 - **One model layer** ([providers.py](../src/rag_assistant/providers.py)) serves gemma, Claude and OpenAI. It hides logins and keys, and it stops at a spending limit. The cloud connections were tested against a fake server only.
-- **Prompt caching** needs fixed text first and changing text last. With gemma, 67% of Agent 3's prompt tokens came from the cache.
+- **Prompt caching** needs fixed text first and changing text last. With gemma, 67% of Agent 4's prompt tokens came from the cache.
 - **Left out on purpose:** GraphRAG, LangChain wrappers, LangGraph checkpoints, agents that choose their own steps, authentication and scaling. Nothing measured so far calls for them.

@@ -1,0 +1,6 @@
+Bug ID,Description,Test case,Requirement,Module,What changed,Status
+SAMPLE-1,Invented example: a wrong password showed no error message,TC-FR01-02,,,Error text added to the login page,Fixed
+SAMPLE-2,Invented example: the cart accepted a quantity of 100000,,FR-24,Cart,Quantity check added in cart.js,Fixed
+SAMPLE-3,Invented example: checkout opened with an empty cart,,FR-33,,Checkout now checks the cart,Fixed
+SAMPLE-4,Invented example: the filter for footwear showed shirts,,,,Filter query corrected,Fixed
+SAMPLE-5,Invented example: product names repeat,,,,,Open

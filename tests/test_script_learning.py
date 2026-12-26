@@ -1,4 +1,4 @@
-"""Agent 3 after the script: pull request, reviews, example library, weekly report. No GitHub, no model."""
+"""Agent 4 after the script: pull request, reviews, example library, weekly report. No GitHub, no model."""
 
 from datetime import datetime
 from types import SimpleNamespace
@@ -15,7 +15,7 @@ from script_agent.pr import blob_sha, make_plan, open_pr
 from script_agent.weekly import weekly
 from test_script_agent import CLICK, DATA, ENTER, FILLS, SITE, FakeBrowser, Model, case, excel
 
-SCENARIO = '''  # TC-1 from t.xlsx, written by Agent 3.
+SCENARIO = '''  # TC-1 from t.xlsx, written by Agent 4.
   @TC-1 @FR-01
   Scenario: TC-1 Sign in
     # Step 1

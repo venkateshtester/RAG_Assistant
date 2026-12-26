@@ -1,4 +1,4 @@
-# Scope: Test Script Agent (Flagship #2, part 2: Agent 3)
+# Scope: Test Script Agent (Flagship #2, part 2: Agent 4; built as "Agent 3")
 
 Written 2026-12-25 from the owner's answers. Design framework: `Design_System.md`.
 

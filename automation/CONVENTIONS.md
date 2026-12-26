@@ -1,6 +1,6 @@
 # Script conventions
 
-Agent 3 follows these, and so should people who edit its scripts.
+Agent 4 follows these, and so should people who edit its scripts.
 
 - **One feature file per module:** `features/<module>.feature`. **Each test case is its own scenario** in it. The scenario name starts with the test case ID. `# Step 3` is step 3 in the Excel.
 - **Words of the test case:** `When` is the test step, `Then` is its expected result. No code and no locators in a feature.

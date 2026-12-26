@@ -19,7 +19,7 @@ from script_agent.config import HASH, digest
 STEP_LINE = re.compile(r"^[ \t]+(?:Given|When|Then|And|But) (.+?)[ \t]*$", re.M)
 STEP_MARK = re.compile(r"^[ \t]+# Step (\d+)\b.*$", re.M)  # the number of the step in the Excel
 DEFINITION = re.compile(r"^(?:Given|When|Then)\(\s*([\"'`])((?:\\.|(?!\1).)*)\1,.*?\{\n(.*?)^\}\);\n?", re.M | re.S)
-HEADER = """// Step definitions of the module "{module}". Agent 3 adds them; two scenarios with the same words share one.
+HEADER = """// Step definitions of the module "{module}". Agent 4 adds them; two scenarios with the same words share one.
 import {{ Given, Then, When }} from '@cucumber/cucumber';
 import {{ expect }} from '@playwright/test';
 import {{ testData }} from '../data/testData';

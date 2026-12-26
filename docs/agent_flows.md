@@ -3,16 +3,21 @@
 Run every command from the project folder. Example IDs: `FR-24`, `FR-06`. Replace `<stamp>` with the date in your file name.
 
 ```
-Word file -> Agent 1 -> YOU review -> Agent 2 -> YOU review -> Agent 3 -> YOU review
-             what to    review file   test       Excel         Playwright  script
-             test                     cases                    scripts     and report
+Word file -> Agent 1 -> YOU review -> Agent 2 -> YOU review -> Agent 3 -> YOU accept -> Agent 4 -> YOU review
+             what to    review file   test       Excel         runs the    results and   Cucumber   script
+             test                     cases                    test cases  screenshots   scripts    and report
+
+Fixed bugs -> Agent 5 -> YOU say Yes or No
+              which test cases to run again, and why
 ```
 
 | Agent | Input | Output |
 |---|---|---|
 | 1. Requirement analysis | Word file in `docs/` | `data/review/analysis_review.md` |
 | 2. Test cases | Approved requirements | `output/testcases-<stamp>.xlsx` and `output/coverage-<stamp>.xlsx` |
-| 3. Scripts | Excel rows with Automation = `Yes` | `automation/features/`, `automation/steps/` and `output/scripts-<stamp>.md` |
+| 3. Test execution | Excel rows with Functional_Execution = `Yes` | Results in the same Excel, `output/execution/<run time>/` with a report and screenshots |
+| 4. Scripts | Excel rows with Automation = `Yes` and an accepted Pass | `automation/features/`, `automation/steps/` and `output/scripts-<stamp>.md` |
+| 5. Retest and impact (first step built) | The client's list of fixed bugs | `output/retest-<stamp>.xlsx` |
 
 **Not sure where you are?** This lists what each requirement needs next:
 ```bash
@@ -27,7 +32,7 @@ Each line is one step. The sections below explain them. Lines marked **YOU** are
 # --- once ---
 uv sync
 ollama pull gemma4:e4b
-(cd automation && npm install && npm run browsers && cp -n .env.example .env)      # Agent 3 only; YOU: fill in automation/.env
+(cd automation && npm install && npm run browsers && cp -n .env.example .env)      # Agents 3 and 4; YOU: fill in automation/.env
 
 # --- 1. load the document (new or changed document only) ---
 uv run python -m rag_assistant.ingest docs/Shop_demo_app_software_requirements.docx
@@ -45,7 +50,13 @@ uv run python -m testcase_agent generate "FR-24 FR-06"
 #   YOU: in output/testcases-<stamp>.xlsx fill in Review, and answer the Open items (Status = Resolved)
 uv run python -W ignore -m testcase_agent update output/testcases-<stamp>.xlsx --author "Your name" --role PO
 
-# --- 4. Agent 3: Cucumber scripts ---
+# --- 4. Agent 3: run the test cases ---
+#   YOU: write Yes in Functional_Execution on every step of a test case, in the same Excel
+uv run python -m execution_agent check output/testcases-<stamp>.xlsx
+uv run python -m execution_agent run output/testcases-<stamp>.xlsx
+#   YOU: read output/execution/<run time>/report.md, then choose Accepted or Changed in Execution_Review
+
+# --- 5. Agent 4: Cucumber scripts ---
 #   YOU: write Yes in the Automation column of the same Excel
 uv run python -m script_agent check output/testcases-<stamp>.xlsx
 uv run python -m script_agent generate output/testcases-<stamp>.xlsx
@@ -53,6 +64,10 @@ uv run python -m script_agent generate output/testcases-<stamp>.xlsx
 uv run python -m script_agent review TC-FR01-01 accepted                           # or minor-edit, rewrite
 uv run python -m script_agent pr                                                   # preview
 uv run --env-file automation/.env python -m script_agent pr --open                 # draft pull request
+
+# --- 6. Agent 5: after bug fixes ---
+uv run python -W ignore -m retest_agent select <bug list>                          # .xlsx, .csv, .docx, .txt or .md
+#   YOU: look through output/retest-<stamp>.xlsx
 
 # --- any time ---
 uv run python -m testcase_agent next                                               # what does each requirement need?
@@ -77,9 +92,10 @@ uv run --env-file .env python -m workbench      # with a client's model or the t
 | 3 | Ask the requirements | Ask, and ask follow-ups: "what is its severity?" works. "Understood as" shows how a follow-up was read. **New chat** starts again |
 | 4 | Test cases, first tab | Analyse, correct the conditions, approve (Agent 1) |
 | 5 | Test cases | Generate, review, answer the open items, update, download the Excel (Agent 2) |
-| 6 | Test scripts | Mark test cases, generate, read each result, tag it (Agent 3) |
-| 7 | Mismatches | Choose the right side where the review file and the Excel disagree |
-| 8 | Evals | See which evals are due, and start one |
+| 6 | Test execution | Mark test cases, execute, look at the screenshots, accept or change each result (Agent 3) |
+| 7 | Test scripts | Mark test cases, generate, read each result, tag it (Agent 4) |
+| 8 | Mismatches | Choose the right side where the review file and the Excel disagree |
+| 9 | Evals | See which evals are due, and start one |
 
 - A button runs the same command on the same files, so you can switch between page and terminal. One run at a time.
 - Only in the terminal: opening the pull request, context notes, and removing a document.
@@ -90,7 +106,7 @@ uv run --env-file .env python -m workbench      # with a client's model or the t
 
 ## Set up once
 
-You need [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com) and, for Agent 3, Node.js.
+You need [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com) and, for Agents 3 and 4, Node.js.
 
 ```bash
 uv sync
@@ -98,13 +114,18 @@ ollama pull gemma4:e4b
 ```
 Ollama must be running whenever an agent runs.
 
+Do you also want Claude or OpenAI, and the RAGAS evals? Then use this line instead, and use it every time: a plain `uv sync` removes those packages again.
+```bash
+uv sync --extra cloud --group eval
+```
+
 ---
 
 ## Using Claude or OpenAI (optional, all agents)
 
 Nothing to do for local gemma. With a client's key:
 ```bash
-uv sync --extra cloud
+uv sync --extra cloud --group eval
 cp .env.example .env
 ```
 Fill in `.env` (git-ignored):
@@ -132,7 +153,7 @@ This has not been tested with a real key yet.
 
 ## Test data from MySQL (optional, Agents 1 and 2)
 
-**Job:** give a test case a real record, for example "Black T-Shirt, price 150", in the Excel's **Test Data** column. Agent 3 reads that column too. Without `TEST_DB_URL` the agents work as before.
+**Job:** give a test case a real record, for example "Black T-Shirt, price 150", in the Excel's **Test Data** column. Agents 3 and 4 read that column too. Without `TEST_DB_URL` the agents work as before.
 
 ```
 testdata/queries.toml (SQL written by a person)
@@ -319,7 +340,56 @@ uv run python -m testcase_agent report
 
 ---
 
-## Agent 3: Cucumber scripts
+## Agent 3: run the test cases
+
+**Job:** run each marked test case in a browser and give it Pass, Fail or Pending Result Verification, with screenshots. It comes before the scripts below and uses the same setup (Step 1 there). In the Excel it writes only Execution Date, Result and Status, after a backup in `output/history/`.
+
+1. In the Excel, write `Yes` in **Functional_Execution** on **every step** of a test case. Save and close the file.
+2. Run:
+```bash
+uv run python -m execution_agent check                                                    # what is marked, and ready
+uv run python -m execution_agent run output/testcases-<stamp>.xlsx                        # all marked cases
+uv run python -m execution_agent run output/testcases-<stamp>.xlsx --cases TC-FR01-01 --headed
+```
+3. Read `output/execution/<run time>/report.md` and look at the screenshots, first where it says "Look here first".
+
+4. In the Excel, choose **Execution_Review**: `Accepted` when you agree. When you do not, correct the Status and choose `Changed`. A later run never replaces a result you changed or typed yourself; it tells you when it disagrees. To let the agent write again, empty Status, Result and Execution_Review.
+
+`--no-excel` leaves the Excel alone. If the Excel was open at the end of a run, close it and use `uv run python -m execution_agent write <run time>`.
+
+**Starting points.** Some test cases start in the middle, for example "A product is in the cart". The agent signs in and then sets these up itself: one or several products in the cart, a quantity above 1, the cart page, the billing form, the shop page and the product lists. It goes on only when the page proves it. Any other starting point can still give Pass or Pending, but never Fail. The recipes are in `automation/conventions.json` under `setups`; a tester can add one without changing code.
+
+### Test cases that download a file
+A step can export an `.xlsx`, `.xlsm` or `.csv` file and compare it with the table on the page. There is no extra command: `run` does it when a step is about a file.
+
+1. Write the steps like this in the Excel. Name the file, the columns and the column that identifies a row:
+
+| Test step | Expected result |
+|---|---|
+| Click "Export" | The file orders.xlsx is downloaded |
+| Open orders.xlsx | The columns Order ID, Customer and Total match the table on the page, matched by Order ID |
+
+2. Write `Yes` in Functional_Execution on every step and run Agent 3 as above.
+3. Look at the evidence next to the screenshots in `output/execution/<run time>/`: the file itself, and `step-<number>-differences.csv` with the row, the column and both values.
+
+- **Fail** names the row, the column and both values. **Pending** means the agent could not be sure, for example because the step is vague or the page shows only part of the list.
+- **Dates such as 03/04/2026** can be read in two ways, so they give Pending. Set the order once in `automation/conventions.json`: `"date_order": "DMY"` or `"MDY"`.
+- Tables inside frames are read. Cards and charts are not. Agent 4 cannot compare files yet.
+
+The demo shop has no export, so there is a small practice site with invented orders to try it on:
+```bash
+uv run python -W ignore evals/practice_site.py                    # 18 trial cases, about 2 minutes
+uv run python -W ignore evals/practice_site.py --only F01 F05     # only these
+uv run python -W ignore evals/practice_site.py --serve            # only show the site; Ctrl+C stops it
+```
+The report goes to `output/practice/`. All rules: [scope](scope_file_validation.md) and [rules/files.md](../rules/files.md).
+
+### What the results mean
+A Pending result is for a person to decide. "Not run" means the site, the browser or the model did not work, or not every step is marked.
+
+---
+
+## Agent 4: Cucumber scripts
 
 **Job:** run each marked test case in a browser and write it as a Cucumber (BDD) test with Playwright.
 
@@ -345,6 +415,8 @@ In the Excel, write `Yes` in the **Automation** column, on the **first row** of 
 Do this in the Excel you will use: a new Excel from Agent 2 starts without marks.
 
 ### Step 3. Check the marks
+**Only a test case with a reviewed Pass gets a script.** Either Agent 3 passed it and you chose `Accepted` in Execution_Review, or you tested it by hand and typed `Pass` in its Status. If its steps changed after the Pass, run it again. Anything else is refused as "Not executed", and `check` says why.
+
 ```bash
 uv run python -m script_agent check output/testcases-<stamp>.xlsx
 ```
@@ -416,6 +488,34 @@ cd ..
 
 ---
 
+## Agent 5: which test cases to run after bug fixes
+
+**Job:** read the client's list of fixed bugs and choose the test cases to run again, each with the reason. This is its first step: it chooses, it does not run anything yet. No model is used.
+
+1. Get the list as `.xlsx`, `.csv`, `.docx`, `.txt` or `.md`. A table needs a header row with a bug ID and a description. A test case, requirement or module per bug makes the choice exact. In a text, each bug needs its number, such as `BUG-12`. Bugs that the list calls open are skipped.
+2. Run:
+```bash
+uv run python -W ignore -m retest_agent select testdata/fixed_bugs_sample.csv     # an invented example
+uv run python -W ignore -m retest_agent select <bug list> output/testcases-<stamp>.xlsx
+```
+3. Open `output/retest-<stamp>.xlsx`:
+
+| Sheet | Shows |
+|---|---|
+| Test cases | What to run, the level, why, whether it can run today, and what to check first |
+| Bugs | What each bug was matched to. `NOT MATCHED` means: add a test case or requirement to the list |
+| Not covered | Affected requirements that have no test case |
+
+| Level | Chosen because | Run? |
+|---|---|---|
+| 1 Direct | It is the bug's own test case, or of the same requirement | Yes is filled in |
+| 2 Linked | The requirements are linked in the document | Yes is filled in |
+| 3 Same module | It belongs to the same module | You decide |
+
+To run the chosen ones today, mark them in Functional_Execution and use Agent 3.
+
+---
+
 ## Check the agents: tests and evals
 
 ```bash
@@ -437,7 +537,9 @@ An eval compares an agent with an answer key. Run the ones the advisor names:
 | | `uv run python -W ignore evals/data_pick_eval.py` | The right test data query |
 | Agent 2 | `uv run python -W ignore evals/verifier_eval.py` | Invented expected results are noticed |
 | | `uv run --group eval python -W ignore evals/testcase_ragas.py` | Test cases stay with the requirement |
-| Agent 3 | `uv run python -W ignore evals/script_eval.py` | Right scripts, no false pass (about 10 minutes) |
+| Agent 3 | `uv run python -W ignore evals/execution_eval.py` | A Pass can be trusted (about 20 minutes) |
+| | `uv run python -W ignore evals/practice_site.py` | Downloaded files are compared correctly (trial cases, not an answer key) |
+| Agent 4 | `uv run python -W ignore evals/script_eval.py` | Right scripts, no false pass (about 10 minutes) |
 | | `uv run python -W ignore evals/check_match_eval.py` | A check agrees with the expected result |
 | | `uv run python -W ignore evals/page_injection_eval.py` | Orders hidden in web pages are ignored |
 | All | `uv run python evals/compare_models.py` | The same evals per model |
@@ -470,6 +572,7 @@ Without this, the model leaves memory 10 minutes after the last call.
 | You answered Open items in the Excel | Agent 2, Step 3 (`update`) |
 | You edited conditions or answers in the review file | Set `reviewed: yes`, then Agent 2, Step 3 (`update`) |
 | Data in the test database | `check-data`, then Agent 2 for the test cases it lists |
-| A test case with a script changed | Agent 3 from Step 3 |
+| A test case with a script changed | Agent 3 again, accept the Pass, then Agent 4 from Step 3 |
+| The client fixed bugs | Agent 5 |
 | The model (gemma, Claude, OpenAI) | `evals/compare_models.py`, before you rely on it |
 | Agent code, rules or model | `uv run python -W ignore -m rag_assistant.eval_advisor` shows which evals to run |

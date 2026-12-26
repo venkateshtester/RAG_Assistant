@@ -48,5 +48,25 @@
    "src/rag_assistant/followup.py": "00f306bbd7"
   },
   "golden": "2515881c2c"
+ },
+ "execution_eval": {
+  "date": "2026-12-27",
+  "model": "gemma4:e4b",
+  "files": {
+   "src/execution_agent/cases.py": "c7194fbbeb",
+   "src/execution_agent/execute.py": "0917150d24",
+   "src/execution_agent/verdict.py": "99cb4260c9",
+   "src/execution_agent/pipeline.py": "b20a321431",
+   "src/script_agent/cases.py": "9f397768ea",
+   "src/script_agent/mcp.py": "84413de101",
+   "src/script_agent/explore.py": "6c13a03923",
+   "src/script_agent/match.py": "8062ff678f",
+   "src/script_agent/stay_on_site.cjs": "f086735851",
+   "rules/execution.md": "d79ed7b0c8",
+   "rules/scripts.md": "bae393e704",
+   "automation/conventions.json": "447c0f221c",
+   "automation/data/test-data.json": "08762057e0"
+  },
+  "golden": "b0d416ec84"
  }
 }

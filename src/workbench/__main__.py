@@ -17,7 +17,7 @@ import uvicorn
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="workbench", description="Web page for the three agents.")
+    parser = argparse.ArgumentParser(prog="workbench", description="Web page for the agents.")
     parser.add_argument("--host", default="127.0.0.1", help="address of this computer to listen on")
     parser.add_argument("--port", type=int, default=8080)
     args = parser.parse_args()

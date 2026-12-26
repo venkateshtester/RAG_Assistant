@@ -16,13 +16,14 @@ from openpyxl.styles import Alignment
 
 from script_agent.cases import read_cases
 from testcase_agent import register
-from testcase_agent.export import AUTOMATION_COLUMN, automation_list, norm
+from testcase_agent.export import AUTOMATION_COLUMN, FUNCTIONAL_COLUMN, RESULT_STATUS, REVIEWED_COLUMN, automation_list, norm
 from testcase_agent.feedback import IMPORTED, REVIEWS
 from testcase_agent.update import coverage_path, lock_file, out_of_date
 from workbench import store
 from workbench.store import OUTPUT, Problem, one_line, output_file
 
 AUTOMATION = norm(AUTOMATION_COLUMN)
+RESULTS = ("Pass", "Fail", "Pending Result Verification")
 FROM_REVIEW = re.compile(r" \(review file, ([A-Z]+-\d+)\)$")  # added by update.apply_review_answers
 _cache: dict[Path, tuple[int, dict]] = {}
 
@@ -70,7 +71,9 @@ def _read(path: Path) -> dict:
                 "basis": r["basis"], "status": r["status"] or "Draft", "version": r["version"], "notes": r["notes"],
                 "preconditions": next((v for k, v in r.items() if k.startswith("prerequisite")), ""),
                 "review": r["review"], "comment": r["reviewer comment"],
-                "automate": r.get(AUTOMATION, "").lower() == "yes", "steps": []})
+                "automate": r.get(AUTOMATION, "").lower() == "yes", "executed": r.get("execution date", ""),
+                "result": next((v for k, v in r.items() if k.startswith(RESULT_STATUS)), ""), "result_text": r.get("result", ""),
+                "execution_review": r.get(norm(REVIEWED_COLUMN), ""), "steps": []})
         if cases and (r["test steps"] or r["expected result"]):
             cases[-1]["steps"].append({"action": r["test steps"], "expected": r["expected result"], "source": r["step source"],
                                        "note": "" if r["test case no"] else r["notes"]})
@@ -149,13 +152,14 @@ def _put(cell, text: str) -> None:
 
 
 def edit_case(name: str, case_id: str, change: dict, who: dict) -> dict:
-    """change: any of review, comment, automate, steps ([{action, expected}], same number of steps)."""
+    """change: any of review, comment, automate, steps ([{action, expected}], same number of steps), execute (true/false),
+    execution_review ("Accepted") or execution_result (another result: the review is then "Changed")."""
     path = pick(name)
     with store.FILES:
         wb = _open(path)
         ws = wb.worksheets[0]
         if "automate" in change:
-            automation_list(ws)  # adds the column to a file from before Agent 3
+            automation_list(ws)  # adds the column to a file from before Agent 4
         col = _header(ws)
         first = next((r for r in range(2, ws.max_row + 1) if ws.cell(r, col["test case no"]).value == case_id), None)
         if first is None:
@@ -180,6 +184,26 @@ def edit_case(name: str, case_id: str, change: dict, who: dict) -> dict:
             _put(ws.cell(first, col["reviewer comment"]), one_line(change["comment"]))
         if "automate" in change:
             ws.cell(first, col[AUTOMATION]).value = "Yes" if change["automate"] else None
+        if "execute" in change:
+            if norm(FUNCTIONAL_COLUMN) not in col:
+                raise Problem(f"{path.name} has no {FUNCTIONAL_COLUMN} column. Generate the test cases with the current template.")
+            r = first
+            while r <= ws.max_row and (r == first or not ws.cell(r, col["test case no"]).value):
+                if ws.cell(r, col["test steps"]).value or ws.cell(r, col["expected result"]).value:  # every step, or none (R-E01)
+                    ws.cell(r, col[norm(FUNCTIONAL_COLUMN)]).value = "Yes" if change["execute"] is True else None
+                r += 1
+        if "execution_review" in change or "execution_result" in change:
+            status = next((n for k, n in col.items() if k.startswith(RESULT_STATUS)), None)
+            reviewed = col.get(norm(REVIEWED_COLUMN))
+            if not status or not reviewed or not ws.cell(first, status).value:
+                raise Problem(f"{case_id} has no execution result to review yet.")
+            if "execution_result" in change:
+                if change["execution_result"] not in RESULTS:
+                    raise Problem(f"The result must be {', '.join(RESULTS)}.")
+                ws.cell(first, status).value = change["execution_result"]
+            elif change["execution_review"] != "Accepted":
+                raise Problem("The review must be Accepted, or change the result.")
+            ws.cell(first, reviewed).value = "Changed" if "execution_result" in change else "Accepted"
         _save(wb, path)
     store.audit(who, "edited test case", workbook=path.name, case=case_id, fields=sorted(change))
     return next(c for c in read(path)["cases"] if c["id"] == case_id)

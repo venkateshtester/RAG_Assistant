@@ -49,5 +49,5 @@ markers = ["ollama: calls the real local model (run with: uv run pytest -m ollam
 addopts = "-m 'not ollama'"
 
 [tool.uv.build-backend]
-# Four packages in one repo: Agent 1 (rag_assistant), Agent 2 (testcase_agent), Agent 3 (script_agent), web UI (workbench).
-module-name = ["rag_assistant", "testcase_agent", "script_agent", "workbench"]
+# One repo: Agent 1 (rag_assistant), Agent 2 (testcase_agent), Agent 3 (execution_agent), Agent 4 (script_agent), Agent 5 (retest_agent), file comparison for Agents 3 and 4 (file_check), web UI (workbench).
+module-name = ["rag_assistant", "testcase_agent", "execution_agent", "script_agent", "retest_agent", "file_check", "workbench"]

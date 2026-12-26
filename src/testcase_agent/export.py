@@ -8,6 +8,10 @@ agent's own columns come after the last template column: Requirement ID, Covers,
 Why this test, Step source, Basis, Status (Draft / Blocked / Needs clarification), Version,
 Notes, Review, Reviewer comment.
 
+The template's Functional_Execution column is a person's: Yes means the steps are fine to be
+executed. Execution Date, Result and Status are written by the execution agent; Execution_Review
+is a person's. Agent 2 leaves them all empty.
+
 One row per test step, so every step has exactly one expected result (R-T01). Test case
 fields are on its first row, as in the template's own layout.
 
@@ -36,7 +40,12 @@ EXTRA = [("Requirement ID", 12), ("Covers", 30), ("Type", 10), ("Why this test",
          ("Reviewer comment", 36), ("Automation", 12)]
 TEST_DATA = "test data"  # how the template's column "Test Data/ System Date/ Test Cycle No." starts
 AUTOMATION_COLUMN = "Automation"  # Yes on a test case's first row: Agent 3 writes its script (R-S01)
-AUTOMATION_CHOICES = '"Yes,No"'
+FUNCTIONAL_COLUMN = "Functional_Execution"  # the template's column: Yes = this step is fine to execute
+REVIEWED_COLUMN = "Execution_Review"  # the template's column: a person's word on the result of an execution
+RESULT_STATUS = "status ("  # how the template's column "Status (Pass/Fail/Pending Result Verification)" starts
+AUTOMATION_CHOICES = '"Yes,No"'  # the list of both columns
+STATUS_CHOICES = '"Pass,Fail,Pending Result Verification"'
+REVIEWED_CHOICES = '"Accepted,Changed"'
 OI_COLUMNS = [("Item ID", 18), ("Requirement ID", 12), ("Test case ID", 14), ("Type", 16),
               ("Question / gap", 70), ("Raised for", 10), ("Status", 10), ("Answer", 50), ("First seen", 11)]
 REVIEW_CHOICES = '"Accepted,Edited,Rejected,Unnecessary"'
@@ -163,7 +172,8 @@ def wrap(ws, min_row: int = 2) -> None:
 
 
 def automation_list(ws) -> None:
-    """The Yes / No list on the first row of every test case; adds the column to an older file."""
+    """The lists of the columns people choose from. Automation, Status and Execution_Review: on the first row of
+    every test case; Functional_Execution: on every row with a step. Only Automation is added to an older file."""
     keys = [norm(c.value) for c in ws[1]]
     if norm(AUTOMATION_COLUMN) not in keys:
         cell, style = ws.cell(1, len(keys) + 1, AUTOMATION_COLUMN), ws.cell(1, len(keys))
@@ -171,13 +181,29 @@ def automation_list(ws) -> None:
         cell.fill = AGENT_FILL
         ws.column_dimensions[cell.column_letter].width = 12
         keys.append(norm(AUTOMATION_COLUMN))
-    ws.data_validations.dataValidation = [dv for dv in ws.data_validations.dataValidation
-                                          if dv.formula1 != AUTOMATION_CHOICES]
-    dv = DataValidation(type="list", formula1=AUTOMATION_CHOICES, allow_blank=True)
-    ws.add_data_validation(dv)
-    for r in range(2, ws.max_row + 1):
-        if ws.cell(r, keys.index("test case no") + 1).value:
-            dv.add(ws.cell(r, keys.index(norm(AUTOMATION_COLUMN)) + 1))
+    tc_col, step_col = keys.index("test case no") + 1, keys.index("test steps") + 1
+    on_first_row = {AUTOMATION_CHOICES: [norm(AUTOMATION_COLUMN)], REVIEWED_CHOICES: [norm(REVIEWED_COLUMN)],
+                    STATUS_CHOICES: [k for k in keys if k.startswith(RESULT_STATUS)]}
+    ws.data_validations.dataValidation = [dv for dv in ws.data_validations.dataValidation if dv.formula1 not in on_first_row]
+    for choices, names in on_first_row.items():
+        dv = DataValidation(type="list", formula1=choices, allow_blank=True)
+        for col in (keys.index(n) + 1 for n in names if n in keys):
+            for r in range(2, ws.max_row + 1):
+                if ws.cell(r, tc_col).value:
+                    dv.add(ws.cell(r, col))
+        if choices == AUTOMATION_CHOICES and norm(FUNCTIONAL_COLUMN) in keys:
+            for r in range(2, ws.max_row + 1):
+                if ws.cell(r, step_col).value:
+                    dv.add(ws.cell(r, keys.index(norm(FUNCTIONAL_COLUMN)) + 1))
+        if dv.sqref:
+            ws.add_data_validation(dv)
+
+
+def execution_columns(keys: list[str]) -> list[int]:
+    """The columns (from 1) that say whether a test case may be executed and how that went. They belong to
+    the steps as they were, so an update keeps them only while the steps are the same."""
+    exact = {norm(FUNCTIONAL_COLUMN), norm(REVIEWED_COLUMN), "execution date", "result"}
+    return [n for n, k in enumerate(keys, start=1) if k in exact or k.startswith((RESULT_STATUS, "defect id"))]
 
 
 def step_texts(ws, row: int, tc_col: int, step_col: int, expected_col: int) -> list[tuple]:
@@ -221,7 +247,8 @@ def update_excel(result: GenerationResult, path: Path, requirement_ids: set[str]
     Test cases sheet: the rows of `requirement_ids` are replaced by the new test cases, in the same
     place; every other row is left exactly as the team has it (Tester, Result, Review, edits).
     A replaced test case with the same ID and the same condition keeps its Review and Reviewer
-    comment, and its Automation mark when its steps are the same too. No. is renumbered.
+    comment. When its steps are the same too, it also keeps its Automation and Functional_Execution
+    marks and its execution result (date, result, status, defect, review). No. is renumbered.
     Open items sheet: items of this run are refreshed or added (Status and Answer as the people
     left them); an Open item that only these requirements raised and that this run no longer
     raises is removed when still Open (its doubt is gone), kept when Resolved (the record).
@@ -236,6 +263,7 @@ def update_excel(result: GenerationResult, path: Path, requirement_ids: set[str]
     req_col, tc_col = extra_col["Requirement ID"], col["test case no"]
 
     parts = (tc_col, col["test steps"], col["expected result"])
+    run_cols = execution_columns(keys)
     kept_reviews, kept_marks, old_rows = {}, {}, []
     for r in range(2, ws.max_row + 1):
         if str(ws.cell(r, req_col).value or "") in requirement_ids:
@@ -244,7 +272,10 @@ def update_excel(result: GenerationResult, path: Path, requirement_ids: set[str]
                 kept_reviews[tc_id] = (ws.cell(r, col["test condition description"]).value,
                                        ws.cell(r, extra_col["Review"]).value,
                                        ws.cell(r, extra_col["Reviewer comment"]).value)
-                kept_marks[tc_id] = (step_texts(ws, r, *parts), ws.cell(r, extra_col[AUTOMATION_COLUMN]).value)
+                steps = step_texts(ws, r, *parts)
+                kept_marks[tc_id] = (steps, ws.cell(r, extra_col[AUTOMATION_COLUMN]).value,
+                                     [(n, c, ws.cell(r + n, c).value, ws.cell(r + n, c).number_format)
+                                      for n in range(len(steps)) for c in run_cols])
     insert_at = old_rows[0] if old_rows else ws.max_row + 1
     for r in reversed(old_rows):
         ws.delete_rows(r)
@@ -265,6 +296,8 @@ def update_excel(result: GenerationResult, path: Path, requirement_ids: set[str]
             ws.cell(row, extra_col["Reviewer comment"], old[2])
         if (mark := kept_marks.get(tc.id)) and mark[0] == step_texts(ws, row, *parts):
             ws.cell(row, extra_col[AUTOMATION_COLUMN], mark[1])  # changed steps need a new Yes
+            for n, c, value, style in mark[2]:
+                ws.cell(row + n, c, value).number_format = style
         row += written
     for r in range(2, ws.max_row + 1):  # one Review list over every test case's first row
         if ws.cell(r, tc_col).value and not (insert_at <= r < insert_at + rows):

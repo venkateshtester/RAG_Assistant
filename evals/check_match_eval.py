@@ -1,4 +1,4 @@
-"""Agent 3: does the comparison (R-S32) see that a check is not what the test case expects?
+"""Agent 4: does the comparison (R-S32) see that a check is not what the test case expects?
 
 Each pair is one step with a check that is TRUE on the page. SAME: the check fits the expected result.
 DIFFERENT: it does not, and a script with it would be green for the wrong reason. "tuned" pairs were used to
@@ -113,7 +113,7 @@ def parts(agent: Explorer, runs: int) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="The comparison question of Agent 3 against known pairs.")
+    parser = argparse.ArgumentParser(description="The comparison question of Agent 4 against known pairs.")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--parts", action="store_true", help="only the second part")
     args = parser.parse_args()

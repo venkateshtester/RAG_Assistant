@@ -119,6 +119,9 @@ KINDS: dict[str, Kind] = {
     "generate": Kind("Generate test cases", lambda p: [*PY, "-m", "testcase_agent", "generate", target(p), *flags(p, "fresh")]),
     "update": Kind("Update test cases", lambda p: [*PY, "-m", "testcase_agent", "update", workbook(p), *person(p)],
                    ("review", "excel")),
+    "execute": Kind("Execute test cases", lambda p: [*PY, "-m", "execution_agent", "run", workbook(p),
+                                                     *(["--cases", *cases(p)] if p.get("cases") else []),
+                                                     *flags(p, "headed")], ("excel",), ok=(0, 1)),  # 1: a case could not run
     "scripts": Kind("Generate scripts", lambda p: [*PY, "-m", "script_agent", "generate", workbook(p),
                                                    *(["--cases", *cases(p)] if p.get("cases") else []),
                                                    *flags(p, "headed", "force", "fresh")], ("excel",), ok=(0, 1)),  # 1: a script fails

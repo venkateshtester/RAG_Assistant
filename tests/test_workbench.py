@@ -373,3 +373,54 @@ def test_a_script_page_finds_the_newest_excel_that_has_the_case(web, folder):
     write_excel(result, folder / "output" / "testcases-2026-02-01-1000.xlsx")
     from workbench import scripts
     assert sheet.pick().name.startswith("testcases-2026-02") and scripts._find("TC-FR24-01", "")[0].name == BOOK
+
+
+# ---- Agent 3: test execution -------------------------------------------------------------------------------------------------
+
+def executed(folder, case_id, status="Pass"):
+    """What a run of the execution agent leaves behind."""
+    from execution_agent.excel import write_results
+    from execution_agent.results import HISTORY, steps_hash
+    from script_agent.cases import read_cases
+    from script_agent.learn import add_line
+    path = folder / "output" / BOOK
+    c = next(c for c in read_cases(path, marked_only=False)[0] if c.id == case_id)
+    rec = {"at": "2026-01-02T10:00:00", "run": "2026-01-02-100000", "xlsx": str(path), "case": case_id, "requirement": "FR-24", "steps_hash": steps_hash(c),
+           "status": status, "reason": "", "look": [], "seconds": 3, "steps": [
+               {"no": s.no, "action": s.action, "expected": s.expected, "status": status, "did": "click", "saw": "seen", "reason": "",
+                "shots": [f"{case_id}/step-{s.no}.png"], "files": []} for s in c.steps]}
+    add_line(HISTORY, rec)
+    shot = folder / "output" / "execution" / rec["run"] / case_id / "step-1.png"
+    shot.parent.mkdir(parents=True)
+    shot.write_bytes(b"png")
+    assert write_results(path, [rec])[0] == 1
+    return rec["run"]
+
+
+def test_a_test_case_is_marked_executed_reviewed_and_then_ready_for_a_script(web, folder):
+    [c] = web.get("/api/executions").json()["cases"]
+    edit = lambda **change: web.patch(f"/api/workbook/{BOOK}/cases/{c['id']}", json=change, headers=WHO)  # noqa: E731
+    assert not c["marked"] and edit(execution_review="Accepted").status_code == 422  # nothing to review yet
+    assert edit(execute=True).status_code == 200 and edit(automate=True).status_code == 200
+    [c] = web.get("/api/executions").json()["cases"]
+    assert c["marked"] and not c["problem"] and "no execution result" in web.get("/api/scripts").json()["cases"][0]["waiting"]
+    run = executed(folder, c["id"])
+    d = web.get(f"/api/executions/{c['id']}").json()
+    assert (d["result"], d["review"], d["in_excel"], d["outdated"], d["by_agent"]) == ("Pass", "", True, False, True)
+    assert web.get(f"/api/evidence/{run}/{c['id']}/step-1.png").content == b"png"
+    assert "nobody has reviewed" in web.get("/api/scripts").json()["cases"][0]["waiting"]
+    assert edit(execution_review="Accepted").status_code == 200 and not web.get("/api/scripts").json()["cases"][0]["waiting"]
+    assert edit(execution_result="Fail").status_code == 200 and edit(execution_result="Great").status_code == 422
+    d = web.get(f"/api/executions/{c['id']}").json()
+    assert (d["result"], d["review"]) == ("Fail", "Changed")
+    assert "is Fail" in web.get("/api/scripts").json()["cases"][0]["waiting"]
+
+
+@pytest.mark.parametrize("where", ["2026-01-02-100000/TC-FR24-01/.env", "x/TC-FR24-01/step-1.png", "2026-01-02-100000/TC-FR24-01/..%2F..%2Freport.md"])
+def test_only_files_of_a_run_are_served(web, where):
+    assert web.get(f"/api/evidence/{where}").status_code == 404
+
+
+def test_execute_starts_the_terminal_command(web):
+    command = jobs.KINDS["execute"].command({"workbook": BOOK, "cases": ["TC-FR24-01"]})
+    assert command[3:6] == ["-m", "execution_agent", "run"] and command[-2:] == ["--cases", "TC-FR24-01"]

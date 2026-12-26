@@ -185,7 +185,14 @@ class Explorer:
     def sign_in(self) -> Snapshot:
         """The precondition 'user is signed in', done by code with the known sign-in form."""
         c = self.site.conventions["sign_in"]
-        self.browser.fill(f'[data-testid="{c["email"]}"]', self.data.values["VALID_EMAIL"])
+        for look in range(60):  # the site's own browser check can hand over a page that is still empty
+            try:
+                self.browser.fill(f'[data-testid="{c["email"]}"]', self.data.values["VALID_EMAIL"])
+                break
+            except BrowserError as e:
+                if "does not match any" not in str(e) or look == 59:
+                    raise
+                self.browser.wait(LOOK_EVERY)
         self.browser.fill(f'[data-testid="{c["password"]}"]', self.data.values["VALID_PASSWORD"])
         self.browser.click(f'[data-testid="{c["submit"]}"]')
         for _ in range(40):

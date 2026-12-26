@@ -58,7 +58,8 @@ def readable(line: str) -> str:
     """What a person can read in a snapshot line: the name in quotes and the text after the colon."""
     name = re.match(r"\s*- '?\w+ \"((?:[^\"\\]|\\.)*)\"", line)
     text = re.search(r"(?:\]|text|paragraph|\"): (.+)$", line)
-    return " ".join(m[1] for m in (name, text) if m)
+    said = re.sub(r'^"(.*)"$', r"\1", text[1]) if text else ""  # a bare number is written as "1": the quotes are not on the page
+    return " ".join(x for x in (name[1] if name else "", said) if x)
 
 
 def page_words(snap: Snapshot) -> str:

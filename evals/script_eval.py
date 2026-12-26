@@ -1,4 +1,4 @@
-"""Eval for Agent 3: does it write a script when it should, ask when it should, and never fake a green test?
+"""Eval for Agent 4: does it write a script when it should, ask when it should, and never fake a green test?
 
 evals/script_golden.json holds test cases with the right result: a script, a question to the Tester, or a
 possible defect. Some are traps: their expected result is wrong on purpose. Code gives every verdict, no model:
@@ -44,7 +44,7 @@ VERDICTS = ["right", "FALSE PASS", "false alarm", "safe miss", "broken script", 
 
 
 def workbook(cases: list[dict], path: Path) -> Path:
-    """The key's test cases as the Excel that Agent 3 reads. The answers stay out of it."""
+    """The key's test cases as the Excel that Agent 4 reads. The answers stay out of it."""
     wb = Workbook()
     ws = wb.active
     ws.append(["Automation", "Test case No", "Test case description", "Requirement ID", "Module", "Type", "Test condition description",
@@ -121,7 +121,7 @@ def one_run(cases: list[dict], llm) -> list[dict]:
         real, traces = pipeline.ORIGINALS, pipeline.TRACES
         pipeline.ORIGINALS, pipeline.TRACES = Path(d) / "script_runs", Path("data/eval_traces")
         try:
-            results, warnings, _ = pipeline.generate(workbook(cases, Path(d) / "golden.xlsx"), llm, root=root)
+            results, warnings, _ = pipeline.generate(workbook(cases, Path(d) / "golden.xlsx"), llm, root=root, need_pass=False)
         finally:
             pipeline.ORIGINALS, pipeline.TRACES = real, traces
         for w in warnings:
@@ -154,7 +154,7 @@ def scores(runs: list[list[dict]]) -> dict[str, str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Agent 3 against its answer key.")
+    parser = argparse.ArgumentParser(description="Agent 4 against its answer key.")
     parser.add_argument("--runs", type=int, default=1, help="how many times: gemma does not always answer the same")
     parser.add_argument("--only", nargs="+", help="case IDs of the key, to look at a few; the run is not recorded")
     args = parser.parse_args()

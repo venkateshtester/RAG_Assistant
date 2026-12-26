@@ -1,4 +1,4 @@
-"""Settings of Agent 3. Which model runs it: rag_assistant/providers.py."""
+"""Settings of Agent 4. Which model runs it: rag_assistant/providers.py."""
 
 from __future__ import annotations
 

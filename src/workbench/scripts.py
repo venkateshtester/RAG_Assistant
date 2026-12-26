@@ -1,4 +1,4 @@
-"""Agent 3's results: per test case a status, what each step did and checked, the questions and the code.
+"""Agent 4's results: per test case a status, what each step did and checked, the questions and the code.
 
 Sources: data/script_runs/runs.jsonl (one line per run), output/scripts-*.md (the words for each step)
 and the script itself: a scenario in automation/features/ with its step definitions in automation/steps/."""
@@ -14,6 +14,7 @@ from script_agent.bdd import edited_by_person, scenario_of, script_text, stateme
 from script_agent.cases import AutoCase, read_cases
 from script_agent.config import AUTOMATION
 from script_agent.learn import FEEDBACK, RUNS, TAGS, last_runs, read_lines
+from script_agent.passed import not_passed
 from script_agent.pipeline import case_hash
 from script_agent.write import feature_path
 from workbench import sheet
@@ -53,7 +54,8 @@ def overview(name: str = "") -> dict:
     cases = _cases(path)
     runs, _, tags = _records()
     reports = _reports()
-    rows = [_row(c, c.id in marked, "; ".join(d.text for d in sheet.doubts(c)), runs, tags, reports) for c in cases]
+    refused = not_passed(path) if cases else {}
+    rows = [_row(c, c.id in marked, "; ".join(d.text for d in sheet.doubts(c)), runs, tags, reports) | {"waiting": refused.get(c.id, "")} for c in cases]
     return {"workbook": path.name, "all": sheet.names(), "cases": rows, "has_report": (AUTOMATION / "cucumber-report/index.html").exists()}
 
 
@@ -91,7 +93,7 @@ def _steps(case: AutoCase, report: str, code: str) -> list[dict]:
 def _cases(path: Path) -> list[AutoCase]:
     try:
         return read_cases(path, marked_only=False)[0]
-    except ValueError:  # an Excel from before Agent 3 has no Automation column
+    except ValueError:  # an Excel from before Agent 4 has no Automation column
         return []
 
 

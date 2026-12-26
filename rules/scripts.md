@@ -1,4 +1,4 @@
-# Script rules (Agent 3: how to turn a test case into a Cucumber scenario with Playwright step definitions)
+# Script rules (Agent 4: how to turn a test case into a Cucumber scenario with Playwright step definitions)
 
 ## Enforced by code
 - **R-S01** [code] Only a test case with Automation = Yes on its first row is automated; that Yes covers all its steps.
@@ -45,3 +45,4 @@
 - **R-S26** [code] A tag must match the file: accepted means unchanged, minor-edit means changed; a corrected script must pass twice before it is stored.
 - **R-S27** [code] Examples come only from corrections made by a person; the library is rebuilt every 50 tags, and at most 3 similar examples go into one question.
 - **R-S28** [code] Every number in the weekly report is counted by code; a suggestion of the model about a test type or test case that is not in the data is dropped.
+- **R-S40** [code] Only a test case with a reviewed Pass is automated: a Pass of the execution agent marked Accepted (or Changed to Pass) in Execution_Review whose steps have not changed since, or a Pass a person entered. Any other case is refused before a browser opens.

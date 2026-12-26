@@ -1,4 +1,4 @@
-# Scope: the workbench (web UI for the three agents)
+# Scope: the workbench (web UI for the agents)
 
 Written 2026-12-26 from the owner's request. Design framework: `Design_System.md`. Where the owner said "decide yourself", the choice is marked *(chosen)*.
 
@@ -15,7 +15,7 @@ Written 2026-12-26 from the owner's request. Design framework: `Design_System.md
 - **U2. Same commands:** a button runs the same command as `docs/agent_flows.md`. No agent logic is written twice.
 - **U3. Agent 1 is a chat** (owner). Its requirement analysis is the first tab of the test case page, because Agent 2 needs that approval.
 - **U4. Agent 2's result is the team's Excel** (owner): generate, look through, download. Reviews and answers typed in the page are written into the same Excel.
-- **U5. Agent 3's result** *(chosen)*: per test case a status, what each step did and checked, the open questions and the code. A tester decides from the first three; the code is for whoever maintains it.
+- **U5. Agent 4's result** *(chosen)*: per test case a status, what each step did and checked, the open questions and the code. A tester decides from the first three; the code is for whoever maintains it.
 - **U6. Mismatches** (owner): the review file and the Excel hold the same decisions twice, so they can disagree. Code compares them. A person picks the right side.
 - **U7. Evals can be started from the page** (owner).
 - **U8. Few users, one computer:** one local model, so one run at a time.

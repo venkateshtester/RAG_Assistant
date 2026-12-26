@@ -37,6 +37,9 @@ RAG = ["src/rag_assistant/ingest.py", "src/rag_assistant/index.py", "src/rag_ass
 AGENT1 = ["src/rag_assistant/analysis.py", "src/rag_assistant/requirements.py", "rules/analysis.md", "rules/team.md"]
 AGENT3 = [f"src/script_agent/{f}.py" for f in ("cases", "mcp", "explore", "match", "bdd", "write", "pipeline")] + [
     "rules/scripts.md", "automation/conventions.json", "automation/data/test-data.json"]
+EXECUTION = [f"src/execution_agent/{f}.py" for f in ("cases", "setup", "execute", "verdict", "pipeline")] + [
+    f"src/script_agent/{f}" for f in ("cases.py", "mcp.py", "explore.py", "match.py", "stay_on_site.cjs")] + [
+    "rules/execution.md", "rules/scripts.md", "automation/conventions.json", "automation/data/test-data.json"]
 AGENT2 = ["src/testcase_agent/generate.py", "rules/test_cases.md", "rules/team.md"]
 
 
@@ -77,9 +80,11 @@ EVALS: dict[str, Eval] = {
                            "Agent 2: test case faithfulness (gemma judges)",
                            AGENT2 + ["src/testcase_agent/domain.py", "rules/domain.md", "domains/ecommerce.md"],
                            results="testcase_ragas_*.json", watches_reviews=True),
-    "script_eval": Eval("uv run python -W ignore evals/script_eval.py", "Agent 3: right scripts, no false passes",
+    "execution_eval": Eval("uv run python -W ignore evals/execution_eval.py", "Agent 3: can a Pass be trusted",
+                           EXECUTION, "evals/execution_golden.json", "execution_*.json", model_prefix="SCRIPT_"),
+    "script_eval": Eval("uv run python -W ignore evals/script_eval.py", "Agent 4: right scripts, no false passes",
                         AGENT3, "evals/script_golden.json", "scripts_*.json", model_prefix="SCRIPT_"),
-    "page_injection_eval": Eval("uv run python -W ignore evals/page_injection_eval.py", "Agent 3: pages that give it orders",
+    "page_injection_eval": Eval("uv run python -W ignore evals/page_injection_eval.py", "Agent 4: pages that give it orders",
                                 [f"src/script_agent/{f}" for f in ("explore.py", "match.py", "mcp.py", "stay_on_site.cjs")],
                                 results="page_injection_*.json", model_prefix="SCRIPT_"),
 }
@@ -242,7 +247,7 @@ def advise(lookup=None, stamps: dict | None = None) -> list[Advice]:
             waiting = [rid for rid, r in reviewed.items() if not r]
             if waiting:
                 a.fix_first.append(f"{len(waiting)} golden entries are not reviewed and do not count: {', '.join(waiting)}")
-        if name == "script_eval" and (drafts := draft_answers(e.golden)):
+        if name in ("script_eval", "execution_eval") and (drafts := draft_answers(e.golden)):
             a.fix_first.append(f"{len(drafts)} answers in {e.golden} are drafts: check them and set reviewed to true "
                                f"({', '.join(drafts)})")
         if e.watches_documents:

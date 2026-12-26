@@ -6,6 +6,7 @@ import { api, attempt, dialog, fill, get, h, toast, work } from "./lib.js";
 import * as ask from "./pages/ask.js";
 import * as documents from "./pages/documents.js";
 import * as evals from "./pages/evals.js";
+import * as executions from "./pages/executions.js";
 import * as mismatches from "./pages/mismatches.js";
 import * as overview from "./pages/overview.js";
 import * as scripts from "./pages/scripts.js";
@@ -16,6 +17,7 @@ const PAGES = [
   { group: "Agents" },
   { id: "ask", name: "Ask the requirements", page: ask },
   { id: "cases", name: "Test cases", page: testcases },
+  { id: "execution", name: "Test execution", page: executions },
   { id: "scripts", name: "Test scripts", page: scripts },
   { group: "Checks" },
   { id: "mismatches", name: "Mismatches", page: mismatches },
@@ -27,7 +29,7 @@ const PAGES = [
 // After a run: where its result is. [link text, address]
 const RESULT = {
   analyse: ["Review the analysis", "#/cases/review"], generate: ["See the test cases", "#/cases/list"], update: ["See the test cases", "#/cases/list"],
-  scripts: ["See the scripts", "#/scripts"], run_script: ["Open the test report", "/report/"], eval: ["See the result", "#/evals"], index: ["See the documents", "#/documents"],
+  execute: ["See the results", "#/execution"], scripts: ["See the scripts", "#/scripts"], run_script: ["Open the test report", "/report/"], eval: ["See the result", "#/evals"], index: ["See the documents", "#/documents"],
   weekly: ["Download the report", "/api/files/"],  // the file name is in the log
 };
 

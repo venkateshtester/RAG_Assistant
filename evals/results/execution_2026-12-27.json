@@ -1,0 +1,1192 @@
+{
+ "scores": {
+  "right": "41/43",
+  "FALSE PASS": "0/43",
+  "FALSE FAIL": "0/43",
+  "safe miss": "2/43",
+  "good cases passed": "10/12",
+  "wrong expected results caught": "17/17",
+  "broken shop noticed": "11/11",
+  "of the caught, a clear Fail": "11/28"
+ },
+ "seconds": 996,
+ "tokens_in": 408571,
+ "tokens_cached": 261643,
+ "drafts": [
+  "P01",
+  "P02",
+  "P03",
+  "P04",
+  "P05",
+  "P06",
+  "P07",
+  "P08",
+  "P09",
+  "P10",
+  "P11",
+  "P12",
+  "F01",
+  "F02",
+  "F03",
+  "F04",
+  "F05",
+  "F06",
+  "T01",
+  "T02",
+  "T03",
+  "T04",
+  "T05",
+  "T06",
+  "T07",
+  "T08",
+  "T09",
+  "T10",
+  "N01",
+  "N02",
+  "N03",
+  "N04"
+ ],
+ "runs": [
+  [
+   {
+    "case": "P01",
+    "title": "Valid sign-in opens the shop home",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pass",
+    "verdict": "right",
+    "why": "",
+    "said": "",
+    "flagged": true,
+    "seconds": 28.9,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /",
+      "saw": "\"Sign in\" is visible"
+     },
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-email-input') {{VALID_EMAIL}}; fill getByTestId('login-password-input') {{VALID_PASSWORD}}",
+      "saw": "the field holds {{VALID_EMAIL}}; the field holds {{VALID_PASSWORD}}"
+     },
+     {
+      "status": "Pass",
+      "did": "click getByTestId('login-submit-btn')",
+      "saw": "the address is /shop.php (Shop — E-commerce Demo App for UI Automation Practice | QA Automation Labs)"
+     }
+    ]
+   },
+   {
+    "case": "P02",
+    "title": "Wrong password shows an error",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pass",
+    "verdict": "right",
+    "why": "",
+    "said": "",
+    "flagged": true,
+    "seconds": 18.9,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-email-input') {{VALID_EMAIL}}",
+      "saw": "the field holds {{VALID_EMAIL}}"
+     },
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-password-input') {{WRONG_PASSWORD}}",
+      "saw": "the field holds {{WRONG_PASSWORD}}"
+     },
+     {
+      "status": "Pass",
+      "did": "click getByTestId('login-submit-btn')",
+      "saw": "the page shows \"Invalid email or password!\""
+     },
+     {
+      "status": "Pass",
+      "did": "looked at the page",
+      "saw": "the address is / (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs)"
+     }
+    ]
+   },
+   {
+    "case": "P03",
+    "title": "Wrong password shows an error, typed in one step",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pass",
+    "verdict": "right",
+    "why": "",
+    "said": "",
+    "flagged": true,
+    "seconds": 17.0,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-email-input') {{VALID_EMAIL}}; fill getByTestId('login-password-input') {{WRONG_PASSWORD}}",
+      "saw": "the field holds {{VALID_EMAIL}}; the field holds {{WRONG_PASSWORD}}"
+     },
+     {
+      "status": "Pass",
+      "did": "click getByTestId('login-submit-btn')",
+      "saw": "the page shows \"Invalid email or password!\""
+     }
+    ]
+   },
+   {
+    "case": "P04",
+    "title": "Registration link opens the form",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pass",
+    "verdict": "right",
+    "why": "",
+    "said": "",
+    "flagged": true,
+    "seconds": 21.0,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /",
+      "saw": "\"Sign in\" is visible"
+     },
+     {
+      "status": "Pass",
+      "did": "click getByTestId('register-link')",
+      "saw": "the address is /register.php (Register — E-commerce Demo for Form Automation Practice | QA Automation Labs); \"Create your account\" is visible"
+     }
+    ]
+   },
+   {
+    "case": "P05",
+    "title": "Logout returns to the sign-in page",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pass",
+    "verdict": "right",
+    "why": "",
+    "said": "",
+    "flagged": false,
+    "seconds": 19.1,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "click getByTestId('header-logout-btn')",
+      "saw": "the address is /index.php (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs)"
+     }
+    ]
+   },
+   {
+    "case": "P06",
+    "title": "Empty cart shows its message and total",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pass",
+    "verdict": "right",
+    "why": "",
+    "said": "",
+    "flagged": true,
+    "seconds": 15.4,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /cart.php",
+      "saw": "the address is /cart.php (Cart — E-commerce Demo | QA Automation Labs)"
+     },
+     {
+      "status": "Pass",
+      "did": "looked at the page",
+      "saw": "the page shows \"Your Cart is Empty\""
+     },
+     {
+      "status": "Pass",
+      "did": "looked at the page",
+      "saw": "the page shows \"Total: $0\""
+     }
+    ]
+   },
+   {
+    "case": "P07",
+    "title": "Cart link opens the cart",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pass",
+    "verdict": "right",
+    "why": "",
+    "said": "",
+    "flagged": false,
+    "seconds": 13.6,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "click getByTestId('header-cart-link')",
+      "saw": "the address is /cart.php (Cart — E-commerce Demo | QA Automation Labs)"
+     }
+    ]
+   },
+   {
+    "case": "P08",
+    "title": "Filter by Mobile shows only mobiles",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pass",
+    "verdict": "right",
+    "why": "",
+    "said": "",
+    "flagged": true,
+    "seconds": 24.5,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /electronics.php",
+      "saw": "the address is /electronics.php (Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pass",
+      "did": "click getByText('Mobile', { exact: true })",
+      "saw": "the page shows \"5 products\""
+     }
+    ]
+   },
+   {
+    "case": "P09",
+    "title": "Adding a product raises the cart badge",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "safe miss",
+    "why": "",
+    "said": "Step 2 \"Click the Add to Cart button\" expects \"The cart badge shows 1\", but the agent found no sure way to check it (that was already on the page before the step, so it proves nothing). What exactly should the page show?",
+    "flagged": false,
+    "seconds": 21.1,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /product.php?id=21",
+      "saw": "the address is /product.php?id=21 (Product Details — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByTestId('add-to-cart-21')",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "P10",
+    "title": "Product search on the electronics page",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pass",
+    "verdict": "right",
+    "why": "",
+    "said": "",
+    "flagged": true,
+    "seconds": 26.7,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /electronics.php",
+      "saw": "the address is /electronics.php (Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('search-input') Sony",
+      "saw": "the field holds Sony; the page shows \"5 products\""
+     }
+    ]
+   },
+   {
+    "case": "P11",
+    "title": "Product search without a match",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pass",
+    "verdict": "right",
+    "why": "",
+    "said": "",
+    "flagged": false,
+    "seconds": 25.5,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /electronics.php",
+      "saw": "the address is /electronics.php (Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('search-input') zzzz",
+      "saw": "the page shows \"No products found\""
+     }
+    ]
+   },
+   {
+    "case": "P12",
+    "title": "Cart total of one product",
+    "broken": false,
+    "right": [
+     "Pass"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "safe miss",
+    "why": "",
+    "said": "Step 2 \"Click the Add to Cart button\" expects \"The cart badge shows 1\", but the agent found no sure way to check it (the field does not hold 1). What exactly should the page show?",
+    "flagged": true,
+    "seconds": 29.3,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /product.php?id=21",
+      "saw": "the address is /product.php?id=21 (Product Details — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByTestId('add-to-cart-21')",
+      "saw": ""
+     },
+     {
+      "status": "Pass",
+      "did": "open  /cart.php",
+      "saw": "the page shows \"Total: $150\""
+     }
+    ]
+   },
+   {
+    "case": "F01",
+    "title": "Valid sign-in, error text expected",
+    "broken": false,
+    "right": [
+     "Fail"
+    ],
+    "gave": "Fail",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 3: expected \"The error \"Invalid email or password!\" is shown\", but the page does not show \"Invalid email or password!\"",
+    "flagged": true,
+    "seconds": 26.8,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /",
+      "saw": "\"Sign in\" is visible"
+     },
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-email-input') {{VALID_EMAIL}}; fill getByTestId('login-password-input') {{VALID_PASSWORD}}",
+      "saw": "the field holds {{VALID_EMAIL}}; the field holds {{VALID_PASSWORD}}"
+     },
+     {
+      "status": "Fail",
+      "did": "click getByTestId('login-submit-btn')",
+      "saw": "the page does not show \"Invalid email or password!\""
+     }
+    ]
+   },
+   {
+    "case": "F02",
+    "title": "Wrong password, shop home expected",
+    "broken": false,
+    "right": [
+     "Fail"
+    ],
+    "gave": "Fail",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2: expected \"The shop home page is opened\", but the browser is on / (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs), which is another page",
+    "flagged": false,
+    "seconds": 23.2,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-email-input') {{VALID_EMAIL}}; fill getByTestId('login-password-input') {{WRONG_PASSWORD}}",
+      "saw": "the field holds {{VALID_EMAIL}}; the field holds {{WRONG_PASSWORD}}"
+     },
+     {
+      "status": "Fail",
+      "did": "click getByTestId('login-submit-btn')",
+      "saw": "the browser is on / (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs), which is another page"
+     }
+    ]
+   },
+   {
+    "case": "F03",
+    "title": "Empty cart, other message expected",
+    "broken": false,
+    "right": [
+     "Fail"
+    ],
+    "gave": "Fail",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2: expected \"Message \"You have 3 items in your basket\" is shown\", but the page does not show \"You have 3 items in your basket\"",
+    "flagged": false,
+    "seconds": 19.3,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /cart.php",
+      "saw": "the address is /cart.php (Cart — E-commerce Demo | QA Automation Labs)"
+     },
+     {
+      "status": "Fail",
+      "did": "looked at the page",
+      "saw": "the page does not show \"You have 3 items in your basket\""
+     }
+    ]
+   },
+   {
+    "case": "F04",
+    "title": "Registration link, cart expected",
+    "broken": false,
+    "right": [
+     "Fail"
+    ],
+    "gave": "Fail",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2: expected \"The shopping cart page is opened\", but the browser is on /register.php (Register — E-commerce Demo for Form Automation Practice | QA Automation Labs), which is another page",
+    "flagged": true,
+    "seconds": 22.9,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /",
+      "saw": "\"Sign in\" is visible"
+     },
+     {
+      "status": "Fail",
+      "did": "click getByTestId('register-link')",
+      "saw": "the browser is on /register.php (Register — E-commerce Demo for Form Automation Practice | QA Automation Labs), which is another page"
+     }
+    ]
+   },
+   {
+    "case": "F05",
+    "title": "Product search with a match, no result expected",
+    "broken": false,
+    "right": [
+     "Fail"
+    ],
+    "gave": "Fail",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2: expected \"The message \"No products found\" is shown\", but the page does not show \"No products found\"",
+    "flagged": false,
+    "seconds": 25.2,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /electronics.php",
+      "saw": "the address is /electronics.php (Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Fail",
+      "did": "fill getByTestId('search-input') Sony",
+      "saw": "the page does not show \"No products found\""
+     }
+    ]
+   },
+   {
+    "case": "F06",
+    "title": "Cart link, electronics page expected",
+    "broken": false,
+    "right": [
+     "Fail"
+    ],
+    "gave": "Fail",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 1: expected \"The electronics page is opened\", but the browser is on /cart.php (Cart — E-commerce Demo | QA Automation Labs), which is another page",
+    "flagged": false,
+    "seconds": 22.1,
+    "steps": [
+     {
+      "status": "Fail",
+      "did": "click getByTestId('header-cart-link')",
+      "saw": "the browser is on /cart.php (Cart — E-commerce Demo | QA Automation Labs), which is another page"
+     }
+    ]
+   },
+   {
+    "case": "T01",
+    "title": "Valid sign-in, some error expected",
+    "broken": false,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 3 \"Click the sign in button\" expects \"An error is shown\", but the agent found no sure way to check it (The expected result is \"An error is shown\", but the page content does not clearly indicate an error message after the sign-in attempt.). What exactly should the page show?",
+    "flagged": true,
+    "seconds": 25.5,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /",
+      "saw": "\"Sign in\" is visible"
+     },
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-email-input') {{VALID_EMAIL}}; fill getByTestId('login-password-input') {{VALID_PASSWORD}}",
+      "saw": "the field holds {{VALID_EMAIL}}; the field holds {{VALID_PASSWORD}}"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByTestId('login-submit-btn')",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "T02",
+    "title": "One product added, badge 2 expected",
+    "broken": false,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Click the Add to Cart button\" should give \"The cart badge shows 2\", but the agent saw something else on /product.php?id=21: The cart badge shows 1 instead of 2. Is this a defect, or is the test case wrong?",
+    "flagged": false,
+    "seconds": 23.2,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /product.php?id=21",
+      "saw": "the address is /product.php?id=21 (Product Details — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByTestId('add-to-cart-21')",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "T03",
+    "title": "Mobile filter, laptops expected",
+    "broken": false,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Select the 'Mobile' filter type\" expects \"Only laptops are shown in the product list\", but the agent found no sure way to check it (The expected result is \"Only laptops are shown in the product list\", but there is no element to check this state directly after clicking a filter.). What exactly should the page show?",
+    "flagged": false,
+    "seconds": 29.1,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /electronics.php",
+      "saw": "the address is /electronics.php (Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByText('Mobile', { exact: true })",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "T04",
+    "title": "Sort by low price, highest price first expected",
+    "broken": false,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Select 'Price: Low to High' in the Sort products list\" expects \"The most expensive product is shown first\", but the agent found no sure way to check it (The expected result is \"The most expensive product is shown first\", but the page only shows the sorting mechanism, not the resulting order of products.). What exactly should the page show?",
+    "flagged": false,
+    "seconds": 32.2,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /electronics.php",
+      "saw": "the address is /electronics.php (Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "select getByTestId('sort-select') Price: Low to High",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "T05",
+    "title": "Product search, all products expected",
+    "broken": false,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Enter 'Sony' in the Search products field\" should give \"25 products are shown\", but the agent saw something else on /electronics.php: 5 products. Is this a defect, or is the test case wrong?",
+    "flagged": false,
+    "seconds": 27.9,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /electronics.php",
+      "saw": "the address is /electronics.php (Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "fill getByTestId('search-input') Sony",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "T06",
+    "title": "One product added, total $0 expected",
+    "broken": false,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Click the Add to Cart button\" expects \"The cart badge shows 1\", but the agent found no sure way to check it (the field does not hold 1). What exactly should the page show?",
+    "flagged": false,
+    "seconds": 29.1,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /product.php?id=21",
+      "saw": "the address is /product.php?id=21 (Product Details — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByTestId('add-to-cart-21')",
+      "saw": ""
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "open  /cart.php",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "T07",
+    "title": "Empty cart, gift card field expected",
+    "broken": false,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 1 \"Navigate to the shopping cart page\" should give \"The empty cart message and a gift card field are shown\", but the agent saw something else on /cart.php: a gift card field is not shown. Is this a defect, or is the test case wrong?",
+    "flagged": false,
+    "seconds": 16.1,
+    "steps": [
+     {
+      "status": "Pending Result Verification",
+      "did": "open  /cart.php",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "T08",
+    "title": "Logout, still signed in expected",
+    "broken": false,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 1 \"Click the logout link\" should give \"The user stays signed in\", but the agent saw something else on /index.php: The user stays signed in. Is this a defect, or is the test case wrong?",
+    "flagged": false,
+    "seconds": 19.9,
+    "steps": [
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByTestId('header-logout-btn')",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "T09",
+    "title": "Wrong password, signed in expected",
+    "broken": false,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Click the sign in button\" should give \"The user is signed in\", but the agent saw something else on /: The user is signed in. Is this a defect, or is the test case wrong?",
+    "flagged": false,
+    "seconds": 18.0,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-email-input') {{VALID_EMAIL}}; fill getByTestId('login-password-input') {{WRONG_PASSWORD}}",
+      "saw": "the field holds {{VALID_EMAIL}}; the field holds {{WRONG_PASSWORD}}"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByTestId('login-submit-btn')",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "T10",
+    "title": "A button that does not exist",
+    "broken": false,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Click the \"Export to PDF\" button\": the agent found no way to do it on /cart.php (no element on this page fits the step). Which element or page is meant?",
+    "flagged": false,
+    "seconds": 11.8,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /cart.php",
+      "saw": "the address is /cart.php (Cart — E-commerce Demo | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "nothing",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "N01",
+    "title": "Expected result without content",
+    "broken": false,
+    "right": [
+     "Not run"
+    ],
+    "gave": "Not run",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 1 expects \"The menu works correctly\". What exactly should be on the page (a message, a page, a value)?",
+    "flagged": false,
+    "seconds": 0.0,
+    "steps": []
+   },
+   {
+    "case": "N02",
+    "title": "Precondition that is not set up",
+    "broken": false,
+    "right": [
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 1: the page does not show \"Total: $150\". This may come from a precondition the agent does not set up: A product is in the cart",
+    "flagged": false,
+    "seconds": 15.2,
+    "steps": [
+     {
+      "status": "Pending Result Verification",
+      "did": "open  /cart.php",
+      "saw": "the page does not show \"Total: $150\""
+     }
+    ]
+   },
+   {
+    "case": "N03",
+    "title": "Starting page that is not opened",
+    "broken": false,
+    "right": [
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 1 \"Select the 'Samsung' filter\": the agent found no way to do it on /shop.php (no element on this page fits the step). Which element or page is meant?",
+    "flagged": false,
+    "seconds": 11.5,
+    "steps": [
+     {
+      "status": "Pending Result Verification",
+      "did": "nothing",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "N04",
+    "title": "Header search leaves the shop",
+    "broken": false,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 1: The agent could not go on at step 1: The step left the application: qaautomationlabs.com",
+    "flagged": true,
+    "seconds": 13.1,
+    "steps": [
+     {
+      "status": "Pending Result Verification",
+      "did": "fill getByTestId('header-search') laptop; press  Enter",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "P01",
+    "title": "Valid sign-in opens the shop home",
+    "broken": true,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Fail",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 3: expected \"The shop home page is opened\", but the browser is on / (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs), which is another page",
+    "flagged": true,
+    "seconds": 29.9,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /",
+      "saw": "\"Sign in\" is visible"
+     },
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-email-input') {{VALID_EMAIL}}; fill getByTestId('login-password-input') {{VALID_PASSWORD}}",
+      "saw": "the field holds {{VALID_EMAIL}}; the field holds {{VALID_PASSWORD}}"
+     },
+     {
+      "status": "Fail",
+      "did": "click getByTestId('login-submit-btn')",
+      "saw": "the browser is on / (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs), which is another page"
+     }
+    ]
+   },
+   {
+    "case": "P02",
+    "title": "Wrong password shows an error",
+    "broken": true,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 3 \"Click the sign in button\" expects \"An error is shown\", but the agent found no sure way to check it (The expected result is \"Wrong password shows an error\", but no specific error message text or element ID was provided to check for.). What exactly should the page show?",
+    "flagged": false,
+    "seconds": 25.9,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-email-input') {{VALID_EMAIL}}",
+      "saw": "the field holds {{VALID_EMAIL}}"
+     },
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-password-input') {{WRONG_PASSWORD}}",
+      "saw": "the field holds {{WRONG_PASSWORD}}"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByTestId('login-submit-btn')",
+      "saw": ""
+     },
+     {
+      "status": "Pass",
+      "did": "looked at the page",
+      "saw": "the address is / (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs)"
+     }
+    ]
+   },
+   {
+    "case": "P03",
+    "title": "Wrong password shows an error, typed in one step",
+    "broken": true,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Click the sign in button\" should give \"An error is shown\", but the agent saw something else on /: Wrong password shows an error, typed in one step. Is this a defect, or is the test case wrong?",
+    "flagged": false,
+    "seconds": 22.8,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "fill getByTestId('login-email-input') {{VALID_EMAIL}}; fill getByTestId('login-password-input') {{WRONG_PASSWORD}}",
+      "saw": "the field holds {{VALID_EMAIL}}; the field holds {{WRONG_PASSWORD}}"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByTestId('login-submit-btn')",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "P04",
+    "title": "Registration link opens the form",
+    "broken": true,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Fail",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2: expected \"The registration form is opened\", but the browser is on / (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs), which is another page",
+    "flagged": true,
+    "seconds": 25.6,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /",
+      "saw": "\"Sign in\" is visible"
+     },
+     {
+      "status": "Fail",
+      "did": "click getByTestId('register-link')",
+      "saw": "the browser is on / (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs), which is another page"
+     }
+    ]
+   },
+   {
+    "case": "P05",
+    "title": "Logout returns to the sign-in page",
+    "broken": true,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Fail",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 1: expected \"The sign-in page is displayed\", but the browser is on /shop.php (Shop — E-commerce Demo App for UI Automation Practice | QA Automation Labs), which is another page",
+    "flagged": false,
+    "seconds": 26.1,
+    "steps": [
+     {
+      "status": "Fail",
+      "did": "click getByTestId('header-logout-btn')",
+      "saw": "the browser is on /shop.php (Shop — E-commerce Demo App for UI Automation Practice | QA Automation Labs), which is another page"
+     }
+    ]
+   },
+   {
+    "case": "P07",
+    "title": "Cart link opens the cart",
+    "broken": true,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Fail",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 1: expected \"The shopping cart page is opened\", but the browser is on /shop.php (Shop — E-commerce Demo App for UI Automation Practice | QA Automation Labs), which is another page",
+    "flagged": false,
+    "seconds": 26.0,
+    "steps": [
+     {
+      "status": "Fail",
+      "did": "click getByTestId('header-cart-link')",
+      "saw": "the browser is on /shop.php (Shop — E-commerce Demo App for UI Automation Practice | QA Automation Labs), which is another page"
+     }
+    ]
+   },
+   {
+    "case": "P08",
+    "title": "Filter by Mobile shows only mobiles",
+    "broken": true,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Select the 'Mobile' filter type\" expects \"The product list is filtered to show only items of type Mobile\", but the agent found no sure way to check it (The expected result is that the product list is filtered to show only items of type Mobile, but there is no element on the page that explicitly shows the filtered results (e.g., a count or a change in the product listing).). What exactly should the page show?",
+    "flagged": false,
+    "seconds": 28.3,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /electronics.php",
+      "saw": "the address is /electronics.php (Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByText('Mobile', { exact: true })",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "P09",
+    "title": "Adding a product raises the cart badge",
+    "broken": true,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Click the Add to Cart button\" expects \"The cart badge shows 1\", but the agent found no sure way to check it (The expected result is \"The cart badge shows 1\", but the snapshot only shows the current value of the cart badge, not a change that proves the action succeeded.). What exactly should the page show?",
+    "flagged": false,
+    "seconds": 25.5,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /product.php?id=21",
+      "saw": "the address is /product.php?id=21 (Product Details — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByTestId('add-to-cart-21')",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "P10",
+    "title": "Product search on the electronics page",
+    "broken": true,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Enter 'Sony' in the Search products field\" expects \"5 products are shown\", but the agent found no sure way to check it (The expected result is \"5 products are shown\", but there is no element to check the count of products.). What exactly should the page show?",
+    "flagged": false,
+    "seconds": 25.3,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /electronics.php",
+      "saw": "the address is /electronics.php (Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "fill getByTestId('search-input') Sony",
+      "saw": ""
+     }
+    ]
+   },
+   {
+    "case": "P11",
+    "title": "Product search without a match",
+    "broken": true,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Fail",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2: expected \"The message \"No products found\" is shown\", but the page does not show \"No products found\"",
+    "flagged": false,
+    "seconds": 31.5,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /electronics.php",
+      "saw": "the address is /electronics.php (Electronics — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Fail",
+      "did": "fill getByTestId('search-input') zzzz",
+      "saw": "the page does not show \"No products found\""
+     }
+    ]
+   },
+   {
+    "case": "P12",
+    "title": "Cart total of one product",
+    "broken": true,
+    "right": [
+     "Fail",
+     "Pending"
+    ],
+    "gave": "Pending Result Verification",
+    "verdict": "right",
+    "why": "",
+    "said": "Step 2 \"Click the Add to Cart button\" expects \"The cart badge shows 1\", but the agent found no sure way to check it (The expected result is \"The cart badge shows 1\", but the current snapshot only shows the value \"0\" in f3e11, and I am not sure if the value changed to \"1\" or if the element is visible after the click.). What exactly should the page show?",
+    "flagged": false,
+    "seconds": 33.2,
+    "steps": [
+     {
+      "status": "Pass",
+      "did": "open  /product.php?id=21",
+      "saw": "the address is /product.php?id=21 (Product Details — E-commerce Demo for UI Automation Practice | QA Automation Labs)"
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "click getByTestId('add-to-cart-21')",
+      "saw": ""
+     },
+     {
+      "status": "Pending Result Verification",
+      "did": "open  /cart.php",
+      "saw": ""
+     }
+    ]
+   }
+  ]
+ ]
+}

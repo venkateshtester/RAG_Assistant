@@ -1,4 +1,4 @@
-"""Agent 3 without a model and without a browser: FakeLLMClient plus a scripted FakeBrowser."""
+"""Agent 4 without a model and without a browser: FakeLLMClient plus a scripted FakeBrowser."""
 
 import json
 from types import SimpleNamespace
@@ -237,6 +237,28 @@ def test_a_count_that_is_a_part_of_the_old_one_is_checked_as_a_whole(tmp_path):
     assert "New or changed since the step" in llm.calls[3]["user"] and "5 products" in llm.calls[3]["user"]
     (tmp_path / "pages").mkdir()
     assert '.toHaveText("5 products")' in check_code(check, Pages(tmp_path, SITE))
+
+
+@pytest.mark.parametrize("empty_looks, works", [(3, True), (99, False)])
+def test_the_sign_in_waits_for_its_form_but_not_for_ever(empty_looks, works):
+    """After the site's own browser check the page can still be empty for a moment."""
+    class Late(FakeBrowser):
+        looks = 0
+        def fill(self, ref, text):
+            if ref == '[data-testid="e"]':
+                self.looks += 1
+                if self.looks <= empty_looks:
+                    raise BrowserError(f'Error: "{ref}" does not match any elements.')
+            return super().fill(ref, text)
+        def click(self, ref): self.path = "/shop.php"
+    b = Late()
+    ex = Explorer(Model([]), b, SITE, DATA)
+    if works:
+        assert ex.sign_in().path == "/shop.php" and b.looks == 4
+    else:
+        with pytest.raises(BrowserError, match="does not match"):
+            ex.sign_in()
+        assert b.looks == 60
 
 
 def test_a_text_without_its_ref_is_found_when_it_is_there_once():
@@ -717,7 +739,7 @@ def test_the_whole_run_reports_what_playwright_said(tmp_path, monkeypatch, error
         wb.active.cell(r, 4, "Sign-in and session")
     wb.save(x)
     llm = Model([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
-    results, warnings, trace = pipeline.generate(x, llm, root=root, say=lambda _: None, browser_factory=FakeBrowser)
+    results, warnings, trace = pipeline.generate(x, llm, root=root, say=lambda _: None, browser_factory=FakeBrowser, need_pass=False)
     out = pipeline.save(results, warnings, x, "fake", tmp_path / "out")
     assert results[0].status == status and results[0].script.exists()
     assert status.lower() in out.read_text() and "user@shop.test" not in trace.read_text()
@@ -748,7 +770,7 @@ def test_an_unchanged_case_is_only_run_again(tmp_path, monkeypatch):
 
     def go(x, **options):
         llm = Model([FILLS, "YES", "CLICK | e4", "YES", "URL | /shop.php", "1 | OK"])
-        results, *_ = pipeline.generate(x, llm, root=root, say=lambda _: None, browser_factory=FakeBrowser, **options)
+        results, *_ = pipeline.generate(x, llm, root=root, say=lambda _: None, browser_factory=FakeBrowser, need_pass=False, **options)
         return results[0], len(llm.calls)
 
     first, calls = go(table())
@@ -846,7 +868,7 @@ def generate_one(tmp_path, root, llm, *steps):
     for r in range(2, len(steps) + 2):
         wb.active.cell(r, 4, "Sign-in and session")
     wb.save(x)
-    results, *_ = pipeline.generate(x, llm, root=root, say=lambda _: None, browser_factory=FakeBrowser)
+    results, *_ = pipeline.generate(x, llm, root=root, say=lambda _: None, browser_factory=FakeBrowser, need_pass=False)
     return results[0]
 
 
@@ -870,6 +892,21 @@ def test_a_script_that_does_not_miss_its_last_action_is_incomplete(tmp_path, mon
     assert ".click()" not in text and ".click()" in script_text(r.script, "TC-1") and copy != r.script and not copy.exists()
     assert pr_ready({"case": "TC-1", "status": r.status, "script": r.script.relative_to(root).as_posix(), "script_hash": r.script_hash}, root) == (
         "" if status == "Passing" else "Incomplete")
+
+
+def test_a_case_without_a_reviewed_pass_never_reaches_the_browser(tmp_path, monkeypatch):
+    """R-S40"""
+    monkeypatch.setattr(pipeline, "TRACES", tmp_path / "traces")
+    monkeypatch.setattr(pipeline, "ORIGINALS", tmp_path / "runs")
+    monkeypatch.setattr(pipeline.Site, "load", classmethod(lambda cls, root: SITE))
+    monkeypatch.setattr(pipeline.TestData, "load", classmethod(lambda cls, root: DATA))
+
+    def no_browser(*_):
+        raise AssertionError("the browser was opened")
+    x = excel(tmp_path / "t.xlsx", [("TC-1", 1, *ENTER, "Yes")])
+    [r], *_ = pipeline.generate(x, Model([]), root=tmp_path, say=lambda _: None, browser_factory=no_browser)
+    assert r.status == "Not executed" and "no execution result" in r.reasons[0] and not r.doubts
+    assert not (tmp_path / "runs" / "runs.jsonl").exists()  # an older record of a passing script stays the last one
 
 
 def test_a_step_without_a_check_makes_the_script_incomplete(tmp_path, monkeypatch):
@@ -905,5 +942,21 @@ def test_a_used_up_budget_stops_the_run_and_keeps_what_is_done(tmp_path, monkeyp
     for r in (2, 3):
         wb.active.cell(r, 4, "Sign-in and session")
     wb.save(x)
-    results, warnings, _ = pipeline.generate(x, Empty(), root=root, say=lambda _: None, browser_factory=FakeBrowser)
+    results, warnings, _ = pipeline.generate(x, Empty(), root=root, say=lambda _: None, browser_factory=FakeBrowser, need_pass=False)
     assert [r.status for r in results] == ["Not run"] and "Not started: TC-2" in warnings[-1]
+
+
+def test_a_badge_that_changes_from_0_to_1_is_a_proof():
+    """The snapshot writes a bare number as "1"; the quotes are not on the page (found by the execution eval)."""
+    class Badge(FakeBrowser):
+        def click(self, ref):
+            self.lines = ['- button "Add to Cart" [ref=e5]', '- generic [ref=e1]: "1"']
+            return "getByText('Add to Cart')"
+        def inspect(self, ref):
+            return "getByTestId('badge')", {"text": "1", "value": "", "visible": True}
+    b = Badge()
+    b.lines = ['- button "Add to Cart" [ref=e5]', '- generic [ref=e1]: "0"']
+    b.snapshot = lambda: Snapshot.parse(page("/", *b.lines))
+    run = Explorer(Model(["CLICK | e5", "YES", 'TEXT | e1 | "1"', "1 | OK"]), b, SITE, DATA).run(case(("Click the Add to Cart button", "The cart badge shows 1")))
+    check = run.steps[0].checks[0]
+    assert run.outcome == "ready" and check.value == "1" and check.exact and check.proves

@@ -22,7 +22,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from rag_assistant.followup import MAX_TURNS
 from rag_assistant.llm import LLMError, RunStopped
-from workbench import board, documents, evals, mismatch, reviews, scripts, sheet, store
+from workbench import board, documents, evals, executions, mismatch, reviews, scripts, sheet, store
 from workbench.jobs import ROLES, Runner
 from workbench.store import Problem, one_line, output_file
 
@@ -194,6 +194,22 @@ def create_app(make_assistant: Callable | None = None, hosts: tuple[str, ...] = 
         return mismatch.find(str(body.get("workbook")))
 
     # ---- Agent 3 ---------------------------------------------------------------------------------------------
+
+    @app.get("/api/executions")
+    def execution_list(name: str = "") -> dict:
+        return executions.overview(name)
+
+    @app.get("/api/executions/{case_id}")
+    def execution(case_id: str, name: str = "") -> dict:
+        return executions.show(case_id, name)
+
+    @app.get("/api/evidence/{run}/{case_id}/{file}")
+    def evidence(run: str, case_id: str, file: str) -> FileResponse:
+        path = executions.evidence(run, case_id, file)
+        # only our own pictures open in the browser; a file from the tested application is downloaded
+        return FileResponse(path) if path.suffix == ".png" else FileResponse(path, filename=path.name, media_type="application/octet-stream")
+
+    # ---- Agent 4 ---------------------------------------------------------------------------------------------
 
     @app.get("/api/scripts")
     def script_list(name: str = "") -> dict:

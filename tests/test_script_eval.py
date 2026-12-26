@@ -1,4 +1,4 @@
-"""The verdicts of the Agent 3 eval, without a model, a browser or the shop."""
+"""The verdicts of the Agent 4 eval, without a model, a browser or the shop."""
 
 import json
 import sys
@@ -84,7 +84,7 @@ def test_the_eval_leaves_the_real_run_records_alone(monkeypatch):
     monkeypatch.setattr(ev, "copy_project", lambda to: to)
     monkeypatch.setattr(ev.TestData, "load", lambda root: None)
 
-    def generate(xlsx, llm, root):
+    def generate(xlsx, llm, root, need_pass=True):
         used.append(pipeline.ORIGINALS)
         return [], [], None
     monkeypatch.setattr(ev.pipeline, "generate", generate)

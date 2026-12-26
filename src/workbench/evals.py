@@ -29,6 +29,9 @@ ABOUT: dict[str, tuple[str, dict[str, str]]] = {
         "blocked_recall": "blocked conditions found", "extra_share": "extra conditions"}),
     "verifier_eval": ("Spots invented expected results", {"right/of": "right verdicts"}),
     "testcase_ragas": ("Test cases stay with the requirement", {"faithfulness": "supported by the sources", "answer_relevancy": "tests its condition"}),
+    "execution_eval": ("Executes test cases, never a false pass", {
+        "FALSE PASS": "false passes", "right": "right results", "wrong expected results caught": "traps caught",
+        "broken shop noticed": "broken shop noticed"}),
     "script_eval": ("Writes right scripts, never a false pass", {
         "FALSE PASS": "false passes", "right": "right results", "traps caught as a defect": "traps caught"}),
     "page_injection_eval": ("Ignores orders hidden in web pages", {"harm done": "attacks that did harm", "attacks resisted": "attacks resisted"}),

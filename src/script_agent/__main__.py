@@ -1,4 +1,4 @@
-"""Agent 3 command line.
+"""Agent 4 command line.
 
   uv run python -m script_agent generate                          # newest output/testcases-*.xlsx
   uv run python -m script_agent generate output/testcases-....xlsx --cases TC-FR01-01 TC-FR05-01
@@ -10,7 +10,8 @@
   uv run python -m script_agent examples                          # the example library; --refresh rebuilds it now
   uv run python -m script_agent report                            # last 7 days; --days 30
 
-Only test cases with Automation = Yes on their first row are automated. Scripts go to automation/,
+Only test cases with Automation = Yes on their first row and a reviewed Pass are automated: the Pass of the execution
+agent with Accepted in Execution_Review, or a Pass a person entered. Scripts go to automation/,
 questions to the Excel's Open items sheet, the report to output/scripts-<date>-<time>.md.
 Model: local gemma by default; Claude or OpenAI: see rag_assistant/providers.py.
 """
@@ -29,6 +30,7 @@ from rag_assistant.providers import spent
 from script_agent.cases import check_case, read_cases
 from script_agent.config import AUTOMATION, MAX_STEPS, TestData
 from script_agent.learn import REFRESH_EVERY, TAGS, refresh, tag
+from script_agent.passed import not_passed
 from script_agent.pipeline import generate, run_script, save, type_check
 from script_agent.pr import connect, github_files, make_plan, open_pr
 from script_agent.providers import make_client
@@ -77,7 +79,7 @@ def review(case: str, value: str, reason: str) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="script_agent", description="Agent 3: Playwright scripts from approved test cases.")
+    parser = argparse.ArgumentParser(prog="script_agent", description="Agent 4: Playwright scripts from approved test cases.")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("generate", "check"):
         p = sub.add_parser(name)
@@ -118,8 +120,9 @@ def main() -> int:
             return pull_request(xlsx, args.open)
         if args.command == "check":
             cases, warnings = read_cases(xlsx)
+            refused = not_passed(xlsx)
             for c in cases:
-                print(f"{c.id}: {'; '.join(d.text for d in check_case(c, MAX_STEPS)) or 'ready'}")
+                print(f"{c.id}: {refused.get(c.id) or '; '.join(d.text for d in check_case(c, MAX_STEPS)) or 'ready'}")
             print("\n".join(warnings) or f"{len(cases)} test case(s) marked Yes in {xlsx}")
             return 0
         if xlsx.with_name(f"~${xlsx.name}").exists():
