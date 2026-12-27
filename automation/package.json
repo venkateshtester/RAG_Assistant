@@ -6,6 +6,7 @@
     "browsers": "playwright install chromium && playwright-mcp install-browser chromium",
     "test": "cucumber-js",
     "test:headed": "cucumber-js -p default -p headed",
+    "runner": "node runner.js",
     "report": "open cucumber-report/index.html",
     "typecheck": "tsc --noEmit"
   },
