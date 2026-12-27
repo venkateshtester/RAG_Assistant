@@ -481,10 +481,21 @@ It shows the scripts produced, the acceptance rate at first review and which tes
 cd automation
 npm test                # or: npm run test:headed
 npx cucumber-js features/sign-in-and-session.feature    # one module
-npx cucumber-js --tags @TC-FR01-01              # one test case; also @FR-01, @negative
+npm run runner -- "@TC-FR01-01"                 # one test case, by tag
 npm run report          # opens the test report
 cd ..
 ```
+
+**Run by tag.** `automation/runner.js` works like a Java `TestRunner` with `@CucumberOptions`: set `tags` and `headed` at the top of the file, then run `npm run runner`. Tags given in the command replace the ones in the file.
+
+| Tags | What runs |
+|---|---|
+| `@TC-FR01-01` | One test case |
+| `@TC-FR01-01 or @TC-FR01-02` | Several test cases |
+| `@FR-01 and @negative` | Only scenarios with both tags |
+| `''` (in the file only) | Everything |
+
+A tag that matches no scenario is an error, so a typing mistake does not look like a pass.
 
 **Inside the agent (LangGraph):** check_case → rerun → explore → write → test → prove. `rerun` handles unchanged test cases without the model. `prove` runs a copy of the script without its last action: it must fail. It stops early when a person must look. The pull request, tags and report are plain commands outside the graph.
 
