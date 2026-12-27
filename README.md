@@ -4,7 +4,9 @@ This project reads a software requirements document and helps a test team use it
 
 - **An assistant** answers questions about the document and cites the requirement ID behind every claim.
 - **Four agents** turn the requirements into test conditions, then test cases, then executed tests with screenshots, then Cucumber (BDD) scripts that run with Playwright. A person approves each stage.
-- **A fifth agent, just started,** reads a list of fixed bugs and chooses which test cases to run again.
+- **A fifth agent** reads a list of fixed bugs, runs the affected test cases again and reports whether each fix is proven.
+
+**New here? Read [what each agent does and what you do](docs/features.md).**
 
 Everything runs on a laptop with **gemma4:e4b through Ollama**. Claude or OpenAI can be switched on with your own key. The app under test is a public demo shop, described in [this requirements document](docs/Shop_demo_app_software_requirements.docx).
 
@@ -158,4 +160,4 @@ uv run python -W ignore evals/retrieval_eval.py           # an eval; the others 
 | `automation/` | The Cucumber and Playwright project: features, step definitions, page classes. [Script conventions](automation/CONVENTIONS.md) |
 | `evals/` | Golden questions, eval scripts and dated results |
 | `tests/` | Unit tests |
-| `docs/` | Source documents, [step-by-step guide](docs/agent_flows.md), [findings](docs/findings.md), and the scope of the [assistant](docs/scope.md), [Agents 1 and 2](docs/scope_testcase_agent.md), [Agent 3](docs/scope_execution_agent.md), [Agent 4](docs/scope_script_agent.md), [Agent 5](docs/scope_retest_agent.md) and the [web page](docs/scope_ui.md) |
+| `docs/` | Source documents, [features overview](docs/features.md), [step-by-step guide](docs/agent_flows.md), [findings](docs/findings.md), and the scope of the [assistant](docs/scope.md), [Agents 1 and 2](docs/scope_testcase_agent.md), [Agent 3](docs/scope_execution_agent.md), [Agent 4](docs/scope_script_agent.md), [Agent 5](docs/scope_retest_agent.md) and the [web page](docs/scope_ui.md) |
