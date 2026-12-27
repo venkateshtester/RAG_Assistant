@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -117,4 +118,6 @@ class Selection:
             cell.alignment = Alignment(wrap_text=True, vertical="top")
 
     def save(self) -> None:
-        self.wb.save(self.path)
+        new = self.path.with_name(f".{self.path.name}.new")  # then swap: a crash never leaves half an Excel
+        self.wb.save(new)
+        os.replace(new, self.path)

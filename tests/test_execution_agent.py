@@ -256,11 +256,11 @@ class Book:
         ws = load_workbook(self.path).worksheets[0]
         return ws.cell(row, self.column(ws, name)).value
 
-    def run(self, run, status, case="TC-FR01-01"):
+    def run(self, run, status, case="TC-FR01-01", reached=99):
         """One run of the agent: its history line, then the Excel."""
         c = next(m.case for m in read_marked(self.path) if m.case.id == case)
         rec = {"at": "2026-12-27T10:00:00", "run": run, "xlsx": str(self.path), "case": case, "steps_hash": steps_hash(c), "status": status,
-               "steps": [{"status": status, "saw": f"saw {s.no}", "reason": ""} for s in c.steps]}
+               "steps": [{"status": status, "saw": f"saw {s.no}", "reason": ""} for s in c.steps[:reached]]}
         add_line(self.history, rec)
         return write_results(self.path, [rec], self.history)
 
@@ -303,6 +303,40 @@ def test_a_persons_result_is_never_replaced_and_a_new_fail_is_said_aloud(book):
     for name in (STATUS, "Result", "Execution_Review"):
         book.set(2, name, None)
     assert book.run("r5", "Fail")[0] == 1
+
+
+def test_a_result_whose_run_is_not_in_the_history_is_kept(book):
+    """R-E11: nobody can tell any more whether a person changed it."""
+    book.run("r1", "Pass")
+    book.set(2, STATUS, "Fail")
+    book.history.unlink()
+    written, [note] = book.run("r2", "Pass")
+    assert written == 0 and book.get(2, STATUS) == "Fail" and "run r1 is not in the run history" in note
+
+
+@pytest.mark.parametrize("row, value", [(2, "Agent run r1. Pass: but the logo is wrong"), (3, "Fail: wrong colour")])
+def test_the_result_of_one_step_changed_by_a_person_is_kept(book, row, value):
+    """R-E11"""
+    book.run("r1", "Pass")
+    book.set(row, "Result", value)
+    assert book.run("r2", "Pass")[0] == 0 and book.get(row, "Result") == value
+
+
+def test_a_step_the_new_run_did_not_reach_keeps_no_older_pass(book):
+    book.run("r1", "Pass")
+    assert book.run("r2", "Fail", reached=1) == (1, [])
+    assert book.get(2, "Result") == "Agent run r2. Fail: saw 1" and book.get(3, "Result") is None
+    assert book.run("r3", "Pass") == (1, [])
+
+
+def test_a_note_row_between_two_steps_moves_no_result(book):
+    wb = load_workbook(book.path)
+    wb.worksheets[0].insert_rows(3)
+    wb.worksheets[0].cell(3, book.column(wb.worksheets[0], "Notes")).value = "a note"
+    wb.save(book.path)
+    for run in ("r1", "r2"):  # the second run knows the first one's results
+        assert book.run(run, "Pass") == (1, [])
+        assert [book.get(r, "Result") for r in (2, 3, 4, 5)] == [f"Agent run {run}. Pass: saw 1", None, "Pass: saw 2", None]
 
 
 def test_a_result_of_older_steps_and_a_case_that_did_not_run_are_not_written(book):

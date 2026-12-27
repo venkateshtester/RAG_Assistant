@@ -13,7 +13,7 @@ Scope: `docs/scope_execution_agent.md`. Doing and checking a step follows the ru
 - **R-E08** [code] After a Fail, or a step that could not be done, the later steps are Not run.
 - **R-E09** [code] In the Excel the agent writes only Execution Date, Result and Status, and empties Execution_Review for a new result. It changes no test case and never raises a defect; a person does.
 - **R-E10** [code] When a whole step says to go to one page the site map knows, code opens it without asking the model.
-- **R-E11** [code] A result a person entered or marked Changed is never replaced. When a new run disagrees with it, the agent says so.
+- **R-E11** [code] A result a person entered or marked Changed is never replaced. That includes the Result of a single step, and a result whose run is not in the run history. When a new run disagrees with it, the agent says so.
 - **R-E12** [code] A result is written only to the test case as it was executed: when its steps, precondition or test data changed since, it has to run again.
 - **R-E13** [code] A precondition with a recipe in `automation/conventions.json` (`setups`) is set up by code after the sign-in, and counts only when the page proves it. The whole sentence must fit the recipe: "A product over $500 is in the cart" does not get just any product.
 - **R-E14** [code] A recipe that does not work makes the case Pending at most, never Fail, and the report says what went wrong: the feature behind the precondition may itself be broken.

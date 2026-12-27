@@ -263,3 +263,16 @@ def test_a_file_open_in_excel_and_another_excel_are_refused(job):
     assert is_selection(job.path) and not is_selection(job.tmp / "b.xlsx") and not is_selection(job.tmp / "none.md")
     with pytest.raises(ValueError, match="not a complete selection"):
         Selection(job.tmp / "b.xlsx")
+
+
+def test_a_crash_while_saving_leaves_the_excel_whole(job, monkeypatch):
+    before = job.path.read_bytes()
+    sel = Selection(job.path)
+
+    def crash(path):
+        path.write_bytes(b"half")
+        raise OSError("disk full")
+    monkeypatch.setattr(sel.wb, "save", crash)
+    with pytest.raises(OSError):
+        sel.save()
+    assert job.path.read_bytes() == before

@@ -61,12 +61,36 @@ def step_result(s: dict) -> str:
     return text(f"{s['status']}: {s['reason'] or s['saw']}")
 
 
-def entered_by_a_person(status: str, result: str, reviewed: str, history: dict[tuple[str, str], str], case: str) -> bool:
-    """R-E11: marked Changed, typed by hand, or no longer what the agent wrote."""
-    if not (status or result or reviewed):
-        return False
-    m = BY_AGENT.match(result)
-    return reviewed.lower() == "changed" or not m or bool(status) and status != history.get((m[1], case), status)
+def plain(value: object) -> str:
+    return " ".join(str(value or "").split())
+
+
+def step_rows(ws, row: int, col: dict[str, int]) -> list[int]:
+    """The rows of one test case that hold a step, as read_cases counts them: a blank or note row between two steps is none."""
+    rows = []
+    for r in range(row, ws.max_row + 1):
+        if r > row and plain(ws.cell(r, col["test case no"]).value):
+            break
+        if any(plain(ws.cell(r, col[k]).value) for k in ("test steps", "expected result")):
+            rows.append(r)
+    return rows
+
+
+def why_keep(status: str, results: list[str], reviewed: str, history: dict[tuple[str, str], dict], case: str) -> str:
+    """R-E11: '' when the agent may write. `results`: the Result of every step. What the history cannot confirm
+    as the agent's own counts as a person's."""
+    person = "kept the result a person entered"
+    first, *later = results or [""]
+    wrote = {plain(step_result(s)) for (_, c), old in history.items() if c == case for s in old["steps"]}
+    typed = any(plain(r) and plain(r) not in wrote for r in later)
+    if not (status or first or reviewed):  # never run, or emptied by a person to let the agent write
+        return person if typed else ""
+    m = BY_AGENT.match(first)
+    if reviewed.lower() == "changed" or not m:
+        return person
+    if (old := history.get((m[1], case))) is None:
+        return f"kept the result in the Excel, because run {m[1]} is not in the run history and a person may have changed it"
+    return person if typed or status and status != old["status"] or plain(first[m.end():]) not in wrote | {""} else ""
 
 
 def write_results(xlsx: Path, records: list[dict], history_file: Path = HISTORY) -> tuple[int, list[str]]:
@@ -74,7 +98,7 @@ def write_results(xlsx: Path, records: list[dict], history_file: Path = HISTORY)
     if xlsx.with_name(f"~${xlsx.name}").exists():
         raise ValueError(f"{xlsx.name} is open in Excel: save and close it first")
     now = {c.id: steps_hash(c) for c in read_cases(xlsx, marked_only=False)[0]}
-    history = {(r["run"], r["case"]): r["status"] for r in read_lines(history_file)}
+    history = {(r["run"], r["case"]): r for r in read_lines(history_file)}
     wb = load_workbook(xlsx)
     ws = wb.worksheets[0]
     keys = [norm(c.value) for c in ws[1]]
@@ -99,19 +123,22 @@ def write_results(xlsx: Path, records: list[dict], history_file: Path = HISTORY)
             # R-E12
             notes.append(f"{case}: the test case changed after this run, so its result was not written. Run it again")
             continue
-        value = [str(ws.cell(row, c).value or "").strip() for c in (status_col, col["result"], col[norm(REVIEWED_COLUMN)])]
-        if entered_by_a_person(*value, history, case):
-            differs = "" if value[0] == rec["status"] else f". THE AGENT NOW SAYS {rec['status'].upper()}: please look again"
-            notes.append(f"{case}: kept the result a person entered ({value[0] or 'empty'}){differs}. "
-                         "To let the agent write, empty its Status, Result and Execution_Review")
+        rows = step_rows(ws, row, col)
+        status, reviewed = (str(ws.cell(row, c).value or "").strip() for c in (status_col, col[norm(REVIEWED_COLUMN)]))
+        if kept := why_keep(status, [str(ws.cell(r, col["result"]).value or "").strip() for r in rows], reviewed, history, case):
+            differs = "" if status == rec["status"] else f". THE AGENT NOW SAYS {rec['status'].upper()}: please look again"
+            notes.append(f"{case}: {kept} ({status or 'empty'}){differs}. "
+                         "To let the agent write, empty its Status, its Execution_Review and the Result of every step")
             continue
         date = ws.cell(row, col["execution date"], datetime.fromisoformat(rec["at"]).date())
         date.number_format = "yyyy-mm-dd"
         ws.cell(row, status_col, rec["status"])
         ws.cell(row, col[norm(REVIEWED_COLUMN)]).value = None  # a new result needs a new review
-        for n, s in enumerate(rec["steps"]):
+        for r in rows:  # a step this run did not reach keeps no older result
+            ws.cell(r, col["result"]).value = None
+        for n, (r, s) in enumerate(zip(rows, rec["steps"])):
             head = f"Agent run {rec['run']}. " if n == 0 else ""
-            c = ws.cell(row + n, col["result"], head + step_result(s))
+            c = ws.cell(r, col["result"], head + step_result(s))
             c.alignment = Alignment(wrap_text=True, vertical="top")
         for c in (date, ws.cell(row, status_col)):
             c.alignment = Alignment(wrap_text=True, vertical="top")
