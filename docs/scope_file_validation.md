@@ -1,6 +1,6 @@
 # Scope: validating downloaded files (Agents 3 and 4)
 
-Agreed by the owner on 2026-12-27. Build steps 1 and 2 are built (`src/file_check/`, `src/execution_agent/files.py`). Rules: `rules/files.md`. Design framework: `Design_System.md`. This is a new capability of two existing agents, not a new agent.
+Agreed by the owner on 2026-12-27. Build steps 1, 2 and 4 are built (`src/file_check/`, `src/execution_agent/files.py`, `automation/support/files.ts`). Rules: `rules/files.md`. Design framework: `Design_System.md`. This is a new capability of two existing agents, not a new agent.
 
 ## Layer 1: scope
 | Question | Answer |
@@ -85,7 +85,7 @@ Going through all pages of a list, when real cases often end as Pending because 
 1. Read and compare: the three formats and the rules above, with tests. No browser. **(built)**
 2. Practice page (`evals/practice_site.py`), and Agent 3: download, compare, verdict, evidence. **(built)** Trial with gemma, 2026-12-27: 18 of 18 right, 4 of them with the table in a frame. The same cases were used while building, so this is not an answer key yet.
 3. Eval with planted errors. **(postponed on 2026-12-27: more useful with real test steps from a client's application)**
-4. Agent 4: the same check in a Cucumber step.
+4. Agent 4: the same check in a Cucumber step. **(built)** `evals/practice_site.py --scripts` writes the scripts and then runs each good one against a wrong file, which it must notice. With gemma, 2026-12-27: 18 of 18, after a fix for opening known pages (R-S42; 14 of 18 before).
 5. Settings per application, tried on a second application (F3).
 
 ## Success measures
@@ -110,4 +110,4 @@ Other wording is fine as long as every part can be checked; a part that cannot i
 ## Known limits
 - Only a real table on the page can be read, not cards or charts. Tables inside frames are read, also in frames within frames and frames from another address.
 - A file that comes from another web address than the application is blocked, like any other site (R-S38).
-- Agent 4 does not use this yet: build step 4.
+- A script that compares a file needs `uv` on the machine that runs it. A doubt fails the script with the words "a person must look".

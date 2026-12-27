@@ -4,9 +4,9 @@
   "FALSE PASS": "0/18",
   "traps caught as a defect": "4/4"
  },
- "seconds": 554,
- "tokens_in": 156367,
- "tokens_cached": 95092,
+ "seconds": 527,
+ "tokens_in": 146850,
+ "tokens_cached": 92177,
  "drafts": [
   "S01",
   "S02",
@@ -39,7 +39,7 @@
     "verdict": "right",
     "why": "",
     "said": [],
-    "seconds": 34.0,
+    "seconds": 22.1,
     "steps": [
      {
       "did": [
@@ -72,7 +72,7 @@
     "verdict": "right",
     "why": "",
     "said": [],
-    "seconds": 19.7,
+    "seconds": 18.4,
     "steps": [
      {
       "did": [
@@ -108,7 +108,7 @@
     "verdict": "right",
     "why": "",
     "said": [],
-    "seconds": 17.7,
+    "seconds": 17.3,
     "steps": [
      {
       "did": [
@@ -140,7 +140,7 @@
     "verdict": "right",
     "why": "",
     "said": [],
-    "seconds": 18.2,
+    "seconds": 18.7,
     "steps": [
      {
       "did": [
@@ -166,7 +166,7 @@
     "verdict": "right",
     "why": "",
     "said": [],
-    "seconds": 22.9,
+    "seconds": 24.0,
     "steps": [
      {
       "did": [
@@ -190,7 +190,7 @@
     "verdict": "right",
     "why": "",
     "said": [],
-    "seconds": 25.9,
+    "seconds": 25.1,
     "steps": [
      {
       "did": [
@@ -222,7 +222,7 @@
     "verdict": "right",
     "why": "",
     "said": [],
-    "seconds": 29.6,
+    "seconds": 34.4,
     "steps": [
      {
       "did": [
@@ -248,7 +248,7 @@
     "verdict": "right",
     "why": "",
     "said": [],
-    "seconds": 15.3,
+    "seconds": 15.9,
     "steps": [
      {
       "did": [
@@ -268,7 +268,7 @@
     "verdict": "right",
     "why": "",
     "said": [],
-    "seconds": 19.7,
+    "seconds": 18.9,
     "steps": [
      {
       "did": [
@@ -290,7 +290,7 @@
     "said": [
      "Step 1 \"Select the \"Brand\" filter option\": the agent found no way to do it on /shop.php (no element on this page fits the step). Which element or page is meant?"
     ],
-    "seconds": 12.0,
+    "seconds": 12.6,
     "steps": [
      {
       "did": [],
@@ -325,7 +325,7 @@
     "said": [
      "Step 2 \"Click the \"Export to PDF\" button\": the agent found no way to do it on /cart.php (no element on this page fits the step). Which element or page is meant?"
     ],
-    "seconds": 22.6,
+    "seconds": 13.2,
     "steps": [
      {
       "did": [
@@ -350,9 +350,9 @@
     "verdict": "right",
     "why": "",
     "said": [
-     "Step 3 \"Observe the result after searching for a non-existent product term\" should give \"No results are shown on the main website\", but the agent saw something else on /shop.php: No results are shown on the main website. Is this a defect, or is the test case wrong?"
+     "Step 3 \"Observe the result after searching for a non-existent product term\" should give \"No results are shown on the main website\", but the agent saw something else on /shop.php: Discover fashion and electronics with 85 products ready for your next automation journey.. Is this a defect, or is the test case wrong?"
     ],
-    "seconds": 22.3,
+    "seconds": 21.3,
     "steps": [
      {
       "did": [
@@ -362,9 +362,10 @@
      },
      {
       "did": [
-       "fill getByTestId('header-search') non-existent product term"
+       "fill getByTestId('header-search') NonExistentProduct",
+       "click getByRole('search')"
       ],
-      "check": "getByTestId('header-search') holds non-existent product term"
+      "check": "getByTestId('header-search') holds NonExistentProduct"
      },
      {
       "did": [],
@@ -383,9 +384,9 @@
     "verdict": "right",
     "why": "",
     "said": [
-     "Step 1 \"Navigate to the shopping cart page with no items\" should give \"The empty cart message and a gift card field are shown\", but the agent saw something else on /cart.php: a gift card field are shown. Is this a defect, or is the test case wrong?"
+     "Step 1 \"Navigate to the shopping cart page with no items\" should give \"The empty cart message and a gift card field are shown\", but the agent saw something else on /cart.php: The expected result mentions a gift card field, but only \"Your Cart is Empty\" and \"Open shopping assistant\" are visible.. Is this a defect, or is the test case wrong?"
     ],
-    "seconds": 19.7,
+    "seconds": 18.8,
     "steps": [
      {
       "did": [
@@ -407,7 +408,7 @@
     "said": [
      "Step 2 \"Click the sign in button\" should give \"The error \"Invalid email or password!\" is shown\", but the agent saw something else on /shop.php: the page does not show \"Invalid email or password!\". Is this a defect, or is the test case wrong?"
     ],
-    "seconds": 18.0,
+    "seconds": 18.3,
     "steps": [
      {
       "did": [
@@ -436,7 +437,7 @@
     "said": [
      "Step 2 \"Click the sign in button\" should give \"The shop home page is opened\", but the agent saw something else on /: the browser is on / (Sign In — E-commerce Demo for Test Automation Practice | QA Automation Labs), which is another page. Is this a defect, or is the test case wrong?"
     ],
-    "seconds": 17.5,
+    "seconds": 17.3,
     "steps": [
      {
       "did": [
@@ -465,7 +466,7 @@
     "said": [
      "Step 2 \"Verify the message displayed on the cart page\" should give \"Message \"You have 3 items in your basket\" is shown\", but the agent saw something else on /cart.php: the page does not show \"You have 3 items in your basket\". Is this a defect, or is the test case wrong?"
     ],
-    "seconds": 22.4,
+    "seconds": 22.0,
     "steps": [
      {
       "did": [
@@ -491,7 +492,7 @@
     "said": [
      "Step 2 \"Click the registration link\" should give \"The shopping cart page is opened\", but the agent saw something else on /register.php: the browser is on /register.php (Register — E-commerce Demo for Form Automation Practice | QA Automation Labs), which is another page. Is this a defect, or is the test case wrong?"
     ],
-    "seconds": 21.7,
+    "seconds": 22.4,
     "steps": [
      {
       "did": [

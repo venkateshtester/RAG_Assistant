@@ -13,7 +13,6 @@ from script_agent.explore import CaseRun, Explorer, StepRun
 from script_agent.match import page_differs
 from script_agent.mcp import BrowserError, Snapshot
 
-GO_TO = re.compile(r"\s*(navigate to|go to|open|visit) (the )?([\w' -]+ page)\s*\.?\s*", re.I)
 SECOND_LOOK = 5.0  # seconds a difference must last before it counts as a Fail
 
 
@@ -46,23 +45,12 @@ class Executor(FileSteps, Explorer):
         self.now = sr.step.no
         if self.only_reads_a_file(sr.step):
             return True  # nothing to do in the browser
-        if not problem and (address := self.named_page(sr.step.action)):  # R-E10
-            self.perform(run, sr, ["OPEN", address], self.browser.snapshot())
-            return True
         done = super().act(run, sr, problem)
         if not done:
             self.shoot("stuck")
         elif sr.actions and sr.actions[-1].kind == "fill":
             self.browser.press("Tab")  # R-E15: many pages take a value over only when the field is left
         return done
-
-    def named_page(self, action: str) -> str:
-        """The address when the whole step is "go to the X page" and X is one known page, else ''."""
-        if not (m := GO_TO.fullmatch(action)):
-            return ""
-        found = [paths for words, paths in self.names.items() if re.search(words, m[3], re.I)]
-        known = [p for p in found[0] if p in self.site.conventions["site_map"]] if len(found) == 1 else []
-        return known[0] if len(known) == 1 else ""
 
     def settled(self, before: Snapshot | None, acted: bool) -> Snapshot:
         """The page is calm: take the screenshot now, not after the questions to the model (R-E07)."""

@@ -2,6 +2,8 @@
 
     uv run python -W ignore evals/practice_site.py                run the trial test cases with the real browser and model
     uv run python -W ignore evals/practice_site.py --only F01     only these
+    uv run python -W ignore evals/practice_site.py --scripts      the same cases for Agent 4: write scripts, then run each good one
+                                                                  against a wrong file, which it must notice
     uv run python -W ignore evals/practice_site.py --serve        only show the site, to click through it yourself
 
 Screenshots, files and the report go to output/practice/. The real Excel and history are not touched.
@@ -13,6 +15,7 @@ import argparse
 import csv
 import io
 import json
+import shutil
 import tempfile
 import threading
 import time
@@ -23,6 +26,8 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from openpyxl import Workbook
+
+from script_agent.write import write_world
 
 HEAD = ["Order ID", "Customer", "Order date", "Total"]
 ORDERS = [["007", "Asha Rao", date(2026, 3, 4), 1250.0], ["008", "Ben Cole", date(2026, 3, 17), 99.5],
@@ -41,6 +46,7 @@ FILES = {
     "orders.csv": (HEAD, ORDERS), "orders.xlsx": (HEAD, ORDERS), "orders.xlsm": (HEAD, ORDERS), "slow.csv": (HEAD, ORDERS),
     "value.xlsx": (HEAD, changed(1, 3, 95.5)), "short.csv": (HEAD, ORDERS[:3]), "zeros.xlsx": (HEAD, changed(0, 0, 7)),
     "renamed.xlsx": (["Order ID", "Customer", "Order date", "Amount"], ORDERS),
+    "value.csv": (HEAD, changed(1, 3, 95.5)), "renamed-value.xlsx": (["Order ID", "Customer", "Order date", "Amount"], changed(1, 3, 95.5)),
     "many.xlsx": (HEAD, MANY), "page1.xlsx": (HEAD, MANY[:4]), "login.csv": None,
 }
 # page -> (title, its buttons, orders shown, a line under the table)
@@ -100,6 +106,9 @@ def content(name: str) -> bytes:
     return out.getvalue()
 
 
+SWAPPED: dict[str, str] = {}  # file asked for -> file given instead: how a script meets a broken export
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
 
@@ -109,7 +118,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in PAGES or path in FRAMES:
             body, kind = html(path, self.server.server_port).encode(), "text/html; charset=utf-8"
         elif path.startswith("/files/") and name in FILES:
-            body, kind = content(name), "application/octet-stream"
+            body, kind = content(SWAPPED.get(name, name)), "application/octet-stream"
         else:
             self.send_error(404)
             return
@@ -132,9 +141,11 @@ def practice_site():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     address = f"http://127.0.0.1:{server.server_port}"
     with tempfile.TemporaryDirectory() as d:
-        root = Path(d).resolve()
-        (root / "node_modules").symlink_to(Path("automation/node_modules").resolve())
-        (root / "data").mkdir()
+        root, source = Path(d).resolve() / "automation", Path("automation").resolve()
+        shutil.copytree(source, root, ignore=shutil.ignore_patterns(  # the Cucumber project without the demo shop
+            "node_modules", "features", "steps", "SignInPage.ts", "ShopPage.ts", "test-results", "*-report", ".mcp", ".env", ".without"))
+        (root / "node_modules").symlink_to((source / "node_modules").resolve())
+        write_world(root)
         (root / "data" / "test-data.json").write_text("{}")
         (root / ".env").write_text(f"BASE_URL={address}\n")
         (root / "conventions.json").write_text(json.dumps({
@@ -172,20 +183,49 @@ TRIALS = [
 
 def trial_case(trial: tuple) -> dict:
     name, page, button, file, expected, _ = trial
-    return {"id": name, "title": f"{button} on {page}", "area": "Orders", "preconditions": "", "steps": [
+    return {"id": name, "title": f"{button} on {page}", "area": "Orders", "preconditions": "", "automation": "Yes", "steps": [
         {"action": f"Go to the {called(page)}", "expected": "The heading Orders is shown"},
         {"action": f'Click "{button}"', "expected": f"The file {file} is downloaded"},
         {"action": f"Open {file}", "expected": expected}]}
 
 
+SCRIPT_STATUS = {"Pass": "Passing", "Fail": "Possible defect", "Pending": "Clarification"}
+WRONG = {"orders.csv": "value.csv", "slow.csv": "value.csv", "orders.xlsx": "value.xlsx", "orders.xlsm": "value.xlsx",
+         "renamed.xlsx": "renamed-value.xlsx", "many.xlsx": "page1.xlsx"}
+
+
+def try_scripts(xlsx: Path, llm, root: Path, output: Path, trials: list[tuple]) -> int:
+    """Agent 4: is every script written that should be, and does it fail when the application gives a wrong file?"""
+    from script_agent import pipeline
+    pipeline.ORIGINALS, pipeline.TRACES = output / "script_runs", Path("data/eval_traces")
+    results, warnings, _ = pipeline.generate(xlsx, llm, root=root, need_pass=False, fresh=True)
+    wrong = []
+    for r, (name, _, _, file, _, right) in zip(results, trials):
+        if r.status != SCRIPT_STATUS[right]:
+            wrong.append(f"{name}: {r.status}, expected {SCRIPT_STATUS[right]}. {r.error or '; '.join([*r.reasons, *(d.text for d in r.doubts)])}"[:400])
+        if r.status == "Passing":
+            SWAPPED[file] = WRONG[file]
+            error = pipeline.run_script(r.script, r.case.id, root, times=1)
+            SWAPPED.clear()
+            print(f"{name} with a wrong file: {' '.join(error.split())[:170] or 'STILL PASSES'}")
+            if "differs from the page" not in error and "a person must look" not in error:
+                wrong.append(f"{name}: did not notice the wrong file: {error[:200]}")
+    for folder in ("features", "steps"):
+        shutil.copytree(root / folder, output / "scripts" / folder, dirs_exist_ok=True)
+    (output / "scripts.md").write_text(pipeline.report(results, warnings, xlsx, llm.model))
+    print("\n".join([f"\nRight: {len(results) - len({w[:3] for w in wrong})}/{len(results)}", *wrong, f"Scripts: {output / 'scripts'}"]))
+    return int(bool(wrong))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--scripts", action="store_true")
     parser.add_argument("--serve", action="store_true")
     parser.add_argument("--only", nargs="+", default=[])
     args = parser.parse_args()
     with practice_site() as (address, root):
         if args.serve:
-            print(f"{address}   (stop with Ctrl+C)")
+            print(f"{address}   (stop with Ctrl+C)", flush=True)
             try:
                 threading.Event().wait()
             except KeyboardInterrupt:
@@ -202,6 +242,8 @@ def main() -> int:
         pipeline.HISTORY, pipeline.TRACES = output / "runs.jsonl", Path("data/eval_traces")
         llm = make_client()
         xlsx = workbook([trial_case(t) for t in trials], output / "cases.xlsx")
+        if args.scripts:
+            return try_scripts(xlsx, llm, root, output, trials)
         results, warnings, folder = pipeline.run_cases(xlsx, llm, root=root, output=output)
         right = {t[0]: t[5] for t in trials}
         wrong = [r.case.id for r in results if r.status.split()[0] != right[r.case.id]]

@@ -161,3 +161,66 @@ def test_a_table_inside_a_frame_is_compared(execute, shop):  # noqa: F811
             return found if ref == "f2e2" else {**found, "tables": [], "headings": []}
     [r], *_ = execute(list(CLICKS), *rows(CLICK, MATCH), browser=Framed)
     assert r.status == FAIL and "Order ID 008, Total" in r.reason and read[:3] == ["", "f1e2", "f2e2"]
+
+
+# ---- Agent 4: the same step in a script (R-S41) ------------------------------------------------------
+
+def script_of(tmp_path, monkeypatch, browser, *steps):
+    from openpyxl import Workbook
+    from script_agent import pipeline
+    from test_script_agent import DATA, SITE, Model
+    monkeypatch.setattr(pipeline.Site, "load", classmethod(lambda cls, root: SITE))
+    monkeypatch.setattr(pipeline.TestData, "load", classmethod(lambda cls, root: DATA))
+    monkeypatch.setattr(pipeline, "ORIGINALS", tmp_path / "runs")
+    monkeypatch.setattr(pipeline, "TRACES", tmp_path / "traces")
+    monkeypatch.setattr(pipeline, "type_check", lambda root: "")
+    monkeypatch.setattr(pipeline, "run_script", lambda script, case, root, times=2, extra=None: "" if times == 2 else "Timeout: no download started")
+    (tmp_path / "pages").mkdir()
+    wb = Workbook()
+    wb.active.append(["Test Case No", "Test case Description", "Test Condition Description", "Module", "Test Condition No.", "Test Steps",
+                      "Expected Result", "Requirement ID", "Type", "Status", "Basis", "Automation"])
+    for n, (action, expected) in enumerate(steps, start=1):
+        wb.active.append(["TC-1" if n == 1 else None, "title", None, "Sign-in and session", n, action, expected, "FR-01", None, None, None, "Yes" if n == 1 else None])
+    wb.save(tmp_path / "t.xlsx")
+    [r], *_ = pipeline.generate(tmp_path / "t.xlsx", Model([*CLICKS, "1 | OK"]), root=tmp_path, say=lambda _: None, browser_factory=browser, need_pass=False)
+    return r, "".join(p.read_text() for p in tmp_path.glob("steps/*.ts"))
+
+
+def test_the_script_takes_and_compares_the_file(tmp_path, monkeypatch, shop):
+    """R-S41"""
+    r, code = script_of(tmp_path, monkeypatch, shop(GOOD), CLICK, MATCH)
+    assert r.status == "Passing" and not r.doubts
+    assert 'await this.files.arrived("orders.csv");' in code
+    line = next(ln for ln in code.splitlines() if "matchesPage" in ln)
+    wanted = json.loads(line.split("matchesPage(")[1].removesuffix(");"))
+    assert set(wanted.pop("columns")) == set(HEAD) and wanted == {"key": "Order ID"}
+
+
+def test_a_wrong_file_is_a_possible_defect_and_a_vague_step_a_question(tmp_path, monkeypatch, shop):
+    """R-S08, R-S41"""
+    r, code = script_of(tmp_path, monkeypatch, shop(GOOD.replace("99.5", "1")), CLICK, MATCH)
+    assert r.status == "Possible defect" and "Order ID 008" in r.doubts[0].text and not code
+
+
+def test_a_step_the_agent_cannot_check_gives_no_script(tmp_path, monkeypatch, shop):
+    """R-F15, R-S41"""
+    r, code = script_of(tmp_path, monkeypatch, shop(GOOD), CLICK, ("Open orders.csv", "Order ID and Discount in the file match the table on the page"))
+    assert r.status == "Clarification" and "Discount" in r.doubts[0].text and not code
+
+
+def test_the_answer_the_scripts_get(tmp_path):
+    """R-S41: the same comparison, asked from TypeScript"""
+    from file_check.__main__ import answer
+    page = {"tables": [{"columns": HEAD, "rows": SHOWN, "more": False}], "pager": False, "title": "", "headings": [], "lines": []}
+    (tmp_path / "o.csv").write_text(GOOD.replace("Total", "Amount").replace("99.5", "1"))
+    ask = {"file": str(tmp_path / "o.csv"), "pages": [page], "columns": HEAD, "key": "Order ID", "differencesTo": str(tmp_path / "d.csv")}
+    assert answer({**ask, "fileNames": {"Total": "Amount"}})["result"] == "Pending"  # R-F10
+    (tmp_path / "o.csv").write_text(GOOD.replace("99.5", "1"))
+    got = answer(ask)
+    assert got["result"] == "Fail" and "Order ID 008, Total" in got["differences"][0] and (tmp_path / "d.csv").exists()
+    assert answer({**ask, "pages": [{**page, "tables": []}]})["result"] == "Pending"
+
+
+def test_an_element_inside_a_frame_gets_its_own_name():
+    from script_agent.write import property_name
+    assert property_name("locator('iframe').first().contentFrame().getByRole('link', { name: 'Export CSV' })") == "exportCSVLink"

@@ -284,7 +284,7 @@ def test_a_different_result_is_a_possible_defect_not_a_script():
 
 
 def test_not_navigating_is_retried_and_never_called_a_defect():
-    run, *_ = explore(case(("Navigate to the cart page", "The cart is displayed")),
+    run, *_ = explore(case(("Navigate to the cart page from the menu", "The cart is displayed")),
                       ["NONE", "MISMATCH | this is the sign-in page", "NONE", "MISMATCH | still the sign-in page"])
     assert run.outcome == "doubt" and "defect" not in run.doubts[0].text
 
@@ -405,7 +405,7 @@ def test_an_invented_value_is_reported():
 
 def test_pages_are_opened_from_the_site_map_and_only_when_the_step_says_so():
     """R-S21"""
-    run, *_ = explore(case(("Navigate to the cart page", "The cart is shown")),
+    run, *_ = explore(case(("Navigate to the cart page from the menu", "The cart is shown")),
                       ["OPEN | /admin.php", "OPEN | /cart.php", "YES", "UNCLEAR | x"])
     assert [a.kind for a in run.steps[0].actions] == ["open"] and run.steps[0].retries == 1
     run, *_ = explore(case(("Select a quantity of 1", "1 is shown")), ["OPEN | /cart.php"] * 3)
@@ -413,7 +413,7 @@ def test_pages_are_opened_from_the_site_map_and_only_when_the_step_says_so():
 
 
 def test_opening_a_page_again_makes_its_content_checkable():
-    run, *_ = explore(case(("Verify the heading", "Shown"), ("Navigate to the sign-in page", "Shown"), ("Verify the button", "Shown")),
+    run, *_ = explore(case(("Verify the heading", "Shown"), ("Navigate to the sign-in page again", "Shown"), ("Verify the button", "Shown")),
                       ["VISIBLE | e1", "OPEN | /", "YES", "VISIBLE | e1", "VISIBLE | e4", "1 | OK"])
     assert run.outcome == "ready" and not run.doubts
 
@@ -489,7 +489,7 @@ def test_another_page_starts_a_new_conversation():
     check = llm.calls[4]
     assert check["history"] == [] and "PAGE /shop.php SNAPSHOT" in check["user"] and '"Login"' not in check["user"]
     assert "/cart.php" not in llm.calls[0]["user"]  # no site map: the step does not go to a page
-    _, _, llm = explore(case(("Navigate to the cart page", "Shown")), ["OPEN | /cart.php", "YES", "UNCLEAR | x"])
+    _, _, llm = explore(case(("Navigate to the cart page from the menu", "Shown")), ["OPEN | /cart.php", "YES", "UNCLEAR | x"])
     assert "/cart.php = cart page" in llm.calls[0]["user"]
 
 
@@ -960,3 +960,9 @@ def test_a_badge_that_changes_from_0_to_1_is_a_proof():
     run = Explorer(Model(["CLICK | e5", "YES", 'TEXT | e1 | "1"', "1 | OK"]), b, SITE, DATA).run(case(("Click the Add to Cart button", "The cart badge shows 1")))
     check = run.steps[0].checks[0]
     assert run.outcome == "ready" and check.value == "1" and check.exact and check.proves
+
+
+def test_a_known_page_is_opened_without_asking_the_model():
+    """R-S42: gemma was stuck on "Go to the orders page" in 4 of 18 cases"""
+    run, _, llm = explore(case(("Go to the cart page", "The heading is shown")), ["VISIBLE | e1", "1 | OK"])
+    assert [(a.kind, a.value) for a in run.steps[0].actions] == [("open", "/cart.php")] and "QUESTION CHECK" in llm.calls[0]["user"]

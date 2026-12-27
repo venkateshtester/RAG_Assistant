@@ -67,6 +67,8 @@ LOOKS = re.compile(r"\W*(verify|check(?!.*\b(box|checkbox|option|filter)\b)|conf
 # Steps that change something: "nothing to do" is never the answer (R-S31).
 DOES = re.compile(r"\W*(click|tap|press|select|choose|pick|enter|type|fill|add|remove|submit|apply|change|sort|filter)\b", re.I)
 GOES = re.compile(r"\b(navigate|go to|open|visit|return to|browse)\b", re.I)
+# The whole step is to go to one page.
+GO_TO = re.compile(r"\s*(navigate to|go to|open|visit) (the )?([\w' -]+ page)\s*\.?\s*", re.I)
 # "The field accepts the input": the typed value is the whole proof, so code checks it (R-S29). Anything more
 # specific (a number, a quoted text, an error, a page) is left to the model.
 ACCEPTS = re.compile(r"\b(accept(s|ed)?|holds?|filled|entered)\b", re.I)
@@ -92,7 +94,7 @@ class Action:
 
 @dataclass
 class Check:
-    kind: str  # url | text | visible | value
+    kind: str  # url | text | visible | value | download | file
     path: str
     locator: str = ""
     value: str = ""
@@ -100,10 +102,12 @@ class Check:
     shown: str = ""  # what the element said, for the comparison with the expected result
     exact: bool = False  # the whole text must match: "5 products" is also a part of "25 products" (R-S34)
     proves: bool = True  # it was not already true before the step's action
+    about: list | dict = field(default_factory=list)  # download: the names the step gives; file: what is compared (R-S41)
 
     def words(self) -> str:
         return {"url": f"the address is {self.value} (page: {self.title})", "text": f'{self.locator} shows "{self.value}"',
-                "visible": f"{self.locator} is visible", "value": f"{self.locator} holds {self.value}"}[self.kind]
+                "visible": f"{self.locator} is visible", "value": f"{self.locator} holds {self.value}",
+                "download": self.value, "file": self.value}[self.kind]
 
 
 @dataclass
@@ -241,6 +245,9 @@ class Explorer:
         step, refused = sr.step, set()
         if LOOKS.match(step.action):
             return True  # "Verify ...", "Locate ...": nothing to do, only to check (R-S22)
+        if not problem and (address := self.named_page(sr.step.action)):  # R-E10, R-S42
+            self.perform(run, sr, ["OPEN", address], self.browser.snapshot())
+            return True
         examples = self.learned(run, step, "act")
         for attempt in range(MAX_RETRIES + 1):
             snap = self.browser.snapshot()
@@ -277,6 +284,14 @@ class Explorer:
         run.doubt(f"step {step.no} act", f'Step {step.no} "{step.action}": the agent tried {MAX_RETRIES + 1} times and could '
                                          "not do it. Which element is meant?")
         return False
+
+    def named_page(self, action: str) -> str:
+        """The address when the whole step is "go to the X page" and X is one known page, else ''."""
+        if not (m := GO_TO.fullmatch(action)):
+            return ""
+        found = [paths for words, paths in self.names.items() if re.search(words, m[3], re.I)]
+        known = [p for p in found[0] if p in self.site.conventions["site_map"]] if len(found) == 1 else []
+        return known[0] if len(known) == 1 else ""
 
     def confirm_actions(self, run: CaseRun, step: CaseStep, lines: list[list[str]], snap: Snapshot) -> None:
         """A second question BEFORE anything is clicked (R-S16). gemma once clicked Logout for "sign in"."""
@@ -660,7 +675,7 @@ def found(c: Check, about: str) -> str:
     """A check in plain words, for the comparison: what the page says, not how the script finds it."""
     return {"url": f"the address is {c.value} ({about})", "text": f'the page shows "{c.value}"',
             "visible": f'"{c.shown[:120]}" is visible' if c.shown else f"{c.locator} is visible",
-            "value": f"the field holds {c.value}"}[c.kind]
+            "value": f"the field holds {c.value}", "download": c.value, "file": c.value}[c.kind]
 
 
 def later(case: AutoCase, step: CaseStep) -> str:

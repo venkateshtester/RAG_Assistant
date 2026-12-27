@@ -255,6 +255,11 @@ def test_what_the_agent_cannot_check_is_named(expected, left):
     assert left in asked(OPEN, expected, HEAD, HEAD, about={"orders"}).unchecked
 
 
+def test_the_columns_come_in_the_order_of_the_page():
+    """Or the same words would give other code in the next script (R-S39)"""
+    assert asked(OPEN, "Total, Customer and Order ID match the page", HEAD, HEAD).columns == HEAD
+
+
 def test_the_same_order_is_not_the_column_order():
     want = asked(OPEN, "Total in the file matches the page in the same order", ["Order", "Total"], ["Order", "Total"])
     assert want.in_order and want.columns == ["Total"] and not want.unchecked

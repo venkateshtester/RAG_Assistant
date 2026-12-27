@@ -49,7 +49,7 @@ def workbook(cases: list[dict], path: Path) -> Path:
                "Status", "Basis", "Prerequisite", "Test data", "Automation", "Test condition No.", "Test steps", "Expected result"])
     for c in cases:
         for n, s in enumerate(c["steps"], start=1):
-            first = [c["id"], c["title"], "", c["area"], "", c["title"], "Draft", "Observed", c["preconditions"], "", ""] if n == 1 else [None] * 11
+            first = [c["id"], c["title"], "", c["area"], "", c["title"], "Draft", "Observed", c["preconditions"], "", c.get("automation", "")] if n == 1 else [None] * 11
             ws.append(["Yes", *first, n, s["action"], s["expected"]])
     wb.save(path)
     return path

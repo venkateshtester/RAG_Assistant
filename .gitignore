@@ -47,6 +47,8 @@ automation/.mcp/
 data/script_runs/
 # Results of executed test cases (the screenshots are in output/)
 data/execution/
+# Results per fixed bug
+data/retest/
 # Reviews of scripts and the examples made from them (local, like the other feedback)
 data/script_feedback.jsonl
 data/script_examples.json

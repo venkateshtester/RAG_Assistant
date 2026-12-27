@@ -12,8 +12,13 @@ from script_agent.bdd import scenario_of
 from script_agent.cases import AutoCase, _table, read_cases
 from script_agent.config import AUTOMATION
 from script_agent.learn import RUNS, last_runs
+from script_agent.passed import not_passed
 from script_agent.pipeline import case_hash
 from script_agent.write import feature_path
+
+
+SCRIPT = "yes, with its script (Agent 4)"
+AGENT = "yes, by the execution agent (Agent 3)"
 
 
 def load_cases(xlsx: Path) -> tuple[list[Case], dict[str, AutoCase]]:
@@ -49,9 +54,9 @@ def ways_to_run(xlsx: Path, auto: dict[str, AutoCase], root: Path = AUTOMATION, 
     for i, c in auto.items():
         run = last.get(i, {})
         if run.get("status") == "Passing" and run.get("case_hash") == case_hash(c) and scenario_of(feature_path(root, c), i):
-            out[i] = "yes, with its script (Agent 4)"
+            out[i] = SCRIPT
         elif i in marked:
-            out[i] = f"no: {marked[i]}" if marked[i] else "yes, by the execution agent (Agent 3)"
+            out[i] = f"no: {marked[i]}" if marked[i] else AGENT
         else:
             out[i] = missing
     return out
@@ -59,7 +64,9 @@ def ways_to_run(xlsx: Path, auto: dict[str, AutoCase], root: Path = AUTOMATION, 
 
 def doubts(xlsx: Path, auto: dict[str, AutoCase]) -> dict[str, str]:
     """Test case -> why its expected result may be wrong. A correct fix would then fail its retest."""
-    out = {i: f"the test case is marked {c.status}" for i, c in auto.items() if c.status and c.status != "Draft"}
+    waiting = not_passed(xlsx)  # a person who accepted a Pass of the same steps has settled what the test case expects
+    out = {i: f"the test case is marked {c.status}, and nobody has accepted a Pass of it yet" for i, c in auto.items()
+           if c.status and c.status != "Draft" and i in waiting}
     differ = {}
     try:
         from workbench import mismatch

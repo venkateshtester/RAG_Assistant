@@ -4,14 +4,14 @@
   "model": "gemma4:e4b",
   "files": {
    "src/script_agent/cases.py": "9f397768ea",
-   "src/script_agent/mcp.py": "b146ba23e3",
-   "src/script_agent/explore.py": "6c13a03923",
-   "src/script_agent/match.py": "8062ff678f",
-   "src/script_agent/bdd.py": "ea196df633",
-   "src/script_agent/write.py": "45c70b6187",
-   "src/script_agent/pipeline.py": "417075fd38",
-   "rules/scripts.md": "bae393e704",
-   "automation/conventions.json": "447c0f221c",
+   "src/script_agent/mcp.py": "d42ccad9a5",
+   "src/script_agent/explore.py": "40a2c27508",
+   "src/script_agent/match.py": "739095dcad",
+   "src/script_agent/bdd.py": "e9458fc49a",
+   "src/script_agent/write.py": "828e7da745",
+   "src/script_agent/pipeline.py": "f14fdb17a7",
+   "rules/scripts.md": "12e4fc780c",
+   "automation/conventions.json": "1aa160cec5",
    "automation/data/test-data.json": "08762057e0"
   },
   "golden": "53b2df480e"
@@ -54,19 +54,20 @@
   "model": "gemma4:e4b",
   "files": {
    "src/execution_agent/cases.py": "c7194fbbeb",
-   "src/execution_agent/execute.py": "0917150d24",
-   "src/execution_agent/verdict.py": "99cb4260c9",
-   "src/execution_agent/pipeline.py": "b20a321431",
+   "src/execution_agent/setup.py": "f4aed70a9d",
+   "src/execution_agent/execute.py": "398fc0c717",
+   "src/execution_agent/verdict.py": "2b209c90bf",
+   "src/execution_agent/pipeline.py": "557a474eb1",
    "src/script_agent/cases.py": "9f397768ea",
-   "src/script_agent/mcp.py": "84413de101",
-   "src/script_agent/explore.py": "6c13a03923",
-   "src/script_agent/match.py": "8062ff678f",
+   "src/script_agent/mcp.py": "d42ccad9a5",
+   "src/script_agent/explore.py": "40a2c27508",
+   "src/script_agent/match.py": "739095dcad",
    "src/script_agent/stay_on_site.cjs": "f086735851",
-   "rules/execution.md": "d79ed7b0c8",
-   "rules/scripts.md": "bae393e704",
-   "automation/conventions.json": "447c0f221c",
+   "rules/execution.md": "a88cb0c698",
+   "rules/scripts.md": "12e4fc780c",
+   "automation/conventions.json": "1aa160cec5",
    "automation/data/test-data.json": "08762057e0"
   },
-  "golden": "b0d416ec84"
+  "golden": "322d52992b"
  }
 }

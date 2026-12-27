@@ -1,6 +1,6 @@
 # Scope: Retest and Impact Agent (Agent 5)
 
-Written 2026-12-27. The owner asked to start building on 2026-12-27; build step 1 is built (`src/retest_agent/`). Items marked (owner) are the owner's decisions. Design framework: `Design_System.md`.
+Written 2026-12-27. The owner asked to start building on 2026-12-27; build steps 1 and 2 are built (`src/retest_agent/`). Items marked (owner) are the owner's decisions. Design framework: `Design_System.md`.
 
 ## Where it sits
 ```
@@ -49,6 +49,10 @@ The requirements document links few rows to each other (nearly always a requirem
 | Still failing | The bug's own test case failed. A person reopens the bug |
 | Not proven | No test case covers the bug, or its result is Pending or Not run |
 
+When the bug's test case may itself be wrong, the bug stays Not proven whatever the test gives: it is marked Needs clarification and nobody has accepted a Pass of the same steps, or the review file and the Excel disagree about its requirement.
+
+A script that fails alone is no proof, because the fix may have changed the page. Agent 3 takes a second look, and only a Fail from both counts.
+
 Failures in the other selected cases are listed separately as possible side effects. They do not change the bug's own result.
 
 ## Layer 2: architecture (KARC)
@@ -82,7 +86,7 @@ Use the history of side effects to rank which areas to test first.
 
 ## Build order
 1. Read the bug list, levels 1 to 3, and the selection as an Excel. Nothing runs yet. **(built)**
-2. Run the selection through Agents 3 and 4, and report per bug.
+2. Run the selection through Agents 3 and 4, and report per bug (`src/retest_agent/run.py`). **(built)**
 3. Level 4 and the match without an ID, with their eval.
 
 ## Open

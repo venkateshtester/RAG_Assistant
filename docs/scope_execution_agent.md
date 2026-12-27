@@ -98,4 +98,4 @@ Give the steps that worked to the script agent, so it does not explore the page 
 - Every result has a screenshot for each step that ran, and a reason when it is not a Pass.
 - Only marked cases run; no test case text changes.
 - First trial (2026-12-27, gemma): TC-FR01-01 and TC-FR01-02 passed in 3 of 3 runs. Six cases that must not pass did not: 3 Fail, 2 Pending, 1 Not run. They are not an answer key yet (build step 3).
-- Answer key (39 cases): 0 false passes in every run so far. The full key still has to run on the final code; see [findings.md](findings.md), section 4.
+- Answer key (39 cases): 0 false passes in every run so far. Full key on the final code (2026-12-27, one run): 55 of 55 right, broken-shop runs included; see [findings.md](findings.md), section 4.

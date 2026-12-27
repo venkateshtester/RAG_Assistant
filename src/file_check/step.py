@@ -75,13 +75,13 @@ def used(text: str, names: list[str]) -> tuple[list[str], str]:
     """The names that appear in the text, and the text without them. Longest first: Total is a part of Order Total.
     A one-word name must have its capital letter or quotes, or "the same order" would mean the column Order."""
     found = []
-    for name in sorted({n for n in names if n}, key=len, reverse=True):
+    for name in sorted(dict.fromkeys(n for n in names if n), key=len, reverse=True):
         words = r"\s+".join(map(re.escape, name.split()))
         for pattern, flags in ((rf"[\"'“‘]{words}[\"'”’]", re.I), (rf"(?<![\w.]){words}(?!\w)", re.I if " " in name else 0)):
             text, n = re.subn(pattern, " ; ", text, flags=flags)
             if n and name not in found:
                 found.append(name)
-    return found, text
+    return [n for n in dict.fromkeys(names) if n in found], text  # always in the order of the page
 
 
 def asked(action: str, expected: str, page_columns: list[str], file_columns: list[str], sheet: str = "",

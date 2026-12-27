@@ -228,9 +228,10 @@ Each module is now a feature file with one scenario per test case, with step def
 | Full, before starting points could be set up | older | 41 of 43 | 0 | 0 | 2 safe misses, since fixed |
 | 9 cases on starting points | before the Tab fix | 13 of 14 | 0 | 1 (U03) | |
 | 12 cases touched by the Tab fix | before the sign-in fix | 16 of 18 | 0 | 0 | 2 not run (U03, P10) |
-| U03 and P10, twice | final | 4 of 4, twice | 0 | 0 | |
+| U03 and P10, twice | after both fixes | 4 of 4, twice | 0 | 0 | |
+| **Full: 39 cases, plus 16 in the broken shop** | final, with the file comparison of Agent 4 | **55 of 55** | **0** | **0** | |
 
-**The full key has not been run on the final code.** The short runs cover only the cases the last changes could affect.
+**Read the last row with care.** It is one run, and the agent was fixed against some of these cases, so new test cases may do worse. Of the 35 results that had to be anything but a Pass, 15 were a clear Fail; the other 20 were Pending, which a person has to look at.
 
 ### Lessons
 

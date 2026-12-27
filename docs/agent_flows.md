@@ -8,7 +8,7 @@ Word file -> Agent 1 -> YOU review -> Agent 2 -> YOU review -> Agent 3 -> YOU ac
              test                     cases                    test cases  screenshots   scripts    and report
 
 Fixed bugs -> Agent 5 -> YOU say Yes or No
-              which test cases to run again, and why
+              runs the test cases again, one result per bug
 ```
 
 | Agent | Input | Output |
@@ -17,7 +17,7 @@ Fixed bugs -> Agent 5 -> YOU say Yes or No
 | 2. Test cases | Approved requirements | `output/testcases-<stamp>.xlsx` and `output/coverage-<stamp>.xlsx` |
 | 3. Test execution | Excel rows with Functional_Execution = `Yes` | Results in the same Excel, `output/execution/<run time>/` with a report and screenshots |
 | 4. Scripts | Excel rows with Automation = `Yes` and an accepted Pass | `automation/features/`, `automation/steps/` and `output/scripts-<stamp>.md` |
-| 5. Retest and impact (first step built) | The client's list of fixed bugs | `output/retest-<stamp>.xlsx` |
+| 5. Retest and impact | The client's list of fixed bugs | `output/retest-<stamp>.xlsx` |
 
 **Not sure where you are?** This lists what each requirement needs next:
 ```bash
@@ -66,7 +66,8 @@ uv run python -m script_agent pr                                                
 uv run --env-file automation/.env python -m script_agent pr --open                 # draft pull request
 
 # --- 6. Agent 5: after bug fixes ---
-uv run python -W ignore -m retest_agent select <bug list>                          # .xlsx, .csv, .docx, .txt or .md
+uv run python -W ignore -m retest_agent select <bug list>                          # .xlsx, .csv, .docx, .txt or .md; runs nothing
+uv run python -W ignore -m retest_agent run <bug list>                             # select, and run levels 1 and 2 straight away
 #   YOU: look through output/retest-<stamp>.xlsx
 
 # --- any time ---
@@ -360,7 +361,7 @@ uv run python -m execution_agent run output/testcases-<stamp>.xlsx --cases TC-FR
 **Starting points.** Some test cases start in the middle, for example "A product is in the cart". The agent signs in and then sets these up itself: one or several products in the cart, a quantity above 1, the cart page, the billing form, the shop page and the product lists. It goes on only when the page proves it. Any other starting point can still give Pass or Pending, but never Fail. The recipes are in `automation/conventions.json` under `setups`; a tester can add one without changing code.
 
 ### Test cases that download a file
-A step can export an `.xlsx`, `.xlsm` or `.csv` file and compare it with the table on the page. There is no extra command: `run` does it when a step is about a file.
+A step can export an `.xlsx`, `.xlsm` or `.csv` file and compare it with the table on the page. There is no extra command: `run` does it when a step is about a file. Agent 4 does the same in its scripts, and the machine that runs them then needs `uv` as well as Node.js.
 
 1. Write the steps like this in the Excel. Name the file, the columns and the column that identifies a row:
 
@@ -380,6 +381,7 @@ The demo shop has no export, so there is a small practice site with invented ord
 ```bash
 uv run python -W ignore evals/practice_site.py                    # 18 trial cases, about 2 minutes
 uv run python -W ignore evals/practice_site.py --only F01 F05     # only these
+uv run python -W ignore evals/practice_site.py --scripts          # the same cases for Agent 4; each good script must fail on a wrong file
 uv run python -W ignore evals/practice_site.py --serve            # only show the site; Ctrl+C stops it
 ```
 The report goes to `output/practice/`. All rules: [scope](scope_file_validation.md) and [rules/files.md](../rules/files.md).
@@ -488,31 +490,50 @@ cd ..
 
 ---
 
-## Agent 5: which test cases to run after bug fixes
+## Agent 5: retest after bug fixes
 
-**Job:** read the client's list of fixed bugs and choose the test cases to run again, each with the reason. This is its first step: it chooses, it does not run anything yet. No model is used.
+**Job:** read the client's list of fixed bugs, choose the test cases to run again, run them, and say for every bug whether the fix is proven. It never closes a bug and never changes your test case Excel. Agent 3 may use the model; everything else here is code.
 
 1. Get the list as `.xlsx`, `.csv`, `.docx`, `.txt` or `.md`. A table needs a header row with a bug ID and a description. A test case, requirement or module per bug makes the choice exact. In a text, each bug needs its number, such as `BUG-12`. Bugs that the list calls open are skipped.
-2. Run:
+2. Choose first, or choose and run in one go:
 ```bash
-uv run python -W ignore -m retest_agent select testdata/fixed_bugs_sample.csv     # an invented example
-uv run python -W ignore -m retest_agent select <bug list> output/testcases-<stamp>.xlsx
+uv run python -W ignore -m retest_agent select testdata/fixed_bugs_sample.csv     # an invented example; runs nothing
+uv run python -W ignore -m retest_agent run <bug list>                            # chooses, then runs levels 1 and 2
+uv run python -W ignore -m retest_agent run <bug list> output/testcases-<stamp>.xlsx
 ```
 3. Open `output/retest-<stamp>.xlsx`:
 
 | Sheet | Shows |
 |---|---|
-| Test cases | What to run, the level, why, whether it can run today, and what to check first |
-| Bugs | What each bug was matched to. `NOT MATCHED` means: add a test case or requirement to the list |
+| Test cases | What to run, the level, why, whether it can run today, what to check first, the result and what happened |
+| Bugs | The result per bug, why, possible side effects, and what the bug was matched to. `NOT MATCHED` means: add a test case or requirement to the list |
 | Not covered | Affected requirements that have no test case |
 
 | Level | Chosen because | Run? |
 |---|---|---|
 | 1 Direct | It is the bug's own test case, or of the same requirement | Yes is filled in |
 | 2 Linked | The requirements are linked in the document | Yes is filled in |
-| 3 Same module | It belongs to the same module | You decide |
+| 3 Same module | It belongs to the same module | **You decide** |
 
-To run the chosen ones today, mark them in Functional_Execution and use Agent 3.
+4. Set `Run?` to Yes or No for level 3, save and close the Excel, and run what is left:
+```bash
+uv run python -W ignore -m retest_agent run output/retest-<stamp>.xlsx            # Yes, and no result yet
+uv run python -W ignore -m retest_agent run output/retest-<stamp>.xlsx --again    # everything with Yes once more
+```
+
+| Result per bug | Means | You do |
+|---|---|---|
+| Retest passed | All of the bug's own test cases passed | Look at the evidence, then close the bug |
+| Still failing | One of its own test cases failed | Reopen the bug |
+| Not proven | No test case is named for it, one did not run or needs a decision, or its expected result may be wrong | Read the column Why |
+
+- A test case with a passing script runs with that script. The others run through Agent 3, and only when every step is marked Yes in `Functional_Execution`. If neither is possible, the result is Not run, with the reason.
+- A script that fails is not proof on its own, because the fix may have changed the page. Agent 3 then looks too, and only a Fail from both counts as a Fail.
+- A test case marked Needs clarification counts only once a person has accepted a Pass of the same steps. When the review file and the Excel disagree about its requirement, the bug stays Not proven, even after a Pass.
+- A failure in another chosen test case is a possible side effect. It does not change the bug's own result.
+- Agent 3's results stay in the retest Excel and the history. To put them into the test case Excel too: `uv run python -m execution_agent write <run time>`.
+
+**Inside the agent (LangGraph):** run_scripts → execute → report. `execute` is skipped when nothing is left for Agent 3. Every result is saved as soon as a script, or Agent 3's part, is finished. History per bug: `data/retest/runs.jsonl`.
 
 ---
 

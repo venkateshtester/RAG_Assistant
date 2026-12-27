@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
@@ -15,6 +16,7 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from execution_agent.files import FileSteps
 from rag_assistant.config import GRAPH_LIMITS
 from rag_assistant.llm import LLMError, RunStopped
 from rag_assistant.providers import spent, without_keys
@@ -29,6 +31,21 @@ from script_agent.write import Pages, action_code, code_review, digest, feature_
 
 TRACES = Path("data/traces")
 ORIGINALS = Path("data/script_runs")  # what the agent wrote, to compare with a person's corrections later
+
+
+class ScriptExplorer(FileSteps, Explorer):
+    """The explorer, and steps about a downloaded file with the same rules as the execution agent (R-S41)."""
+
+    difference = ""
+
+    def __init__(self, *args, folder: Path):
+        super().__init__(*args)
+        self.folder = folder  # where the downloaded files are kept
+
+    def run(self, case: AutoCase) -> CaseRun:
+        run = super().run(case)
+        run.notes += [n for f in self.found.values() for n in f.notes]
+        return run
 
 
 @dataclass
@@ -66,7 +83,7 @@ def confidence(run: CaseRun, findings: list[str], status: str) -> tuple[int, lis
 
 def _npx(args: list[str], root: Path, timeout: int = 300) -> subprocess.CompletedProcess:
     return subprocess.run(["npx", "--no-install", *args], cwd=root, capture_output=True, text=True, timeout=timeout,
-                          env={**without_keys(dict(os.environ)), "FORCE_COLOR": "0"})
+                          env={**without_keys(dict(os.environ)), "FORCE_COLOR": "0", "FILE_CHECK_PYTHON": sys.executable})
 
 
 def type_check(root: Path) -> str:
@@ -223,7 +240,8 @@ def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force
         result = s["result"]
         try:
             with browser_factory(site, root, headed) as browser:
-                run = Explorer(llm, browser, site, data, trace, library).run(s["case"])
+                run = ScriptExplorer(llm, browser, site, data, trace, library,
+                                     folder=ORIGINALS / "files" / f"{slug(s['case'].id)}-{s['stamp']}").run(s["case"])
         except (BrowserError, LLMError) as e:
             result.status, result.error = "Not run", str(e)
             return {"result": result}

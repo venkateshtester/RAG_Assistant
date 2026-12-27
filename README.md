@@ -24,7 +24,7 @@ Requirements (Word) -> Agent 1 -> person -> Agent 2 -> person -> Agent 3 -> pers
 | Agent 2: test cases | Decides **how** to test it | An Excel with test cases and open items, plus a coverage report | [testcase_agent](src/testcase_agent/) |
 | Agent 3: test execution | Runs marked test cases in a browser | Pass, Fail or Pending in the Excel, and a report with a screenshot of every step | [execution_agent](src/execution_agent/) |
 | Agent 4: scripts | Automates test cases that passed | A Cucumber feature file per module with a scenario per test case, step definitions, page classes and a report | [script_agent](src/script_agent/) |
-| Agent 5: retest and impact (first step) | Chooses the test cases to run after bug fixes | An Excel with each test case and the reason. It does not run them yet | [retest_agent](src/retest_agent/) |
+| Agent 5: retest and impact | Chooses the test cases to run after bug fixes, runs them through Agents 3 and 4, and reports per bug | An Excel: each test case with the reason and its result; each bug as Retest passed, Still failing or Not proven | [retest_agent](src/retest_agent/) |
 
 **Example, requirement FR-01 (sign in):** Agent 1 lists "a user with an invalid password shows an error". A person approves it. Agent 2 writes test case `TC-FR01-02` with steps. A person marks it for execution, Agent 3 runs it, and the person accepts the Pass. Agent 4 then writes a scenario in [this feature file](automation/features/sign-in-and-session.feature) with its [step definitions](automation/steps/sign-in-and-session.steps.ts).
 

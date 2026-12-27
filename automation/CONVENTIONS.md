@@ -12,3 +12,4 @@ Agent 4 follows these, and so should people who edit its scripts.
 - **Test data** by name from `data/test-data.json`. Login details come from `.env`. No password in code.
 - **Checks:** `expect` with auto-wait. No `waitForTimeout`.
 - **Clean-up:** each test gets a fresh browser, and the shop keeps its cart in the browser, so nothing is left behind. A script that creates data on the server (registration, order) is flagged for the reviewer.
+- **Downloaded files:** `this.files.arrived("orders.csv")` takes the file of the step, `this.files.matchesPage({ columns: [...], key: "Order ID" })` compares it with the table on the page. The comparison is the Python code in `src/file_check`, so the machine needs `uv`. Files of a run are in `test-results/<test case>-files/`.

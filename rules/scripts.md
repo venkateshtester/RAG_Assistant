@@ -46,3 +46,5 @@
 - **R-S27** [code] Examples come only from corrections made by a person; the library is rebuilt every 50 tags, and at most 3 similar examples go into one question.
 - **R-S28** [code] Every number in the weekly report is counted by code; a suggestion of the model about a test type or test case that is not in the data is dropped.
 - **R-S40** [code] Only a test case with a reviewed Pass is automated: a Pass of the execution agent marked Accepted (or Changed to Pass) in Execution_Review whose steps have not changed since, or a Pass a person entered. Any other case is refused before a browser opens.
+- **R-S41** [code] A step about a downloaded file follows `files.md`, in the agent's exploration and in the script: the script calls the same comparison code. A doubt in the comparison fails the script too, with the words "a person must look".
+- **R-S42** [code] When a whole step says to go to one page the site map knows, code opens it without asking the model.
