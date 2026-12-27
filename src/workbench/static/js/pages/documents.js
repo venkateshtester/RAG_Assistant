@@ -8,7 +8,7 @@ export async function show() {
     h("p", { class: "note warn" }, "Never add employer, client or personal documents to this project."),
     h("div", { class: "card flush scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Document", "Contains", "State", ""].map((t) => h("th", {}, t)))), h("tbody", {}, list.map((d) => h("tr", {}, h("td", {}, d.title || d.name, h("div", { class: "small quiet" }, d.name, d.date && `, ${d.date}`)),
       h("td", {}, d.loaded ? `${plural(d.parts, "part")}: ${Object.entries(d.ids).map(([k, n]) => `${n} ${k}`).join(", ")}` : ""), h("td", {}, d.loaded ? pill("Loaded", "good") : pill("Not loaded")), h("td", {}, d.on_disk && h("button", { class: "btn", onclick: () => run("index", { document: d.name }) }, d.loaded ? "Load again" : "Load"))))))),
-    h("details", { class: "card" }, h("summary", {}, h("h2", {}, "How a document must look")), h("ul", {}, ["Requirements are rows in Word tables. The first row holds the column names, one of them ID.", "IDs look like FR-01, BR-01, NFR-01 or GAP-01 and are used in one document only.", "Sections use the Word styles Heading 1, 2 and 3.", "Open questions start with \u2610.", "A change request is a table with CR-01 IDs and the columns Change (Add, Modify or Remove) and Affects."].map((t) => h("li", {}, t)))));
+    h("details", { class: "card" }, h("summary", {}, h("h2", {}, "How a document must look")), h("ul", {}, ["Requirements are rows in Word tables. The first row holds the column names, one of them ID.", "IDs look like FR-01, BR-01, NFR-01 or GAP-01 and are used in one document only.", "Sections use the Word styles Heading 1, 2 and 3.", "Open questions start with \u2610.", "Screenshots can stand in the text or in a table row. Name the requirement in the caption, such as Figure 1: Cart page (FR-24).", "A change request is a table with CR-01 IDs and the columns Change (Add, Modify or Remove) and Affects."].map((t) => h("li", {}, t)))));
 }
 
 async function upload(f) {
@@ -22,5 +22,5 @@ async function upload(f) {
   }
   if (!found) return;
   dispatchEvent(new Event("refresh"));
-  if (await dialog("Load this document?", `${f.name} has ${plural(found.parts, "part")}: ${Object.entries(found.ids).map(([k, n]) => `${n} ${k}`).join(", ")}.\n\nAfter loading, analyse the new or changed requirements.`, "Load")) run("index", { document: f.name });
+  if (await dialog("Load this document?", `${f.name} has ${plural(found.parts, "part")}: ${Object.entries(found.ids).map(([k, n]) => `${n} ${k}`).join(", ")}.${found.pictures ? ` It also has ${plural(found.pictures, "picture")}; reading a new one takes about 10 seconds.` : ""}\n\nAfter loading, analyse the new or changed requirements.`, "Load")) run("index", { document: f.name });
 }

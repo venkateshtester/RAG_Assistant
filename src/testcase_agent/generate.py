@@ -28,7 +28,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
 from rag_assistant.analysis import (PROPOSED_NOTE, QUOTED, Condition, OpenItem, RequirementAnalysis, assign_ids, item_id,
-                                    clean, key, numbers_in)
+                                    clean, key, message_in, numbers_in)
 from rag_assistant.answer import neutralize
 from rag_assistant.config import GRAPH_LIMITS
 from rag_assistant.llm import LLMError
@@ -46,7 +46,7 @@ Status = Literal["Draft", "Blocked", "Needs clarification"]
 
 class Step(BaseModel):
     no: int
-    source: str  # "FSD" | "CR-02" | "NOTE CN-001" | "REVIEW" | "ASSUMED"
+    source: str  # "FSD" | "CR-02" | "NOTE CN-001" | "SCR-01" | "REVIEW" | "ASSUMED"
     action: str
     expected: str
     notes: list[str] = []
@@ -108,6 +108,13 @@ PRE | The registration page is available
 STEP | ASSUMED | Open the registration page | The registration form is shown
 STEP | FSD | Enter a 7-character password and submit | The password is rejected"""
 
+SCREENS = """
+
+Some sources are screenshots (SCR-01, SCR-02, ...). Their text was read from a picture; each line says what the text \
+is on the screen: TITLE, MENU, FIELD, BUTTON, LINK, MESSAGE, COLUMN or TEXT. Write the screenshot's id as the source of \
+a step that comes from it, for example: STEP | SCR-01 | action | expected result
+{rules}"""
+
 DOMAIN_LENS = """
 
 A <domain_view> may follow the condition: points an experienced {domain} tester always thinks about.
@@ -148,6 +155,35 @@ def sources_block(analysis: RequirementAnalysis, comments: list[str]) -> str:
     return "\n".join(lines)
 
 
+def focus(a: Approved, c: Condition) -> Approved:
+    """R-V14: of the messages on screenshots, only the one this condition is about. With all of them as sources
+    the model expected the message "at most 5 gift cards" in the test case for a valid order of 5."""
+    if not a.analysis.facts.screenshots:
+        return a
+    def wanted(message: str) -> bool:
+        return key(message) in key(c.condition)
+    criteria = []
+    for cr in a.analysis.criteria:
+        if cr.source == "screenshot message" and cr.id != c.covers and not wanted(message_in(cr)):
+            continue
+        if cr.source == "screenshot" and cr.id != c.covers:  # covers SCR-01 itself: a reviewer wants all of it
+            cr = cr.model_copy(update={"text": "\n".join(x for x in cr.text.splitlines() if not x.startswith("MESSAGE:"))})
+        criteria.append(cr)
+    return Approved(a.analysis.model_copy(update={"criteria": criteria}), a.comments, a.version)
+
+
+def quotes_message(expected: str, tc: TestCase, a: Approved) -> bool:
+    """R-V15: the result is "this message is shown", for the message this test case is about. A few words around it
+    are fine, but not a "not": that would turn the approved message into its opposite."""
+    for cr in a.analysis.criteria:
+        if cr.source == "screenshot message" and (cr.id == tc.covers or key(message_in(cr)) in key(tc.condition_text)):
+            before, found, after = key(expected).partition(key(message_in(cr)))
+            around = f"{before} {after}".split()
+            if found and len(around) <= 8 and not {"not", "no", "never", "without", "cannot", "t", "hidden", "disappears"} & set(around):
+                return True
+    return False
+
+
 def source_text(analysis: RequirementAnalysis, comments: list[str]) -> str:
     return "\n".join([analysis.facts.text, *(c.text for c in analysis.criteria), *comments])
 
@@ -183,6 +219,8 @@ def change_source(facts, covers: str) -> str:
 
     A changed requirement's criteria (AC1, ...) are the CR's text now, and a CR-added requirement is
     the CR itself. Linked rows (GAP-04) and notes still come from where they came from."""
+    if covers.upper().startswith("SCR-"):  # R-V07: a test case for a screenshot rests on that screenshot
+        return re.sub(r"-M\d+$", "", covers.upper())
     if not covers.upper().startswith("AC"):
         return ""
     if facts.changed_by:
@@ -190,11 +228,13 @@ def change_source(facts, covers: str) -> str:
     return facts.id if facts.id.startswith("CR-") else ""
 
 
-def normalize_source(tag: str, note_ids: set[str]) -> str | None:
+def normalize_source(tag: str, note_ids: set[str], shot_ids: set[str] = frozenset()) -> str | None:
     """'[FSD]' -> 'FSD', 'note cn-001' -> 'NOTE CN-001'. None if not a valid tag (R-T02)."""
     t = tag.strip().strip("[]").upper()
     if t in ("FSD", "REVIEW", "ASSUMED") or re.fullmatch(r"CR-\d+", t):  # CR: a reviewer's edited tag
         return t
+    if (m := re.fullmatch(r"(?:SCREENSHOT\s+)?(SCR-\d+)(?:-M\d+)?", t)) and m[1] in shot_ids:
+        return m[1]
     m = re.fullmatch(r"NOTE\s+(CN-\d+)", t)
     if m and m[1] in note_ids:
         return f"NOTE {m[1]}"
@@ -283,6 +323,7 @@ class TestCaseAgent:
         self.llm = llm
         self.decisions = load_decisions(decisions_file)
         self.system = SYSTEM.format(rules=prompt_rules(rules, "test_cases"))
+        self.screens = SCREENS.format(rules=prompt_rules([r for r in rules if r.stage == "screenshots"], "screenshots"))
         self.domain = domain  # None: domain view off
         self.domain_check = DomainCheck(llm, domain, rules) if domain else None
         if domain:
@@ -366,6 +407,7 @@ class TestCaseAgent:
         return result
 
     def one(self, tc_id: str, c: Condition, a: Approved) -> tuple[TestCase, list[OpenItem], list[str]]:
+        a = focus(a, c)
         f = a.analysis.facts
         tc = TestCase(id=tc_id, requirement_id=f.id, condition_id=c.id, covers=c.covers,
                       covers_text=c.covers_text, condition_text=c.condition, title=c.condition, type=c.type,
@@ -423,7 +465,8 @@ class TestCaseAgent:
         """One attempt. after_writing decides on the retry (R-T11)."""
         tc_id, warnings, attempt = s["tc"].id, s["warnings"], s["attempts"] + 1
         try:
-            raw = self.llm.chat(self.system, s["prompt"]).text
+            screens = self.screens if s["approved"].analysis.facts.screenshots else ""
+            raw = self.llm.chat(self.system + screens, s["prompt"]).text
         except LLMError as e:
             warnings.append(f"{tc_id} attempt {attempt}: LLM call failed: {e}")
             return {"attempts": attempt, "warnings": warnings}
@@ -454,11 +497,11 @@ class TestCaseAgent:
             tc.notes.append("Domain view: " + "; ".join(f"{p} ({points[p].text[:60]})" for p in used))
         tc.preconditions = parsed["pre"]
         note_ids = {n.id for n in f.notes}
-        source = source_text(a.analysis, a.comments)
+        source = source_text(a.analysis, a.comments) + (f"\n{c.condition}" if f.screenshots else "")
         src_numbers = numbers_in(source)
         allowed = src_numbers | {x + d for x in src_numbers for d in (-1, 1)}
         for n, line in enumerate(parsed["steps"], start=1):
-            tag = normalize_source(line["source"], note_ids)
+            tag = normalize_source(line["source"], note_ids, {x.id for x in f.screenshots})
             step = Step(no=n, source=tag or "ASSUMED", action=line["action"], expected=line["expected"])
             if tag is None:  # R-T02
                 warnings.append(f"R-T02 {tc_id} step {n}: tag {line['source']!r} is not valid, set to ASSUMED")
@@ -526,6 +569,14 @@ class TestCaseAgent:
             step.notes.append("CLARIFICATION: the expected result could not be checked.")
             tc.status = "Needs clarification"
             return
+        if step.source.startswith("SCR-") and not expected_ok:  # R-V15
+            if quotes_message(step.expected, tc, a):
+                expected_ok = True  # the approved message, word for word
+            elif step is not tc.steps[-1]:
+                warnings.append(f"R-V15 {tc.id} step {step.no}: the picture names it, the result is assumed ({reason})")
+                step.source = "ASSUMED"
+                self._check_contradiction(tc, self._condition(a, tc), step, a, items, warnings)
+                return
         if not action_ok and step.source == "FSD":  # an [FSD] action the sources do not give
             warnings.append(f"R-T07 {tc.id} step {step.no}: action not in the sources, FSD -> ASSUMED ({reason})")
             step.source = "ASSUMED"
@@ -536,6 +587,10 @@ class TestCaseAgent:
             items.append(OpenItem(requirement_id=tc.requirement_id, condition_id=tc.id, type="clarification",
                                   raised_for="PO", text=f"{tc.id} step {step.no}: is \"{step.expected}\" the right "
                                   "expected result? The sources do not say."))
+
+    @staticmethod
+    def _condition(a: Approved, tc: TestCase) -> Condition:
+        return next(c for c in a.analysis.conditions if c.id == tc.condition_id)
 
     def _check_contradiction(self, tc: TestCase, c: Condition, step: Step, a: Approved,
                              items: list[OpenItem], warnings: list[str]) -> None:
@@ -628,8 +683,14 @@ def one_entry_per_question(items: list[OpenItem], facts) -> list[OpenItem]:
                for oq, q in questions.items()}
     for e in entries.values():
         e.id = item_id(e)  # the same ID the analysis gave it, so "Listed in Open items" points here
-    rest = []
+    rest, shots = [], {}
     for i in items:
+        if i.type == "screenshot":  # R-V06: one row per picture, naming every requirement it belongs to
+            if i.id in shots:
+                names = item_requirements(shots[i.id])
+                shots[i.id].requirement_id = ", ".join([*names, *(r for r in [i.requirement_id] if r not in names)])
+                continue
+            i = shots[i.id] = i.model_copy()
         oq = i.key.split(":")[-1] if i.type == "change request" and ":" in i.key else i.key
         entry = entries.get(oq) if i.type in ("open question", "change request") else None
         if entry is None:

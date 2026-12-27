@@ -6,7 +6,7 @@ Pipeline (each stage can be switched off, so the eval can measure what it adds):
 3. RRF: merges the two rankings
 4. reranker (cross-encoder): reads question + chunk together and re-scores the top candidates
 5. ID lookup: a question naming an ID gets that row first
-6. link expansion: rows linked by ID (FR-33 -> GAP-03) are added after the top k
+6. link expansion: rows linked by ID (FR-33 -> GAP-03), then screenshots of a row, are added after the top k
 7. list filter: for list questions, every row matching a metadata filter is added last
    (see query_plan.py)
 """
@@ -129,6 +129,11 @@ class Retriever:
         backward = [i for i, m in self.metas.items() if m.get("req_id") and own in m.get("related_ids", [])]
         return list(dict.fromkeys(forward + backward))
 
+    def screenshots_of(self, chunk_id: str) -> list[str]:
+        """The screenshots that belong to this row by its ID."""
+        own = self.metas[chunk_id].get("req_id")
+        return [i for i, m in self.metas.items() if own and own in m.get("shows", [])]
+
     def filtered(self, where: dict, limit: int = 15) -> list[Hit]:
         """All chunks matching a metadata filter, in document order (for list questions)."""
         result = self.collection.get(where=where, include=[])
@@ -177,7 +182,7 @@ class Retriever:
         if max_links:
             present = {h.chunk_id for h in hits}
             for parent in list(hits):
-                for cid in self.linked(parent.chunk_id):
+                for cid in [*self.linked(parent.chunk_id), *self.screenshots_of(parent.chunk_id)]:
                     if len(hits) - k >= max_links:
                         break
                     if cid not in present:

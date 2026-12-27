@@ -67,6 +67,8 @@ EVALS: dict[str, Eval] = {
     "injection_eval": Eval("uv run python -W ignore evals/injection_eval.py", "RAG: prompt-injection guards",
                            ["src/rag_assistant/answer.py", "src/rag_assistant/junk_filter.py",
                             "src/rag_assistant/ingest.py"], results="injection_*.json"),
+    "screenshot_eval": Eval("uv run python -W ignore evals/screenshot_eval.py", "Agents 1 and 2, RAG: text read from screenshots",
+                            ["src/rag_assistant/screenshots.py"], "evals/screenshots/golden.json", "screenshots_*.json"),
     "oq_link_eval": Eval("uv run python -W ignore evals/oq_link_eval.py", "Agent 1: open question links",
                          ["src/rag_assistant/oq_links.py"], "evals/oq_links_golden.json", "oq_links_*.json"),
     "analysis_eval": Eval("uv run python -W ignore evals/analysis_eval.py", "Agent 1: test conditions vs golden set",

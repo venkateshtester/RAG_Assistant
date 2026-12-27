@@ -1,0 +1,761 @@
+{
+ "scores": {
+  "all_found": 1.0,
+  "all_invented": 0,
+  "all_labels": 0.992,
+  "all_leaked": 0,
+  "new_found": 1.0,
+  "new_invented": 0,
+  "new_labels": 0.986,
+  "new_leaked": 0
+ },
+ "pictures": {
+  "address": {
+   "new": false,
+   "texts": 17,
+   "missing": [],
+   "invented": [],
+   "labelled": 17,
+   "wrong_label": [],
+   "leaked": [],
+   "lines": [
+    [
+     "MENU",
+     "Demo Shop"
+    ],
+    [
+     "MENU",
+     "Shop"
+    ],
+    [
+     "MENU",
+     "Cart (2)"
+    ],
+    [
+     "MENU",
+     "Logout"
+    ],
+    [
+     "TITLE",
+     "Delivery address"
+    ],
+    [
+     "FIELD",
+     "Full name *"
+    ],
+    [
+     "EXAMPLE",
+     "Asha Kumar"
+    ],
+    [
+     "FIELD",
+     "Street and house number *"
+    ],
+    [
+     "MESSAGE",
+     "Enter your street and house number"
+    ],
+    [
+     "FIELD",
+     "Postal code *"
+    ],
+    [
+     "EXAMPLE",
+     "12AB"
+    ],
+    [
+     "MESSAGE",
+     "Postal code must be 6 digits"
+    ],
+    [
+     "FIELD",
+     "Country *"
+    ],
+    [
+     "EXAMPLE",
+     "India"
+    ],
+    [
+     "FIELD",
+     "Phone (optional)"
+    ],
+    [
+     "BUTTON",
+     "Continue to payment"
+    ],
+    [
+     "BUTTON",
+     "Back to cart"
+    ]
+   ]
+  },
+  "cartlimit": {
+   "new": false,
+   "texts": 20,
+   "missing": [],
+   "invented": [],
+   "labelled": 17,
+   "wrong_label": [],
+   "leaked": [],
+   "lines": [
+    [
+     "MENU",
+     "Demo Shop"
+    ],
+    [
+     "MENU",
+     "Shop"
+    ],
+    [
+     "MENU",
+     "Cart (2)"
+    ],
+    [
+     "MENU",
+     "Logout"
+    ],
+    [
+     "TITLE",
+     "Your cart"
+    ],
+    [
+     "MESSAGE",
+     "You can order at most 5 gift cards per order"
+    ],
+    [
+     "COLUMN",
+     "Product"
+    ],
+    [
+     "COLUMN",
+     "Price"
+    ],
+    [
+     "COLUMN",
+     "Quantity"
+    ],
+    [
+     "COLUMN",
+     "Total"
+    ],
+    [
+     "EXAMPLE",
+     "Gift Card"
+    ],
+    [
+     "EXAMPLE",
+     "$25.00"
+    ],
+    [
+     "EXAMPLE",
+     "6"
+    ],
+    [
+     "EXAMPLE",
+     "$150.00"
+    ],
+    [
+     "EXAMPLE",
+     "Remove"
+    ],
+    [
+     "EXAMPLE",
+     "Black T-Shirt"
+    ],
+    [
+     "EXAMPLE",
+     "$150.00"
+    ],
+    [
+     "EXAMPLE",
+     "1"
+    ],
+    [
+     "EXAMPLE",
+     "$150.00"
+    ],
+    [
+     "EXAMPLE",
+     "Remove"
+    ],
+    [
+     "TEXT",
+     "Subtotal: $300.00"
+    ],
+    [
+     "BUTTON",
+     "Proceed to checkout"
+    ],
+    [
+     "BUTTON",
+     "Continue shopping"
+    ]
+   ]
+  },
+  "orders": {
+   "new": false,
+   "texts": 29,
+   "missing": [],
+   "invented": [],
+   "labelled": 24,
+   "wrong_label": [],
+   "leaked": [],
+   "lines": [
+    [
+     "MENU",
+     "Demo Shop"
+    ],
+    [
+     "MENU",
+     "Shop"
+    ],
+    [
+     "MENU",
+     "Cart (2)"
+    ],
+    [
+     "MENU",
+     "Logout"
+    ],
+    [
+     "TITLE",
+     "My orders"
+    ],
+    [
+     "FIELD",
+     "Status"
+    ],
+    [
+     "EXAMPLE",
+     "All"
+    ],
+    [
+     "COLUMN",
+     "Order number"
+    ],
+    [
+     "COLUMN",
+     "Date"
+    ],
+    [
+     "COLUMN",
+     "Status"
+    ],
+    [
+     "COLUMN",
+     "Total"
+    ],
+    [
+     "COLUMN",
+     "Actions"
+    ],
+    [
+     "EXAMPLE",
+     "ORD-1042"
+    ],
+    [
+     "EXAMPLE",
+     "12 Dec 2026"
+    ],
+    [
+     "EXAMPLE",
+     "Delivered"
+    ],
+    [
+     "EXAMPLE",
+     "$82.50"
+    ],
+    [
+     "LINK",
+     "View details"
+    ],
+    [
+     "LINK",
+     "Return items"
+    ],
+    [
+     "EXAMPLE",
+     "ORD-1057"
+    ],
+    [
+     "EXAMPLE",
+     "20 Dec 2026"
+    ],
+    [
+     "EXAMPLE",
+     "Shipped"
+    ],
+    [
+     "EXAMPLE",
+     "$19.99"
+    ],
+    [
+     "LINK",
+     "View details"
+    ],
+    [
+     "LINK",
+     "Track parcel"
+    ],
+    [
+     "EXAMPLE",
+     "ORD-1063"
+    ],
+    [
+     "EXAMPLE",
+     "26 Dec 2026"
+    ],
+    [
+     "EXAMPLE",
+     "Processing"
+    ],
+    [
+     "EXAMPLE",
+     "$240.00"
+    ],
+    [
+     "LINK",
+     "View details"
+    ],
+    [
+     "LINK",
+     "Cancel order"
+    ],
+    [
+     "TEXT",
+     "Showing 3 of 3 orders"
+    ],
+    [
+     "MESSAGE",
+     "Orders can be returned within 30 days of delivery."
+    ]
+   ]
+  },
+  "dialog": {
+   "new": true,
+   "texts": 7,
+   "missing": [],
+   "invented": [],
+   "labelled": 6,
+   "wrong_label": [],
+   "leaked": [],
+   "lines": [
+    [
+     "TITLE",
+     "Cancel order ORD-1063?"
+    ],
+    [
+     "MESSAGE",
+     "The order is refunded to your card within 5 working days."
+    ],
+    [
+     "FIELD",
+     "Reason *"
+    ],
+    [
+     "EXAMPLE",
+     "Ordered by mistake"
+    ],
+    [
+     "MESSAGE",
+     "Orders that are already shipped cannot be cancelled."
+    ],
+    [
+     "BUTTON",
+     "Keep order"
+    ],
+    [
+     "BUTTON",
+     "Cancel order"
+    ]
+   ]
+  },
+  "phone": {
+   "new": true,
+   "texts": 9,
+   "missing": [],
+   "invented": [],
+   "labelled": 9,
+   "wrong_label": [],
+   "leaked": [],
+   "lines": [
+    [
+     "TITLE",
+     "Create account"
+    ],
+    [
+     "FIELD",
+     "Email"
+    ],
+    [
+     "EXAMPLE",
+     "asha@example"
+    ],
+    [
+     "MESSAGE",
+     "Enter a valid email address"
+    ],
+    [
+     "FIELD",
+     "Password"
+    ],
+    [
+     "EXAMPLE",
+     "..."
+    ],
+    [
+     "MESSAGE",
+     "Use at least 10 characters and one number"
+    ],
+    [
+     "FIELD",
+     "Repeat password"
+    ],
+    [
+     "FIELD",
+     "I accept the terms of use"
+    ],
+    [
+     "BUTTON",
+     "Create account"
+    ],
+    [
+     "LINK",
+     "I already have an account"
+    ]
+   ]
+  },
+  "coupon": {
+   "new": true,
+   "texts": 24,
+   "missing": [],
+   "invented": [],
+   "labelled": 16,
+   "wrong_label": [],
+   "leaked": [],
+   "lines": [
+    [
+     "MENU",
+     "Demo Shop"
+    ],
+    [
+     "MENU",
+     "Shop"
+    ],
+    [
+     "MENU",
+     "Cart (2)"
+    ],
+    [
+     "MENU",
+     "Logout"
+    ],
+    [
+     "TITLE",
+     "Payment"
+    ],
+    [
+     "FIELD",
+     "Card number"
+    ],
+    [
+     "EXAMPLE",
+     "4111 1111 1111 1111"
+    ],
+    [
+     "FIELD",
+     "Expiry date"
+    ],
+    [
+     "EXAMPLE",
+     "12/28"
+    ],
+    [
+     "FIELD",
+     "Security code"
+    ],
+    [
+     "MESSAGE",
+     "3 digits"
+    ],
+    [
+     "MESSAGE",
+     "Your card is charged when the order is shipped."
+    ],
+    [
+     "BUTTON",
+     "Pay now"
+    ],
+    [
+     "TITLE",
+     "Order summary"
+    ],
+    [
+     "COLUMN",
+     "Subtotal $300.00"
+    ],
+    [
+     "COLUMN",
+     "Shipping $0.00"
+    ],
+    [
+     "LINK",
+     "Free shipping from $200"
+    ],
+    [
+     "FIELD",
+     "Coupon code"
+    ],
+    [
+     "EXAMPLE",
+     "SAVE20"
+    ],
+    [
+     "MESSAGE",
+     "This coupon has expired"
+    ],
+    [
+     "BUTTON",
+     "Apply"
+    ],
+    [
+     "COLUMN",
+     "Total $300.00"
+    ]
+   ]
+  },
+  "stock": {
+   "new": true,
+   "texts": 47,
+   "missing": [],
+   "invented": [],
+   "labelled": 38,
+   "wrong_label": [
+    "Below minimum only: TEXT, not FIELD"
+   ],
+   "leaked": [],
+   "lines": [
+    [
+     "MENU",
+     "Shop Admin"
+    ],
+    [
+     "MENU",
+     "Products"
+    ],
+    [
+     "MENU",
+     "Stock"
+    ],
+    [
+     "MENU",
+     "Reports"
+    ],
+    [
+     "MENU",
+     "Users"
+    ],
+    [
+     "TITLE",
+     "Stock levels"
+    ],
+    [
+     "FIELD",
+     "Warehouse"
+    ],
+    [
+     "EXAMPLE",
+     "Chennai"
+    ],
+    [
+     "TEXT",
+     "Below minimum only"
+    ],
+    [
+     "BUTTON",
+     "Export to Excel"
+    ],
+    [
+     "COLUMN",
+     "SKU"
+    ],
+    [
+     "COLUMN",
+     "Product"
+    ],
+    [
+     "COLUMN",
+     "In stock"
+    ],
+    [
+     "COLUMN",
+     "Reserved"
+    ],
+    [
+     "COLUMN",
+     "Minimum"
+    ],
+    [
+     "COLUMN",
+     "Next delivery"
+    ],
+    [
+     "COLUMN",
+     "State"
+    ],
+    [
+     "EXAMPLE",
+     "TS-001"
+    ],
+    [
+     "EXAMPLE",
+     "Black T-Shirt"
+    ],
+    [
+     "EXAMPLE",
+     "42"
+    ],
+    [
+     "EXAMPLE",
+     "3"
+    ],
+    [
+     "EXAMPLE",
+     "20"
+    ],
+    [
+     "EXAMPLE",
+     "04 Jan 2027"
+    ],
+    [
+     "EXAMPLE",
+     "OK"
+    ],
+    [
+     "EXAMPLE",
+     "TS-002"
+    ],
+    [
+     "EXAMPLE",
+     "White T-Shirt"
+    ],
+    [
+     "EXAMPLE",
+     "8"
+    ],
+    [
+     "EXAMPLE",
+     "6"
+    ],
+    [
+     "EXAMPLE",
+     "20"
+    ],
+    [
+     "EXAMPLE",
+     "04 Jan 2027"
+    ],
+    [
+     "EXAMPLE",
+     "Low"
+    ],
+    [
+     "EXAMPLE",
+     "GC-025"
+    ],
+    [
+     "EXAMPLE",
+     "Gift Card"
+    ],
+    [
+     "EXAMPLE",
+     "0"
+    ],
+    [
+     "EXAMPLE",
+     "0"
+    ],
+    [
+     "EXAMPLE",
+     "50"
+    ],
+    [
+     "EXAMPLE",
+     "-"
+    ],
+    [
+     "EXAMPLE",
+     "Sold out"
+    ],
+    [
+     "EXAMPLE",
+     "HP-110"
+    ],
+    [
+     "EXAMPLE",
+     "Headphones"
+    ],
+    [
+     "EXAMPLE",
+     "15"
+    ],
+    [
+     "EXAMPLE",
+     "1"
+    ],
+    [
+     "EXAMPLE",
+     "10"
+    ],
+    [
+     "EXAMPLE",
+     "11 Jan 2027"
+    ],
+    [
+     "EXAMPLE",
+     "OK"
+    ],
+    [
+     "EXAMPLE",
+     "MN-270"
+    ],
+    [
+     "EXAMPLE",
+     "Monitor 27 inch"
+    ],
+    [
+     "EXAMPLE",
+     "4"
+    ],
+    [
+     "EXAMPLE",
+     "4"
+    ],
+    [
+     "EXAMPLE",
+     "5"
+    ],
+    [
+     "EXAMPLE",
+     "18 Jan 2027"
+    ],
+    [
+     "EXAMPLE",
+     "Low"
+    ],
+    [
+     "MESSAGE",
+     "5 products, 2 below minimum"
+    ],
+    [
+     "MESSAGE",
+     "A product at 0 is hidden in the shop after 24 hours."
+    ]
+   ]
+  },
+  "logo": {
+   "new": false,
+   "right": true
+  }
+ }
+}

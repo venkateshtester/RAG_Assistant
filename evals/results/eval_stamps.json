@@ -69,5 +69,28 @@
    "automation/data/test-data.json": "08762057e0"
   },
   "golden": "322d52992b"
+ },
+ "screenshot_eval": {
+  "date": "2026-12-27",
+  "model": "gemma4:e4b",
+  "files": {
+   "src/rag_assistant/screenshots.py": "b0a6b65a60"
+  },
+  "golden": "879fccd5b4"
+ },
+ "retrieval_eval": {
+  "date": "2026-12-27",
+  "model": "gemma4:e4b",
+  "files": {
+   "src/rag_assistant/ingest.py": "32be0bf434",
+   "src/rag_assistant/index.py": "aaea37a8a3",
+   "src/rag_assistant/retrieve.py": "424d50220d",
+   "src/rag_assistant/query_plan.py": "c8551b42f7",
+   "src/rag_assistant/rewrite.py": "825ac3b40c"
+  },
+  "golden": "bcbe0d0dfb",
+  "documents": [
+   "Shop_demo_app_software_requirements.docx"
+  ]
  }
 }

@@ -62,6 +62,8 @@ def show(rid: str) -> dict:
                      "basis": f.basis_status, "priority": f.priority, "source": f.source, "changed_by": f.changed_by,
                      "withdrawn_by": f.withdrawn_by,
                      "linked": [{"id": c.id, "text": c.text.split("\n", 2)[-1]} for c in f.linked],
+                     "screenshots": [{"id": x.id, "caption": x.caption, "about": x.about, "checked": x.checked, "before": x.before,
+                                      "text": "\n".join(x.lines)} for x in f.screenshots],
                      "notes": [{"id": n.id, "by": f"{n.author}, {n.role}, {n.date}", "text": n.text} for n in f.notes]},
            "criteria": [{"id": c.id, "text": c.text} for c in split_criteria(f)],
            "questions": [q.question for q in f.open_questions]}

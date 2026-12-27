@@ -12,7 +12,7 @@ from pathlib import Path
 from workbench import store
 from workbench.store import DOCS, OUTPUT, Problem
 
-MAX_BYTES = 10_000_000
+MAX_BYTES = 50_000_000  # screenshots make a document large
 
 
 def show() -> list[dict]:
@@ -30,14 +30,22 @@ def show() -> list[dict]:
     return list(rows.values())
 
 
+def picture(number: str) -> Path:
+    from rag_assistant.screenshots import FOLDER
+    if not re.fullmatch(r"SCR-\d+", number) or not (FOLDER / f"{number}.png").is_file():
+        raise Problem(f"There is no picture {number!r}.", 404)
+    return FOLDER / f"{number}.png"
+
+
 def add(name: str, content: bytes, replace: bool, who: dict) -> dict:
     """Store an uploaded Word file in docs/ after reading it once, so a file that cannot work is refused here."""
     from rag_assistant.ingest import parse_docx
+    from rag_assistant.screenshots import find_pictures
 
     if not re.fullmatch(r"[A-Za-z0-9][\w .()-]*\.docx", name):
         raise Problem("Only Word files (.docx) can be added. Use letters, digits, spaces, - and _ in the name.")
     if len(content) > MAX_BYTES:
-        raise Problem("The file is larger than 10 MB.")
+        raise Problem("The file is larger than 50 MB.")
     target = DOCS / name
     if target.exists() and not replace:
         raise Problem(f"{name} is already in the docs folder.", 409)
@@ -45,7 +53,7 @@ def add(name: str, content: bytes, replace: bool, who: dict) -> dict:
         copy = Path(folder) / name
         copy.write_bytes(content)
         try:
-            chunks = parse_docx(copy)
+            chunks, pictures = parse_docx(copy), len(find_pictures(copy))
         except Exception as e:  # python-docx raises many kinds for a damaged or renamed file
             raise Problem(f"This is not a readable Word file ({type(e).__name__}).")
         ids = [c.req_id for c in chunks if c.req_id]
@@ -62,4 +70,4 @@ def add(name: str, content: bytes, replace: bool, who: dict) -> dict:
         DOCS.mkdir(exist_ok=True)
         shutil.copyfile(copy, target)
     store.audit(who, "added document", document=name)
-    return {"name": name, "parts": len(chunks), "ids": Counter(i.split("-")[0] for i in ids)}
+    return {"name": name, "parts": len(chunks), "pictures": pictures, "ids": Counter(i.split("-")[0] for i in ids)}

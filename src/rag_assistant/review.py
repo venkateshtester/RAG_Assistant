@@ -57,7 +57,9 @@ def fingerprint(facts: RequirementFacts) -> str:
     """Changes whenever the facts, links, open questions, notes or criteria split change (R-A18)."""
     criteria = "|".join(f"{c.id}={c.text}" for c in split_criteria(facts))
     # Empty change fields are left out, so requirements no CR touches keep their old fingerprint.
-    unchanged = {f for f in CHANGE_FIELDS if not getattr(facts, f)}
+    unchanged: dict = {f: True for f in (*CHANGE_FIELDS, "screenshots") if not getattr(facts, f)}
+    if facts.screenshots:  # that a person checked the text does not change it
+        unchanged["screenshots"] = {"__all__": {"checked"}}
     return hashlib.sha1((facts.model_dump_json(exclude=unchanged) + criteria).encode()).hexdigest()[:10]
 
 
@@ -93,8 +95,8 @@ class ReviewSection:
 
 ITEM = {"GAP": "GAP", "CONFLICT": "CONFLICT", "SUGGEST": "IDEA"}  # internal line head -> label in the file
 INTERNAL = {v: k for k, v in ITEM.items()}
-INFO = {"open question": "QUESTION", "uncovered criterion": "MISSING", "change request": "CHANGE"}
-LABELS = ("GAP", "CONFLICT", "IDEA", "QUESTION", "MISSING", "CHANGE", "NOTE")
+INFO = {"open question": "QUESTION", "uncovered criterion": "MISSING", "change request": "CHANGE", "screenshot": "SCREENSHOT"}
+LABELS = ("GAP", "CONFLICT", "IDEA", "QUESTION", "MISSING", "CHANGE", "SCREENSHOT", "NOTE")
 SHOW_NOTE = ("NEW in", "now answered", "Test data chosen", "Test data:", "CLARIFICATION", "CONFLICT", "Dropped")
 
 
@@ -150,7 +152,7 @@ def plain(text: str) -> str:
 
 ANSWER = re.compile(r'(%s) "(.*)": (.*)$' % "|".join(LABELS), re.DOTALL)
 ITEM_LABEL = {"knowledge gap": "GAP", "conflict": "CONFLICT", "suggestion": "IDEA", "uncovered criterion": "MISSING",
-              "open question": "QUESTION", "change request": "CHANGE"}  # Open item type -> label in the file
+              "open question": "QUESTION", "change request": "CHANGE", "screenshot": "SCREENSHOT"}  # Open item type -> label in the file
 
 
 def item_answers(s: ReviewSection) -> dict[tuple[str, str], str]:

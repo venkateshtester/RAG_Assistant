@@ -15,6 +15,7 @@ charge 25% extra to store it, so the clients mark only what is sent again.
     LLM_PROVIDER=ollama | anthropic | openai     default: ollama
     LLM_MODEL=...                                needed for openai; Claude has a default
     LLM_ALLOW_CLOUD=yes                          needed for anthropic and openai: cloud is off by default
+    LLM_ALLOW_CLOUD_IMAGES=yes                   needed to send screenshots to the cloud: a login in a picture cannot be masked
     LLM_MAX_USD=2.00   LLM_MAX_CALLS=500         limits of one run in the cloud
     LLM_PRICE=2.00,10.00,0.10                    USD per 1M input,output,cached tokens, for a model not in PRICES
     SCRIPT_LLM_PROVIDER / SCRIPT_LLM_MODEL       another choice for Agent 4 only
@@ -24,6 +25,7 @@ The two cloud SDKs are optional: uv sync --extra cloud
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -112,6 +114,10 @@ def strict(schema: Any) -> Any:
     return {**out, "additionalProperties": False} if schema.get("type") == "object" else out
 
 
+def b64(image: bytes) -> str:
+    return base64.b64encode(image).decode()
+
+
 class ClaudeClient:
     """Claude through the official SDK. The SDK retries network errors and rate limits itself."""
 
@@ -122,7 +128,8 @@ class ClaudeClient:
             sdk = anthropic.Anthropic()
         self.sdk = sdk
 
-    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None) -> LLMReply:
+    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None,
+             images: list[bytes] | None = None) -> LLMReply:
         import anthropic
 
         started = time.perf_counter()
@@ -132,7 +139,9 @@ class ClaudeClient:
         keep = {"type": "ephemeral"}  # stored for 5 minutes; every use starts the 5 minutes again
         request: dict[str, Any] = {"model": self.model, "max_tokens": MAX_TOKENS,
                                    "system": [{"type": "text", "text": system, "cache_control": keep}],
-                                   "messages": [*turns(history), {"role": "user", "content": user}]}
+                                   "messages": [*turns(history), {"role": "user", "content": [
+                                       *({"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": b64(i)}}
+                                         for i in images), {"type": "text", "text": user}] if images else user}]}
         if history is not None:  # a conversation: the next question starts with all of this
             request["cache_control"] = keep
         if config:
@@ -175,12 +184,15 @@ class OpenAIClient:
                 raise ValueError("No OpenAI credentials: set OPENAI_API_KEY") from e
         self.sdk = sdk
 
-    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None) -> LLMReply:
+    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None,
+             images: list[bytes] | None = None) -> LLMReply:
         import openai
 
         started = time.perf_counter()
         request: dict[str, Any] = {"model": self.model, "max_output_tokens": MAX_TOKENS, "store": False}
-        messages = [*turns(history), {"role": "user", "content": user}]
+        messages = [*turns(history), {"role": "user", "content": [
+            *({"type": "input_image", "image_url": f"data:image/png;base64,{b64(i)}"} for i in images),
+            {"type": "input_text", "text": user}] if images else user}]
         if CACHE_MARKS.match(self.model):
             text = {"type": "input_text", "text": system, "prompt_cache_breakpoint": {"mode": "explicit"}}
             request["input"] = [{"role": "developer", "content": [text]}, *messages]
@@ -262,13 +274,18 @@ class Guard:
         self.settings = getattr(llm, "settings", None)
         self.price = price_of(llm.model) if cloud else (0.0, 0.0, 0.0)
 
-    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None) -> LLMReply:
+    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None,
+             images: list[bytes] | None = None) -> LLMReply:
         self.budget.check()
+        if self.cloud and images and os.environ.get("LLM_ALLOW_CLOUD_IMAGES", "").lower() != "yes":
+            raise RunStopped("Screenshots are not sent to a cloud model: a login or name inside a picture cannot be masked. "
+                             "Load the document with the local model (without --env-file .env); the text it reads is kept "
+                             "and used by every model. Or set LLM_ALLOW_CLOUD_IMAGES=yes if the client agrees")
         if self.cloud:
             system, user = mask(system, self.secrets), mask(user, self.secrets)
             history = history and [(mask(q, self.secrets), mask(a, self.secrets)) for q, a in history]
         try:
-            reply = self.llm.chat(system, user, schema=schema, history=history)
+            reply = self.llm.chat(system, user, schema=schema, history=history, **({"images": images} if images else {}))
         except LLMError as e:  # an unusable reply is billed too
             self.count(e.reply or LLMReply(text="", model=self.model), str(e))
             raise
@@ -312,8 +329,8 @@ def choice(prefix: str = "") -> tuple[str, str]:
     return provider, model or (CLAUDE_MODEL if provider == "anthropic" else "")
 
 
-def make_client(prefix: str = "", min_ctx: int = 0, timeout_s: float = 0) -> Guard:
-    """The client every agent uses. min_ctx and timeout_s matter for the local model only."""
+def make_client(prefix: str = "", min_ctx: int = 0, timeout_s: float = 0, min_predict: int = 0) -> Guard:
+    """The client every agent uses. min_ctx, min_predict and timeout_s matter for the local model only."""
     global _run
     provider, model = choice(prefix)
     if provider not in ("ollama", *CLOUD):
@@ -334,7 +351,8 @@ def make_client(prefix: str = "", min_ctx: int = 0, timeout_s: float = 0) -> Gua
     try:
         if provider == "ollama":
             s = LLMSettings.from_env()
-            llm: Any = LLMClient(replace(s, model=model, num_ctx=max(s.num_ctx, min_ctx), timeout_s=max(s.timeout_s, timeout_s)))
+            llm: Any = LLMClient(replace(s, model=model, num_ctx=max(s.num_ctx, min_ctx), timeout_s=max(s.timeout_s, timeout_s),
+                                         num_predict=max(s.num_predict, min_predict)))
         else:
             llm = ClaudeClient(model) if provider == "anthropic" else OpenAIClient(model)
     except ImportError as e:

@@ -161,6 +161,10 @@ def create_app(make_assistant: Callable | None = None, hosts: tuple[str, ...] = 
         runner.busy_with("review")
         return reviews.save(rid, form, person)
 
+    @app.get("/api/screenshots/{number}.png")
+    def screenshot(number: str) -> FileResponse:
+        return FileResponse(documents.picture(number), media_type="image/png")
+
     @app.get("/api/workbook")
     def workbook(name: str = "") -> dict:
         return sheet.show(name)

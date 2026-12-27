@@ -4,6 +4,7 @@ Rules (from CLAUDE.md and docs/scope.md):
 - one chunk per table row, with the column names and section repeated in it
 - one chunk per prose paragraph, one chunk per open question
 - keep ID, Basis, priority and linked IDs as metadata, so answers can cite them
+- pictures become chunks too: screenshots.py finds and reads them; a caption belongs to its picture
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from pathlib import Path
 
 import docx
 from docx.document import Document
+from docx.oxml.ns import qn
 from docx.table import Table
 from docx.text.paragraph import Paragraph
 
@@ -27,6 +29,10 @@ CHANGE_TYPES = ("Add", "Modify", "Remove")
 # The line under the title: "Dec 24, 2026 · @Venkatesh"
 BYLINE_PATTERN = re.compile(r"^(?P<date>[A-Z][a-z]{2} \d{1,2}, \d{4})\s*·\s*(?P<author>@\S+)")
 OPEN_QUESTION_MARK = "☐"
+# "Figure 1: Cart page", "Screenshot: Cart page"; not "Image upload is limited to 5 MB"
+FIGURE_PATTERN = re.compile(r"^(fig(ure)?|screenshot|image|picture)\b\.?\s*(\d|[:–-])", re.IGNORECASE)
+PICTURE_TAGS = ("{http://schemas.openxmlformats.org/drawingml/2006/main}blip",  # Word 2007 and later
+                "{urn:schemas-microsoft-com:vml}imagedata")  # older files
 
 
 @dataclass(frozen=True)
@@ -45,7 +51,7 @@ class Chunk:
 
     chunk_id: str
     text: str
-    kind: str  # "table_row" | "paragraph" | "open_question"
+    kind: str  # "table_row" | "paragraph" | "open_question" | "screenshot"
     section: str  # most specific heading, e.g. "3.5 Cart"
     section_path: str  # e.g. "3. Functional requirements > 3.5 Cart"
     doc: DocInfo
@@ -60,6 +66,11 @@ class Chunk:
     change: str = ""  # "Add" | "Modify" | "Remove", or the cell as written if it is none of these
     affects: list[str] = field(default_factory=list)  # IDs the change replaces or removes
     change_date: str = ""  # the row's Date, else the document date
+    # screenshots only (screenshots.py)
+    screenshot: str = ""  # "SCR-01"; a long one has several chunks
+    shows: list[str] = field(default_factory=list)  # requirement IDs it belongs to
+    shows_sections: list[str] = field(default_factory=list)  # sections it is context for
+    checked: bool = False  # a person compared the text with the picture
 
 
 def find_ids(text: str) -> list[str]:
@@ -69,6 +80,28 @@ def find_ids(text: str) -> list[str]:
         found += [f"{prefix}-{n:02d}" for n in range(int(start), int(end) + 1)]
     found += [f"{prefix}-{num}" for prefix, num in ID_PATTERN.findall(text)]
     return list(dict.fromkeys(found))  # dict keeps order and drops repeats
+
+
+def pictures_in(element) -> list:
+    """The picture elements inside a paragraph or table cell, without pictures deleted by a tracked change."""
+    return [e for e in element.iter(*PICTURE_TAGS)
+            if not any(a.tag in (qn("w:del"), qn("w:moveFrom")) for a in e.iterancestors())]
+
+
+def captions(blocks: list) -> dict[int, int]:
+    """Position of a paragraph with a picture -> position of its caption, below it or else above it."""
+    def is_caption(i: int) -> bool:
+        if not 0 <= i < len(blocks) or isinstance(blocks[i], Table) or pictures_in(blocks[i]._p):
+            return False
+        text, style = blocks[i].text.strip(), blocks[i].style.name if blocks[i].style is not None else ""
+        return bool(FIGURE_PATTERN.match(text) or style == "Caption" and text and not text.lower().startswith("table"))
+
+    found: dict[int, int] = {}
+    for i, block in enumerate(blocks):
+        if not isinstance(block, Table) and pictures_in(block._p):
+            if (own := next((n for n in (i + 1, i - 1) if is_caption(n) and n not in found.values()), None)) is not None:
+                found[i] = own
+    return found
 
 
 def basis_status(basis: str, section_note: str) -> str:
@@ -88,7 +121,7 @@ def basis_status(basis: str, section_note: str) -> str:
 def parse_docx(path: Path) -> list[Chunk]:
     """Read the Word file top to bottom and return its chunks in document order."""
     document = docx.Document(str(path))
-    doc = _read_doc_info(document, path)
+    doc = read_doc_info(document, path)
     chunks: list[Chunk] = []
     h2 = h3 = ""  # current headings
     section_note = ""  # last prose paragraph seen in the current section
@@ -96,7 +129,11 @@ def parse_docx(path: Path) -> list[Chunk]:
 
     # iter_inner_content() gives paragraphs and tables in reading order,
     # so we always know which heading a table sits under.
-    for block in document.iter_inner_content():
+    blocks = list(document.iter_inner_content())
+    of_pictures = set(captions(blocks).values())
+    for n, block in enumerate(blocks):
+        if n in of_pictures:
+            continue  # part of the screenshot's own chunk, and not a note about the section
         if isinstance(block, Table):
             table_no += 1
             chunks += _table_chunks(block, table_no, h2, h3, section_note, doc)
@@ -133,7 +170,7 @@ def parse_docx(path: Path) -> list[Chunk]:
     return chunks
 
 
-def _read_doc_info(document: Document, path: Path) -> DocInfo:
+def read_doc_info(document: Document, path: Path) -> DocInfo:
     """Title from the file properties or first heading; date and author from the byline."""
     title, date, author = document.core_properties.title or "", "", ""
     for paragraph in document.paragraphs[:5]:

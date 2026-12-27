@@ -48,6 +48,8 @@ uv run python -m rag_assistant.index docs/Shop_demo_app_software_requirements.do
 uv run python -m rag_assistant.index docs/CR_demo_shop_changes.docx        # change requests, if you have any
 ```
 
+**Screenshots in the document** are read too, about 10 seconds per picture. Name the requirement in the caption (`Figure 1: Cart page (FR-24)`), then check the text in `data/screenshots/screenshots.md`. [How it works](agent_flows.md#screenshots-in-the-document).
+
 **Prefer a web page?** It has the main steps of Agents 1 to 4 and the assistant:
 ```bash
 uv run python -m workbench        # then open http://127.0.0.1:8080
@@ -75,7 +77,7 @@ uv run python -W ignore -m rag_assistant.cli "What does FR-24 say?"
 
 ## Agent 1: decide what to test
 
-It reads a requirement with its linked rows and change requests, and lists the conditions to test. It never settles an open question itself: it asks you.
+It reads a requirement with its linked rows, screenshots and change requests, and lists the conditions to test. It never settles an open question itself: it asks you.
 
 ```bash
 uv run python -m rag_assistant.review analyze "FR-24 FR-06"      # or a section, or: all
@@ -83,7 +85,7 @@ uv run python -m rag_assistant.review analyze "FR-24 FR-06"      # or a section,
 
 **You**, in `data/review/analysis_review.md`:
 1. Correct, delete or add condition lines.
-2. Write your reply after `answer:` under each GAP, CONFLICT, IDEA, QUESTION or MISSING item.
+2. Write your reply after `answer:` under each GAP, CONFLICT, IDEA, QUESTION, MISSING or SCREENSHOT item.
 3. Change `reviewed: no` to `reviewed: yes`. Without it, Agent 2 writes nothing for that requirement.
 
 ```bash
@@ -205,6 +207,7 @@ Measured with the local model gemma4:e4b on one document and one demo shop. The 
 |---|---|
 | Assistant | The right requirement was found for 88% of 46 questions; 4 of 4 out-of-scope questions refused |
 | Agent 1 | 93% of the acceptance criteria covered. It lists too many conditions |
+| Screenshots | All texts found on 7 invented screens, none made up, 99% with the right label. Not tried on a client's document |
 | Agent 3 | 55 of 55 right, no wrong Pass |
 | Agent 4 | 18 of 18 right, no wrong Pass. A person has not checked its answer key yet |
 | Agent 5 | Tried on 4 invented bugs only |

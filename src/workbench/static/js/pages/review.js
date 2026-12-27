@@ -1,7 +1,7 @@
 // Step 1 of the test cases: Agent 1's analysis, one requirement at a time. A person corrects and approves it.
 import { api, attempt, choice, dialog, empty, enc, fill, get, h, matches, needPerson, pill, run, search, STATE, work } from "../lib.js";
 
-const LABEL = { GAP: "Missing in the requirement", CONFLICT: "Contradiction", IDEA: "Suggestion", QUESTION: "Open question", MISSING: "Criterion without a test", CHANGE: "Change request", NOTE: "Note" };
+const LABEL = { GAP: "Missing in the requirement", CONFLICT: "Contradiction", IDEA: "Suggestion", QUESTION: "Open question", MISSING: "Criterion without a test", CHANGE: "Change request", SCREENSHOT: "Unchecked screenshot", NOTE: "Note" };
 const APPROVED = ["approved", "in excel", "done"];
 let filter = { text: "", state: "" };
 
@@ -32,6 +32,9 @@ function form(r, next) {
     h("dl", { class: "facts" }, f.acceptance_criteria && [h("dt", {}, "Accepted when"), h("dd", {}, f.acceptance_criteria)], h("dt", {}, "Where"), h("dd", {}, `${f.section}, ${f.source}`),
       f.basis && [h("dt", {}, "Basis"), h("dd", {}, f.basis === "Proposed" ? "Proposed: expected, not seen in the app" : f.basis)], f.priority && [h("dt", {}, "Priority"), h("dd", {}, f.priority)],
       f.changed_by.length > 0 && [h("dt", {}, "Changed by"), h("dd", {}, f.changed_by.join(", "))], f.withdrawn_by && [h("dt", {}, "Withdrawn by"), h("dd", {}, f.withdrawn_by)]),
+    f.screenshots.map((s) => h("details", { test: `shot-${s.id}` }, h("summary", {}, `Screenshot ${s.id}${s.caption ? `: ${s.caption}` : ""}`, " ", s.checked ? pill("Checked", "good") : pill("Not checked", "warn")),
+      h("div", { class: "stack" }, h("p", { class: "small quiet" }, `Belongs to ${s.about}. ${s.before ? `Older than ${s.before}. ` : ""}Compare the picture with the text the agent read. Correct it in data/screenshots/screenshots.md, then load the document again.`),
+        h("a", { href: `/api/screenshots/${s.id}.png`, target: "_blank" }, h("img", { src: `/api/screenshots/${s.id}.png`, alt: `Screenshot ${s.id}`, class: "shot", loading: "lazy" })), h("p", { class: "pre small" }, s.text)))),
     (f.linked.length > 0 || f.notes.length > 0) && h("details", {}, h("summary", {}, "Linked rows and earlier answers"), h("div", { class: "stack" }, f.linked.map((l) => h("p", { class: "pre small" }, l.text)), f.notes.map((n) => h("p", { class: "small" }, h("b", {}, `${n.id} (${n.by}) `), n.text)))));
   const analyse = (text) => h("button", { class: "btn main", onclick: () => run("analyse", { target: r.id }), test: "analyse" }, text);
   if (r.state === "withdrawn") return h("div", { class: "stack" }, about, h("p", { class: "note" }, "This requirement was withdrawn. There is nothing to review, and its earlier test cases should not be run."));

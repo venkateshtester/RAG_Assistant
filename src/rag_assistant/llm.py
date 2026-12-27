@@ -4,12 +4,15 @@ them are in providers.py; agents get their client from providers.make_client().
 LLMClient      -> real calls to Ollama over HTTP (POST /api/chat)
 FakeLLMClient  -> canned replies for unit tests; no network, no model
 
+images: PNG files as bytes, for a model that can see (gemma4 can). Only screenshots.py sends them.
+
 Both have the same chat() method, so any code that takes one also takes the other
 (like two classes implementing the same Java interface).
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import sys
@@ -83,7 +86,8 @@ class LLMClient:
     def model(self) -> str:
         return self.settings.model
 
-    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None) -> LLMReply:
+    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None,
+             images: list[bytes] | None = None) -> LLMReply:
         """Send one system + user message and return the reply.
 
         history: the earlier (question, reply) pairs, when the questions form one conversation. Ollama
@@ -107,6 +111,8 @@ class LLMClient:
         }
         if schema is not None:
             body["format"] = schema
+        if images:  # https://docs.ollama.com/capabilities/vision: base64, on the message itself
+            body["messages"][-1]["images"] = [base64.b64encode(i).decode() for i in images]
 
         started = time.perf_counter()
         data = self._post_with_retry(body)
@@ -165,8 +171,10 @@ class FakeLLMClient:
     replies: list[str]
     calls: list[dict[str, Any]] = field(default_factory=list)
 
-    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None) -> LLMReply:
-        self.calls.append({"system": system, "user": user, "schema": schema, "history": list(history or [])})
+    def chat(self, system: str, user: str, schema: dict | None = None, history: History | None = None,
+             images: list[bytes] | None = None) -> LLMReply:
+        self.calls.append({"system": system, "user": user, "schema": schema, "history": list(history or []),
+                           "images": len(images or [])})
         if not self.replies:
             raise LLMError("FakeLLMClient has no replies left")
         return LLMReply(text=self.replies.pop(0), model="fake")

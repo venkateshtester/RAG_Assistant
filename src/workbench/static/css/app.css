@@ -143,6 +143,7 @@ pre { margin: 0; background: var(--sunken); border-radius: var(--radius); paddin
 .cond > select { width: 100%; } .cond .under { grid-column: 3 / 5; }
 .actions { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); margin: 0 -20px -18px; padding: 12px 20px; border-radius: 0 0 var(--radius) var(--radius); }
 .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .sides > div { background: var(--sunken); border-radius: 6px; padding: 10px 14px; display: grid; gap: 6px; align-content: start; }
+img.shot { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
 
 /* 10. Run bar, dialogs, messages */
 #run { position: sticky; bottom: 0; z-index: 3; }

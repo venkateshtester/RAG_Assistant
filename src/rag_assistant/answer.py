@@ -119,6 +119,8 @@ def build_context(hits: list[Hit]) -> str:
             attrs += f' basis="{m["basis_status"]}"'
         if m.get("kind") == "open_question":
             attrs += ' type="open question, undecided"'
+        if m.get("kind") == "screenshot":
+            attrs += ' type="text the agent read from a screenshot"'
         blocks.append(f"<chunk {attrs}>\n{neutralize(h.text)}\n</chunk>")
     return "<context>\n" + "\n".join(blocks) + "\n</context>"
 
@@ -187,6 +189,10 @@ def enforce_rules(status: str, text: str, cited: list[Hit], warnings: list[str],
     if open_qs and "undecided" not in text.lower():
         text += f" Note: the document lists this as an open question; it is undecided [{', '.join(h.local_id for h in open_qs)}]."
         warnings.append("added undecided note for open question")
+    shots = [h.local_id for h in cited if h.metadata.get("kind") == "screenshot"]
+    if shots and "screenshot" not in text.lower():  # R-V07
+        text += f" Note: read from a screenshot [{', '.join(shots)}]; the picture may show a design or an older version."
+        warnings.append(f"added screenshot note for {shots}")
     if open_qs and status == "answered":
         warnings.append("model said answered while citing an open question")
     return status, text

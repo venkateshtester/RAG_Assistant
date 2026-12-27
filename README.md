@@ -104,12 +104,13 @@ question -> rewrite in the document's words -> BM25 + vector search -> merge -> 
 |---|---|
 | One chunk per table row, with column names and section | The document is mostly tables |
 | Keyword and vector search together | Exact IDs need one, plain-language questions need the other |
+| Screenshots are read once into text, then searched like any row | One index for everything, and a person can check and correct what was read |
 | Linked rows are fetched too | FR-24 is only complete with its known gap, GAP-04 |
 | No LangChain wrappers | The table and ID logic is specific to this document |
 
 ## Results
 
-Measured from 2026-12-24 to 2026-12-26 with local gemma4. The samples are small: one document and one shop.
+Measured from 2026-12-24 to 2026-12-27 with local gemma4. The samples are small: one document and one shop.
 
 | What | Result |
 |---|---|
@@ -122,6 +123,7 @@ Measured from 2026-12-24 to 2026-12-26 with local gemma4. The samples are small:
 | Answers checked by hand | 10 of 10 correct |
 | Time per question, median | 10 s |
 | Agent 1, acceptance criteria covered | 0.93 |
+| Screenshots, texts found on 7 invented screens | all, none made up, 99% with the right label |
 | Agent 1, right test data query against a draft answer key | 11 of 15 new conditions (29 of 30 it was tuned on) |
 | Agent 4, test cases that ended with a passing script | 6 of 10 |
 | Agent 4, right result against a draft answer key | 35 of 36 (18 cases, two runs) |
@@ -134,6 +136,7 @@ All tables, and what went wrong on the way: **[docs/findings.md](docs/findings.m
 
 - gemma4:e4b is a small model. It lists too many conditions, mislabels some, and can answer differently next time. The rules and human reviews are there for that reason.
 - Requirements must be Word tables with IDs such as FR-01. PDFs, emails and tickets are not read.
+- Screenshots in the Word file are read as text. What only colour or position shows, such as a greyed-out button, is lost. Tried on invented screens only, and 6 of the 8 test cases written from them needed a person's clarification.
 - Agents 3 and 4 compare what they see with the expected result, but the comparison is not perfect: it got 18 of 20 new examples right. Look at each screenshot and script before you trust it.
 - Agent 4's answer key is a draft that nobody has checked yet, and the agent was fixed against most of these 18 cases. New cases may do worse.
 - Agent 1's answer key was updated, but 6 of its 10 entries still need the owner's approval. Its scores need a new run after that.
@@ -160,4 +163,4 @@ uv run python -W ignore evals/retrieval_eval.py           # an eval; the others 
 | `automation/` | The Cucumber and Playwright project: features, step definitions, page classes. [Script conventions](automation/CONVENTIONS.md) |
 | `evals/` | Golden questions, eval scripts and dated results |
 | `tests/` | Unit tests |
-| `docs/` | Source documents, [features overview](docs/features.md), [step-by-step guide](docs/agent_flows.md), [findings](docs/findings.md), and the scope of the [assistant](docs/scope.md), [Agents 1 and 2](docs/scope_testcase_agent.md), [Agent 3](docs/scope_execution_agent.md), [Agent 4](docs/scope_script_agent.md), [Agent 5](docs/scope_retest_agent.md) and the [web page](docs/scope_ui.md) |
+| `docs/` | Source documents, [features overview](docs/features.md), [step-by-step guide](docs/agent_flows.md), [findings](docs/findings.md), and the scope of the [assistant](docs/scope.md), [Agents 1 and 2](docs/scope_testcase_agent.md), [screenshots](docs/scope_screenshots.md), [Agent 3](docs/scope_execution_agent.md), [Agent 4](docs/scope_script_agent.md), [Agent 5](docs/scope_retest_agent.md) and the [web page](docs/scope_ui.md) |

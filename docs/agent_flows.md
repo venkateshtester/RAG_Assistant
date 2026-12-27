@@ -180,6 +180,7 @@ uv run --env-file .env python -m testcase_agent generate "FR-24"
 - The last lines of each command show calls, tokens and cost.
 - Test logins and keys are replaced by names before a prompt leaves the machine.
 - The default Claude model, `claude-opus-5-6`, needs 30-day data retention. If it declines a request, another Claude model answers.
+- Screenshots stay on this machine unless you also set `LLM_ALLOW_CLOUD_IMAGES=yes`: a name or login inside a picture cannot be masked. Without it, a run that has to read a picture stops.
 - To compare models: `uv run --env-file .env python evals/compare_models.py --models ollama anthropic`
 
 This has not been tested with a real key yet.
@@ -279,7 +280,38 @@ Do this for a new or changed document only. A change request file is loaded the 
 - Restart the API if it is running.
 - Add questions for the document to `evals/golden.jsonl`.
 
+**Screenshots in the document** are read automatically by `index`: see the next section.
+
 There is no command to remove a document yet. Delete `data/chroma` and load the others again.
+
+### Screenshots in the document
+gemma reads every picture in the Word file (PNG, JPG and similar) and its text goes into the same search index as the requirements. A picture takes about 10 seconds, once: an unchanged picture is not read again.
+
+**Say which requirement a picture belongs to.** The first of these that fits is used:
+1. The picture stands in the requirement's table row.
+2. The caption names the ID: `Figure 1: Cart page (FR-24)`.
+3. The sentence before the picture names the ID.
+4. None of these: the picture is background for every requirement in its section.
+
+**YOU: check what was read.** Open `data/screenshots/screenshots.md`, or the requirement on the web page, where the picture stands next to its text.
+- Correct a line if it is wrong, and set `checked: yes`. Then run `index` again. Your correction is kept.
+- Until then the picture is used, and it is listed as an open item.
+- A logo or photo is marked as not used.
+
+**What the agents do with it**
+- Agent 1 writes conditions for each message on the screen. A message that contradicts the requirement text becomes a CONFLICT for you.
+- Agent 2 cites the picture in its steps, for example `[SCR-02]`.
+- Sample values in a picture, such as a name or an order number, are never expected results.
+
+**Try it** with an invented document (it adds FR-41 to FR-45 to your index):
+```bash
+uv run python -m rag_assistant.index docs/Screenshots_demo_shop.docx
+uv run python -W ignore -m rag_assistant.cli "How many gift cards can I order?"
+uv run python -m rag_assistant.review analyze "FR-41 FR-43 FR-45"
+```
+Only read the pictures again, without the index: `uv run python -m rag_assistant.screenshots docs/<file>.docx --fresh`. Pictures that you corrected or checked are left alone.
+
+Not read: what is only visible as colour or position (a greyed-out button, for example), and Word drawings or old formats such as EMF. The run names each picture it could not open.
 
 ### Step 2. Analyse
 ```bash
@@ -292,7 +324,7 @@ Unchanged requirements are skipped and each finished one is saved, so you can st
 ### Step 3. Review (you)
 Open `data/review/analysis_review.md`. For each requirement:
 1. Read the condition lines (`C1 | ...`). Correct, delete or add lines.
-2. Write replies after `answer:` under each GAP, CONFLICT, IDEA, QUESTION or MISSING item.
+2. Write replies after `answer:` under each GAP, CONFLICT, IDEA, QUESTION, MISSING or SCREENSHOT item. A SCREENSHOT item is a picture nobody has checked yet.
 3. Change `reviewed: no` to `reviewed: yes`.
 
 Without `reviewed: yes`, Agent 2 writes no test cases for that requirement.
@@ -315,7 +347,7 @@ uv run python -m rag_assistant.notes list
 uv run python -W ignore -m rag_assistant.oq_links     # which requirements does each open question affect, and why?
 ```
 
-**Inside the agent (LangGraph):** prepare → ask_model (one retry) → apply_rules → check_dependencies (if there are open questions) → pick_data (if there is a test database) → finish
+**Inside the agent (LangGraph):** prepare → check_screenshots (if a picture shows a message) → ask_model (one retry) → apply_rules → check_dependencies (if there are open questions) → pick_data (if there is a test database) → finish
 
 ### Also in this package: ask the document a question
 ```bash
@@ -599,6 +631,7 @@ An eval compares an agent with an answer key. Run the ones the advisor names:
 | | `uv run python -W ignore evals/injection_eval.py` | Orders hidden in documents are ignored |
 | | `uv run --group eval python -W ignore evals/ragas_eval.py` | RAGAS scores of the last `answer_eval` |
 | Agent 1 | `uv run python -W ignore evals/analysis_eval.py` | Test conditions |
+| | `uv run python -W ignore evals/screenshot_eval.py` | The texts on a screenshot are read correctly (about 1 minute) |
 | | `uv run python -W ignore evals/oq_link_eval.py` | Open questions reach the right requirements |
 | | `uv run python -W ignore evals/data_pick_eval.py` | The right test data query |
 | Agent 2 | `uv run python -W ignore evals/verifier_eval.py` | Invented expected results are noticed |

@@ -29,6 +29,7 @@ from pydantic import BaseModel
 from rag_assistant.answer import Citation, citation_from
 from rag_assistant.notes import ContextNote, load_notes
 from rag_assistant.retrieve import Hit, ids_in
+from rag_assistant.screenshots import READ_MARK
 
 # The line that states the requirement, by row type (FR, BR, NFR, GAP), in order of preference.
 REQUIREMENT_FIELDS = ("The system shall:", "Rule:", "Requirement:", "Observation:")
@@ -43,6 +44,24 @@ class UnknownTarget(ValueError):
 class OpenQuestion(BaseModel):
     id: str  # "oq02"
     question: str
+
+
+class Screenshot(BaseModel):
+    """A picture of the document that belongs to this requirement or to its section (screenshots.py)."""
+    id: str  # "SCR-01"
+    caption: str
+    about: str  # "this requirement" | "its section"
+    lines: list[str]  # "BUTTON: Continue to payment"; EXAMPLE lines are sample values
+    checked: bool = False  # a person compared the lines with the picture
+    before: str = ""  # the change request that changed the requirement after this picture
+
+    def fixed(self) -> str:
+        """What the screen itself says, without the sample values: the only part a result may rest on (R-V03)."""
+        return "\n".join(x for x in self.lines if not x.startswith("EXAMPLE:"))
+
+
+    def messages(self) -> list[str]:
+        return [m for x in self.lines if x.startswith("MESSAGE: ") for m in x.removeprefix("MESSAGE: ").split("; ")]
 
 
 class RequirementFacts(BaseModel):
@@ -61,6 +80,7 @@ class RequirementFacts(BaseModel):
     open_questions: list[OpenQuestion]  # still undecided: answered ones are removed (R-A15)
     answered: list[OpenQuestion] = []  # linked questions a note has answered (to read review lines)
     notes: list[ContextNote] = []  # context notes from the team for this requirement
+    screenshots: list[Screenshot] = []
     # change requests (R-A34, R-A35, R-A37); empty for a requirement no CR touches
     changed_by: list[str] = []  # CR IDs that changed it, oldest first; the text is the newest one's
     withdrawn_by: str = ""  # the CR that removed it
@@ -102,12 +122,33 @@ class FactsLookup:
         self.notes_file = notes_file  # read on every lookup, so a new note applies at once
         self.questions = {cid.split("::")[-1]: cid for cid, m in retriever.metas.items()
                           if m.get("kind") == "open_question"}
+        self.load_screenshots()
         self.load_changes()
         self.use_links(oq_links)
 
     def use_links(self, oq_links: dict[str, list[str]]) -> None:
         self.check_links(oq_links)
         self.oq_links = oq_links
+
+    def load_screenshots(self) -> None:
+        """Chunk metadata and lines per screenshot. A long one is several chunks, in order."""
+        self.shots: dict[str, dict] = {}
+        for cid in self.r.ids:
+            if number := (meta := self.r.metas[cid]).get("screenshot"):
+                shot = self.shots.setdefault(number, {**meta, "caption": field_value(self.r.texts[cid], (f"Screenshot {number}:",)), "lines": []})
+                shot["lines"] += self.r.texts[cid].split(READ_MARK, 1)[-1].strip().splitlines()
+
+    def screenshots_for(self, req_id: str, meta: dict, changed_by: str = "") -> list[Screenshot]:
+        """R-V01: those naming the ID, then those of its section. After a change request: the pictures of
+        the change replace the requirement's own; without any, the old ones say that they are older (R-V08)."""
+        def about(name: str, before: str = "") -> list[Screenshot]:
+            return [Screenshot(id=i, caption=s["caption"], about="this requirement", lines=s["lines"], checked=s["checked"], before=before)
+                    for i, s in self.shots.items() if name in s.get("shows", [])]
+        own = about(changed_by) if changed_by else []
+        own = own or about(req_id, changed_by)
+        return own + [Screenshot(id=i, caption=s["caption"], about="its section", lines=s["lines"], checked=s["checked"], before=changed_by)
+                      for i, s in self.shots.items() if i not in {x.id for x in own} and req_id not in s.get("shows", [])
+                      and s["source"] == meta.get("source") and meta.get("section") in s.get("shows_sections", [])]
 
     def load_changes(self) -> None:
         """Read every change request row once, oldest first, so a newer change wins (R-A34)."""
@@ -199,6 +240,7 @@ class FactsLookup:
         )
         if changes := self.modified.get(req_id):
             self.apply_change(facts, changes)
+        facts.screenshots = self.screenshots_for(req_id, meta, (facts.changed_by or [""])[-1])
         return facts
 
     def apply_change(self, facts: RequirementFacts, changes: list[str]) -> None:

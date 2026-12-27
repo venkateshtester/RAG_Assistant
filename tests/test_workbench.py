@@ -368,6 +368,15 @@ def test_a_document_is_checked_before_it_is_stored(web, folder):
     assert {f.name for f in (folder / "docs").iterdir()} == {"tc_template.xlsx", "wish.docx"}
 
 
+def test_a_picture_is_shown_by_its_number_only(web, folder):
+    shots = folder / "data" / "screenshots"
+    shots.mkdir(parents=True)
+    (shots / "SCR-01.png").write_bytes(b"picture")
+    (shots / "secret.png").write_bytes(b"no")
+    assert web.get("/api/screenshots/SCR-01.png").content == b"picture"
+    assert web.get("/api/screenshots/SCR-02.png").status_code == web.get("/api/screenshots/secret.png").status_code == 404
+
+
 # ---- overview -----------------------------------------------------------------------------------------------------------------------
 
 def test_overview_counts_and_next_steps(web):

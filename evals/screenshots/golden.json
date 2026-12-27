@@ -1,0 +1,271 @@
+{
+ "about": "The texts of each picture and what they are. ANY: the kind does not matter. new: not used when the prompts were written.",
+ "pictures": {
+  "address": {
+   "new": false,
+   "MENU": [
+    "Demo Shop",
+    "Shop",
+    "Cart (2)",
+    "Logout"
+   ],
+   "TITLE": [
+    "Delivery address"
+   ],
+   "FIELD": [
+    "Full name *",
+    "Street and house number *",
+    "Postal code *",
+    "Country *",
+    "Phone (optional)"
+   ],
+   "MESSAGE": [
+    "Enter your street and house number",
+    "Postal code must be 6 digits"
+   ],
+   "BUTTON": [
+    "Continue to payment",
+    "Back to cart"
+   ],
+   "EXAMPLE": [
+    "Asha Kumar",
+    "12AB",
+    "India"
+   ]
+  },
+  "cartlimit": {
+   "new": false,
+   "MENU": [
+    "Demo Shop",
+    "Shop",
+    "Cart (2)",
+    "Logout"
+   ],
+   "TITLE": [
+    "Your cart"
+   ],
+   "MESSAGE": [
+    "You can order at most 5 gift cards per order"
+   ],
+   "COLUMN": [
+    "Product",
+    "Price",
+    "Quantity",
+    "Total"
+   ],
+   "BUTTON": [
+    "Proceed to checkout",
+    "Continue shopping"
+   ],
+   "EXAMPLE": [
+    "Gift Card",
+    "$25.00",
+    "6",
+    "Black T-Shirt",
+    "1"
+   ],
+   "ANY": [
+    "Remove",
+    "Subtotal: $300.00",
+    "$150.00"
+   ]
+  },
+  "orders": {
+   "new": false,
+   "MENU": [
+    "Demo Shop",
+    "Shop",
+    "Cart (2)",
+    "Logout"
+   ],
+   "TITLE": [
+    "My orders"
+   ],
+   "COLUMN": [
+    "Order number",
+    "Date",
+    "Total",
+    "Actions"
+   ],
+   "EXAMPLE": [
+    "ORD-1042",
+    "12 Dec 2026",
+    "Delivered",
+    "$82.50",
+    "ORD-1057",
+    "20 Dec 2026",
+    "Shipped",
+    "$19.99",
+    "ORD-1063",
+    "26 Dec 2026",
+    "Processing",
+    "$240.00"
+   ],
+   "LINK": [
+    "Return items",
+    "Track parcel",
+    "Cancel order"
+   ],
+   "ANY": [
+    "Showing 3 of 3 orders",
+    "Orders can be returned within 30 days of delivery.",
+    "Status",
+    "All",
+    "View details"
+   ]
+  },
+  "dialog": {
+   "new": true,
+   "TITLE": [
+    "Cancel order ORD-1063?"
+   ],
+   "FIELD": [
+    "Reason *"
+   ],
+   "EXAMPLE": [
+    "Ordered by mistake"
+   ],
+   "MESSAGE": [
+    "Orders that are already shipped cannot be cancelled."
+   ],
+   "BUTTON": [
+    "Keep order",
+    "Cancel order"
+   ],
+   "ANY": [
+    "The order is refunded to your card within 5 working days."
+   ]
+  },
+  "phone": {
+   "new": true,
+   "TITLE": [
+    "Create account"
+   ],
+   "FIELD": [
+    "Email",
+    "Password",
+    "Repeat password",
+    "I accept the terms of use"
+   ],
+   "EXAMPLE": [
+    "asha@example"
+   ],
+   "MESSAGE": [
+    "Enter a valid email address",
+    "Use at least 10 characters and one number"
+   ],
+   "LINK": [
+    "I already have an account"
+   ]
+  },
+  "coupon": {
+   "new": true,
+   "MENU": [
+    "Demo Shop",
+    "Shop",
+    "Cart (2)",
+    "Logout"
+   ],
+   "TITLE": [
+    "Payment",
+    "Order summary"
+   ],
+   "FIELD": [
+    "Card number",
+    "Expiry date",
+    "Security code",
+    "Coupon code"
+   ],
+   "EXAMPLE": [
+    "4111 1111 1111 1111",
+    "12/28",
+    "SAVE20",
+    "$300.00",
+    "$0.00"
+   ],
+   "MESSAGE": [
+    "This coupon has expired"
+   ],
+   "BUTTON": [
+    "Pay now",
+    "Apply"
+   ],
+   "ANY": [
+    "3 digits",
+    "Your card is charged when the order is shipped.",
+    "Free shipping from $200",
+    "Subtotal",
+    "Shipping",
+    "Total"
+   ]
+  },
+  "stock": {
+   "new": true,
+   "MENU": [
+    "Products",
+    "Stock",
+    "Reports",
+    "Users"
+   ],
+   "TITLE": [
+    "Stock levels"
+   ],
+   "FIELD": [
+    "Warehouse",
+    "Below minimum only"
+   ],
+   "BUTTON": [
+    "Export to Excel"
+   ],
+   "COLUMN": [
+    "SKU",
+    "Product",
+    "In stock",
+    "Reserved",
+    "Minimum",
+    "Next delivery",
+    "State"
+   ],
+   "EXAMPLE": [
+    "Chennai",
+    "TS-001",
+    "Black T-Shirt",
+    "42",
+    "3",
+    "20",
+    "04 Jan 2027",
+    "TS-002",
+    "White T-Shirt",
+    "8",
+    "6",
+    "Low",
+    "GC-025",
+    "Gift Card",
+    "50",
+    "Sold out",
+    "HP-110",
+    "Headphones",
+    "15",
+    "11 Jan 2027",
+    "MN-270",
+    "Monitor 27 inch",
+    "18 Jan 2027"
+   ],
+   "ANY": [
+    "Shop Admin",
+    "5 products, 2 below minimum",
+    "A product at 0 is hidden in the shop after 24 hours.",
+    "OK",
+    "1",
+    "10",
+    "4",
+    "5",
+    "0"
+   ]
+  },
+  "logo": {
+   "new": false,
+   "not_a_screen": true
+  }
+ }
+}

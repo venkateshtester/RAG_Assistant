@@ -1,6 +1,6 @@
 # Results and findings
 
-The numbers behind the [README](../README.md), and what was learned. All runs used local gemma4:e4b, from 2026-12-24 to 2026-12-26. The samples are small, so a difference of a few points means little.
+The numbers behind the [README](../README.md), and what was learned. All runs used local gemma4:e4b, from 2026-12-24 to 2026-12-27. The samples are small, so a difference of a few points means little.
 
 ## 1. The assistant
 
@@ -126,6 +126,28 @@ Then the same approved conditions went through Agent 2 in three ways:
 | Only which columns the record has | 18 of 32 |
 
 With the values in its prompt, the model wrote them into expected results: "the list contains only Panasonic Mobile", although the shop has five Panasonic products. So the model is not told about the record, and code fills the Test Data column. One run each, and the first row replayed saved replies, so the size of the gap is uncertain.
+
+### Screenshots in requirement documents (2026-12-27)
+
+[screenshot_eval.py](../evals/screenshot_eval.py) reads 7 invented screens and a logo. The prompts were tuned on 3 of the screens; 4 were new.
+
+| | All 7 screens | 4 new ones |
+|---|---|---|
+| Texts found | all | all |
+| Texts made up | 0 | 0 |
+| Right label (button, message, field ...) | 99% | 99% |
+| Sample values that passed as requirements | 0 | 0 |
+
+The answer key was written by Claude and is not checked by a person. One run.
+
+What changed the result:
+1. **Copy first, label second.** One question that asked for both dropped labels and called a disabled button "enabled". Now the first call only copies, the last call only labels numbered lines, and code joins them, so a label cannot change a text.
+2. **Ask "what is missing?"** On a login page of the real shop the first call found 12 of 19 texts. A second call that sees the first list found the other 7.
+3. **A larger picture did not help.** Scaling up gave more image tokens and the same misses.
+4. **A message belongs to its own test case only.** With every message as a source, Agent 2 expected "at most 5 gift cards" for a valid order of 5.
+5. **Check contradictions with a separate question.** While writing conditions, gemma missed that "a shipped order cannot be cancelled" contradicts "within 24 hours". Asked only that, it got 15 of 15 pairs right, but it was tuned on these pairs.
+
+From the sample document Agent 2 wrote 8 test cases: 2 were ready and 6 needed clarification, mostly because of vague steps such as "the system processes the input". No wrong message was left as an expected result.
 
 ## 3. Agent 4: test scripts (Cucumber since 2026-12-26, plain Playwright before)
 
