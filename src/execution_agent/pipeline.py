@@ -88,6 +88,7 @@ def run_cases(xlsx: Path, llm, only: set[str] | None = None, root: Path = AUTOMA
         add_line(trace_file, {"at": datetime.now().isoformat(timespec="seconds"), **event})
 
     graph = build_graph(llm, site, data, root, headed, trace, folder, browser_factory)
+    say(f"Environment: {site.where}")
     results: list[CaseResult] = []
     for m in marked:
         say(f"{m.case.id} {m.case.title}")
@@ -99,7 +100,7 @@ def run_cases(xlsx: Path, llm, only: set[str] | None = None, root: Path = AUTOMA
             result = CaseResult(m.case, NOT_RUN, stopped)
         results.append(result)
         trace({"event": "result", "case": m.case.id, "status": result.status, "reason": data.mask(result.reason), "seconds": result.seconds})
-        add_line(HISTORY, json.loads(data.mask(json.dumps(record(result, stamp, xlsx, folder)))))
+        add_line(HISTORY, json.loads(data.mask(json.dumps(record(result, stamp, xlsx, folder, site)))))
         say(f"  -> {result.status}" + (f": {data.mask(result.reason)}" if result.reason else ""))
         if stopped:
             left = [x.case.id for x in marked[len(results):]]

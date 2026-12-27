@@ -36,6 +36,12 @@ ollama pull gemma4:e4b
 
 **You:** write the test login into `automation/.env`. Ollama must be running whenever an agent works.
 
+**More than one environment (DEV, SIT, UAT)?** Make one file per environment and fill in its address and login:
+```bash
+cp -n automation/.env.example automation/.env.uat        # the same for .env.sit and .env.dev
+```
+Then add `--env uat` to a command of Agent 3, 4 or 5, or choose the environment on the web page. [All the details](agent_flows.md#dev-sit-and-uat-agents-3-4-and-5).
+
 Load the documents. Do this again only when a document is new or has changed:
 ```bash
 uv run python -m rag_assistant.index docs/Shop_demo_app_software_requirements.docx

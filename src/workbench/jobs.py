@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from rag_assistant import environment
 from rag_assistant.providers import without_keys
 from workbench import store
 from workbench.store import Problem, one_line, output_file
@@ -108,6 +109,15 @@ class Kind:
     writes: tuple[str, ...] = ()  # "review", "excel": not editable in the page during the run
     cwd: str = "."
     ok: tuple[int, ...] = (0,)  # exit codes that mean: the run did its job
+    opens_app: bool = False  # works in the application, so the page may choose the environment
+
+
+def environment_of(k: Kind, p: dict) -> str:
+    """The chosen environment, or '' for the usual one."""
+    name = p.get("env") or ""
+    if name and (not k.opens_app or name not in environment.available()[1]):
+        raise Problem(f"There is no environment {name!r}: it needs a file automation/.env.<name>.")
+    return name
 
 
 def flags(p: dict, *names: str) -> list[str]:
@@ -121,13 +131,13 @@ KINDS: dict[str, Kind] = {
                    ("review", "excel")),
     "execute": Kind("Execute test cases", lambda p: [*PY, "-m", "execution_agent", "run", workbook(p),
                                                      *(["--cases", *cases(p)] if p.get("cases") else []),
-                                                     *flags(p, "headed")], ("excel",), ok=(0, 1)),  # 1: a case could not run
+                                                     *flags(p, "headed")], ("excel",), ok=(0, 1), opens_app=True),  # 1: a case could not run
     "scripts": Kind("Generate scripts", lambda p: [*PY, "-m", "script_agent", "generate", workbook(p),
                                                    *(["--cases", *cases(p)] if p.get("cases") else []),
-                                                   *flags(p, "headed", "force", "fresh")], ("excel",), ok=(0, 1)),  # 1: a script fails
+                                                   *flags(p, "headed", "force", "fresh")], ("excel",), ok=(0, 1), opens_app=True),  # 1: a script fails
     "run_script": Kind("Run script", lambda p: ["npx", "--no-install", "cucumber-js", script_file(p), "--tags", tag(p), "-p", "default",
-                                                *(["-p", "headed"] if p.get("headed") is True else [])], cwd="automation"),
-    "tag": Kind("Store script review", tag_command),
+                                                *(["-p", "headed"] if p.get("headed") is True else [])], cwd="automation", opens_app=True),
+    "tag": Kind("Store script review", tag_command, opens_app=True),
     "weekly": Kind("Weekly script report", lambda p: [*PY, "-m", "script_agent", "report"]),
     "pr_preview": Kind("Preview pull request", lambda p: [*PY, "-m", "script_agent", "pr", workbook(p)]),
     "eval": Kind("Run eval", eval_command),
@@ -148,16 +158,18 @@ class Runner:
         if kind not in KINDS:
             raise Problem("Unknown run.", 404)
         k = KINDS[kind]
-        command = k.command({**params, "who": who})
+        command, site = k.command({**params, "who": who}), environment_of(k, params)
         with self.lock:
             if self.current:
                 raise Problem(f"\"{self.current['title']}\" is still running. Wait for it or stop it first.", 409)
             JOBS.mkdir(parents=True, exist_ok=True)
             job = {"id": f"{datetime.now():%Y%m%d-%H%M%S-%f}", "kind": kind, "title": k.title, "params": params, "by": who,
-                   "command": shlex.join(["python" if c == sys.executable else c for c in command if c not in ("-W", "ignore")]),
+                   "command": (f"{environment.NAME}={site} " if site else "") + shlex.join(["python" if c == sys.executable else c for c in command if c not in ("-W", "ignore")]),
                    "started": datetime.now().isoformat(timespec="seconds"), "status": "running", "seconds": 0}
             log = open(JOBS / f"{job['id']}.log", "wb")
             env = without_keys(dict(os.environ)) if command[0] == "npx" else dict(os.environ)
+            if site:
+                env[environment.NAME] = site
             try:
                 # its own process group, so Stop also reaches the browser it opened
                 self.process = subprocess.Popen(command, cwd=k.cwd, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
@@ -229,7 +241,7 @@ class Runner:
         if job["kind"] in ("scripts", "run_script", "tag"):  # Playwright prints what it typed when a check fails
             from script_agent.config import TestData
             try:
-                text = TestData.load().mask(text)
+                text = TestData.load(env_name=job["params"].get("env")).mask(text)
             except (ValueError, OSError) as e:  # without the login details nothing can be masked, so show the reason only
                 text = f"{e}\n" if data else ""
         steps = re.findall(r"^\[(\d+)/(\d+)\]", text, re.M)

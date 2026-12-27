@@ -26,9 +26,10 @@ def overview(name: str = "") -> dict:
     except ValueError as e:  # an Excel from before the column
         problems, missing = {}, str(e)
     last = {r["case"]: r for r in read_lines(HISTORY)}
+    ran_on = {c["id"]: m[2] or "" for c in data["cases"] if (m := BY_AGENT.match(c["result_text"]))}
     rows = [{**{k: c[k] for k in ("id", "title", "requirement", "area")}, "marked": c["id"] in problems, "problem": problems.get(c["id"], ""),
              "has_steps": bool(c["steps"]), "result": c["result"], "date": c["executed"], "review": c["execution_review"],
-             "by_agent": bool(BY_AGENT.match(c["result_text"])), "has_run": c["id"] in last} for c in data["cases"]]
+             "by_agent": c["id"] in ran_on, "environment": ran_on.get(c["id"], ""), "has_run": c["id"] in last} for c in data["cases"]]
     return {"workbook": path.name, "all": sheet.names(), "missing": missing, "cases": rows}
 
 

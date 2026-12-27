@@ -10,7 +10,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from execution_agent import pipeline
 from execution_agent.cases import read_marked
-from execution_agent.excel import write_results
+from execution_agent.excel import BY_AGENT, write_results
 from execution_agent.execute import Executor
 from execution_agent.pipeline import run_cases
 from execution_agent.results import save, steps_hash
@@ -256,11 +256,11 @@ class Book:
         ws = load_workbook(self.path).worksheets[0]
         return ws.cell(row, self.column(ws, name)).value
 
-    def run(self, run, status, case="TC-FR01-01", reached=99):
+    def run(self, run, status, case="TC-FR01-01", reached=99, env=""):
         """One run of the agent: its history line, then the Excel."""
         c = next(m.case for m in read_marked(self.path) if m.case.id == case)
         rec = {"at": "2026-12-27T10:00:00", "run": run, "xlsx": str(self.path), "case": case, "steps_hash": steps_hash(c), "status": status,
-               "steps": [{"status": status, "saw": f"saw {s.no}", "reason": ""} for s in c.steps[:reached]]}
+               "steps": [{"status": status, "saw": f"saw {s.no}", "reason": ""} for s in c.steps[:reached]], "env": env}
         add_line(self.history, rec)
         return write_results(self.path, [rec], self.history)
 
@@ -279,6 +279,17 @@ def test_a_result_goes_into_its_three_columns_and_nowhere_else(book):
     after = cells()
     assert {k: after[k] for k in before} == before and len(after) == len(before) + 4
     assert list((book.path.parent / "history").glob("*before-execution*"))
+
+
+def test_a_result_names_its_environment_and_says_when_it_replaces_another(book):
+    """R-E16"""
+    assert book.run("r1", "Pass", env="sit") == (1, []) and book.get(2, "Result") == "Agent run r1 on sit. Pass: saw 1"
+    book.set(2, "Execution_Review", "Accepted")
+    assert book.run("r2", "Fail", env="uat") == (1, ["TC-FR01-01: uat gives Fail. It replaces the Pass from sit, which was reviewed (Accepted)"])
+    assert book.run("r3", "Fail", env="uat") == (1, [])
+    assert BY_AGENT.match("Agent run r3 on uat.example.com:8443. Pass: seen. Good.").groups() == ("r3", "uat.example.com:8443")
+    book.set(2, "Result", "Agent run r3 on uat. Fail: but a person wrote this")
+    assert book.run("r4", "Pass", env="uat")[0] == 0
 
 
 def test_a_new_run_replaces_the_agents_result_and_asks_for_a_new_review(book):

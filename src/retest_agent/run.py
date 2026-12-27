@@ -19,7 +19,7 @@ from rag_assistant.providers import spent
 from retest_agent.data import SCRIPT, doubts, load_cases, ways_to_run
 from retest_agent.sheet import BUG_RESULT, BUG_WHY, HAPPENED, RESULT, RUN, SIDE_EFFECTS, Selection
 from script_agent import pipeline as scripts
-from script_agent.config import AUTOMATION, TestData
+from script_agent.config import AUTOMATION, Site, TestData
 from script_agent.learn import add_line
 from script_agent.providers import make_client
 from script_agent.write import feature_path
@@ -116,7 +116,7 @@ class Retest:
     def execute(self, s: RetestState) -> RetestState:
         llm = make_client()
         found, warnings, folder = execution.run_cases(self.sel.xlsx, llm, set(s["left"]), root=self.root, headed=self.headed)
-        report = save_report(found, warnings, self.sel.xlsx, llm.model, folder, TestData.load(self.root))
+        report = save_report(found, warnings, self.sel.xlsx, llm.model, folder, TestData.load(self.root), Site.load(self.root).where)
         by_id = {r.case.id: r for r in found}
         for i in s["left"]:
             seen = self.seen(by_id.get(i), report)
@@ -152,7 +152,7 @@ class Retest:
             side = [f"{i}: {self.results[i].why}" + (f" Check first: {doubt[i]}" if i in doubt else "") for i, c in self.sel.cases.items()
                     if i not in owned and bug in ids(Selection.text(c, "Bugs")) and i in self.results and self.results[i].status == FAIL]
             self.sel.put(row, {BUG_RESULT: r.status, BUG_WHY: r.why, SIDE_EFFECTS: "\n".join(side)})
-            add_line(HISTORY, {"at": datetime.now().isoformat(timespec="seconds"), "retest": str(self.sel.path), "bug": bug, "result": r.status,
+            add_line(HISTORY, {"at": datetime.now().isoformat(timespec="seconds"), "retest": str(self.sel.path), "site": self.sel.site, "bug": bug, "result": r.status,
                                "why": r.why, "side_effects": side,
                                "cases": {i: self.results[i].status for i, c in self.sel.cases.items() if bug in ids(Selection.text(c, "Bugs")) and i in self.results}})
             print(f"{bug}: {r.status}. {r.why}" + "".join(f"\n  possible side effect: {x}" for x in side))
@@ -166,6 +166,12 @@ def run(path: Path, root: Path = AUTOMATION, headed: bool = False, again: bool =
     sel = Selection(path)
     if not sel.xlsx.exists():
         raise ValueError(f"The test case Excel {sel.xlsx} of this selection does not exist any more: select again")
+    site = Site.load(root)
+    has_results = any(Selection.text(row, RESULT) not in ("", NOT_RUN) for row in sel.cases.values())
+    if has_results and sel.site != site.base_url:  # a bug result never mixes two environments
+        raise ValueError(f"{path} already has results from {sel.site or 'a run that did not note its environment'}, and this run is for {site.where}. "
+                         "Make a new selection for it: run the bug list again with the same --env")
+    sel.tested_on(site.base_url)
     job = Retest(sel, root, headed)
     todo = []
     for i, row in sel.cases.items():
@@ -174,7 +180,7 @@ def run(path: Path, root: Path = AUTOMATION, headed: bool = False, again: bool =
             job.results[i] = Result(status, Selection.text(row, HAPPENED))
         elif sel.yes(i):
             todo.append(i)
-    print(f"{len(todo)} test case(s) to run from {path}")
+    print(f"Environment: {site.where}\n{len(todo)} test case(s) to run from {path}")
     job.graph().invoke({"left": todo}, GRAPH_LIMITS)
     count = Counter(job.results[i].status for i in todo)
     waiting = [i for i, row in sel.cases.items() if not Selection.text(row, RUN)]

@@ -9,7 +9,7 @@ Agent 4 follows these, and so should people who edit its scripts.
 - **Page classes** in `pages/<Name>Page.ts` hold locators. The agent adds locators above the marker line and changes nothing else, so your own methods are safe.
 - **World and hooks** in `support/`: `world.ts` gives each step its page classes (generated: do not edit it), `hooks.ts` opens a fresh browser per scenario.
 - **Locators:** `getByTestId` first, then role and name. CSS only when Playwright finds nothing better; it lowers the confidence score.
-- **Test data** by name from `data/test-data.json`. Login details come from `.env`. No password in code.
+- **Test data** by name from `data/test-data.json`. Login details and the address come from `.env`, or from `.env.uat` with `TEST_ENV=uat`. No password in code.
 - **Checks:** `expect` with auto-wait. No `waitForTimeout`.
 - **Clean-up:** each test gets a fresh browser, and the shop keeps its cart in the browser, so nothing is left behind. A script that creates data on the server (registration, order) is flagged for the reviewer.
 - **Downloaded files:** `this.files.arrived("orders.csv")` takes the file of the step, `this.files.matchesPage({ columns: [...], key: "Order ID" })` compares it with the table on the page. The comparison is the Python code in `src/file_check`, so the machine needs `uv`. Files of a run are in `test-results/<test case>-files/`.

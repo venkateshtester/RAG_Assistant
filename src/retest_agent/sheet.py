@@ -17,6 +17,7 @@ from retest_agent.impact import Impact, Selected
 
 RUN, RESULT, HAPPENED = "Run?", "Result", "What happened"
 BUG_RESULT, BUG_WHY, SIDE_EFFECTS = "Retest result", "Why", "Possible side effects"
+ENVIRONMENT = "Environment"  # its row on the sheet Source: the address the results come from
 SOURCE = "Source"  # the sheet that says which test case Excel the selection belongs to
 AUTOMATIC = 2  # levels up to this one need no Yes from a person
 LEVELS = {1: "1 Direct", 2: "2 Linked", 3: "3 Same module"}
@@ -89,7 +90,9 @@ class Selection:
         self.path, self.wb = path, load_workbook(path)
         try:
             self.cases, self.bugs = self._rows("Test cases"), self._rows("Bugs")
-            self.xlsx = Path(next(r["File"].value for r in self._rows(SOURCE).values()))
+            source = self._rows(SOURCE)
+            self.xlsx = Path(next(iter(source.values()))["File"].value)
+            self.site = str(source[ENVIRONMENT]["File"].value) if ENVIRONMENT in source else ""
             missing = [n for n in (RUN, RESULT, HAPPENED) for r in self.cases.values() if n not in r]
         except (KeyError, StopIteration, TypeError) as e:
             raise ValueError(f"{path} is not a complete selection of `retest_agent select`") from e
@@ -116,6 +119,14 @@ class Selection:
             if cell.data_type == "f":  # text from a page stays text
                 cell.data_type = "s"
             cell.alignment = Alignment(wrap_text=True, vertical="top")
+
+    def tested_on(self, site: str) -> None:
+        row = self._rows(SOURCE).get(ENVIRONMENT)
+        if row:
+            row["File"].value = site
+        else:
+            self.wb[SOURCE].append([ENVIRONMENT, site])
+        self.site = site
 
     def save(self) -> None:
         new = self.path.with_name(f".{self.path.name}.new")  # then swap: a crash never leaves half an Excel

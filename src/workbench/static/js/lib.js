@@ -136,8 +136,24 @@ addEventListener("beforeunload", (e) => { if (work.unsaved) e.preventDefault(); 
 
 // ---- runs --------------------------------------------------------------------------------------------------------------
 
+const OPENS_APP = ["execute", "scripts", "run_script", "tag"];
+let environment = null;  // null: the usual one of the server
+
+/** Where the agents work: shown beside the buttons that start them. */
+export async function environmentPicker() {
+  const e = await get("/api/environments");
+  if (!e.all.some((x) => x.name === environment)) environment = e.now;
+  const address = h("span", { class: "small quiet mono", test: "environment-address" });
+  const show = () => { address.textContent = e.all.find((x) => x.name === environment).address || "No address set: fill in automation/.env"; };
+  show();
+  return h("div", { class: "row" }, h("span", {}, "Environment"), e.all.length > 1
+    ? choice(e.all.map((x) => [x.name, x.name || "Standard"]), environment, (v) => { environment = v; show(); }, "Environment")
+    : h("b", {}, environment || "Standard"), address);
+}
+
 /** Start a run. The bar at the bottom of the page follows it (app.js). */
 export async function run(kind, params = {}) {
+  if (environment && OPENS_APP.includes(kind)) params = { ...params, env: environment };
   const job = await attempt(() => api("POST", `/api/jobs/${kind}`, params));
   if (job) dispatchEvent(new CustomEvent("run", { detail: job }));
   return job;

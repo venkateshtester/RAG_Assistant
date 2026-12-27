@@ -746,7 +746,7 @@ def test_the_whole_run_reports_what_playwright_said(tmp_path, monkeypatch, error
 
 
 def test_an_unchanged_case_is_only_run_again(tmp_path, monkeypatch):
-    """R-S30"""
+    """R-S30, R-S43"""
     root = tmp_path / "automation"
     (root / "data").mkdir(parents=True)
     (root / "pages").mkdir()
@@ -782,6 +782,14 @@ def test_an_unchanged_case_is_only_run_again(tmp_path, monkeypatch):
     assert go(table(), fresh=True)[1] == 6
     errors.append("the button is gone")  # the page changed: explore again
     assert go(table())[1] == 6
+    code = first.script.read_text()
+    (root / ".env.uat").write_text("BASE_URL=https://shop.test:8443\nVALID_EMAIL=user@shop.test\nVALID_PASSWORD=demo\n")
+    monkeypatch.setenv("TEST_ENV", "uat")
+    errors.append("typed demo\nvalue: \"demo\"")  # another environment: that is no reason to rewrite the script
+    other, calls = go(table())
+    assert (other.status, other.kept, calls, first.script.read_text()) == ("Failing", True, 0, code)
+    assert "passed on shop.test and fails on uat" in other.reasons[0] and '"demo"' not in other.error
+    monkeypatch.delenv("TEST_ENV")
     assert go(table(expected="The shop page is opened"))[1] == 6  # the test case changed
     first.script.write_text(first.script.read_text().replace("When Click", "And Click"))
     assert go(table())[0].status == "Edited by a person"

@@ -10,12 +10,14 @@ const options = {
   // ''                               everything
   tags: '@TC-FR01-01',
   headed: true, // true = show the browser
+  env: '', // 'dev', 'sit', 'uat': uses .env.dev, .env.sit, .env.uat. '' = .env
 };
 
 // ---- nothing to change below this line ----
 
 async function main() {
   process.chdir(__dirname); // so it also works from the editor's Run button
+  process.env.TEST_ENV ||= options.env; // TEST_ENV=uat npm run runner  goes before the line above
   const { loadConfiguration, loadSources, runCucumber } = await import('@cucumber/cucumber/api');
 
   const tags = process.argv.slice(2).join(' ') || options.tags;
@@ -29,7 +31,7 @@ async function main() {
   if (errors.length) throw new Error(errors.map((e) => `${e.uri}: ${e.message}`).join('\n'));
   if (!plan.length) throw new Error(`No scenario has the tags: ${tags || '(none given)'}`);
 
-  console.log(`Tags: ${tags || 'all'}`);
+  console.log(`Environment: ${process.env.TEST_ENV || 'automation/.env'} (${process.env.BASE_URL})\nTags: ${tags || 'all'}`);
   for (const { name } of plan) console.log(`  ${name}`);
 
   const { success } = await runCucumber(runConfiguration);

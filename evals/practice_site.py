@@ -15,6 +15,7 @@ import argparse
 import csv
 import io
 import json
+import os
 import shutil
 import tempfile
 import threading
@@ -140,10 +141,11 @@ def practice_site():
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     address = f"http://127.0.0.1:{server.server_port}"
+    os.environ.pop("TEST_ENV", None)  # this site is its own environment
     with tempfile.TemporaryDirectory() as d:
         root, source = Path(d).resolve() / "automation", Path("automation").resolve()
         shutil.copytree(source, root, ignore=shutil.ignore_patterns(  # the Cucumber project without the demo shop
-            "node_modules", "features", "steps", "SignInPage.ts", "ShopPage.ts", "test-results", "*-report", ".mcp", ".env", ".without"))
+            "node_modules", "features", "steps", "SignInPage.ts", "ShopPage.ts", "test-results", "*-report", ".mcp", ".env*", ".without"))
         (root / "node_modules").symlink_to((source / "node_modules").resolve())
         write_world(root)
         (root / "data" / "test-data.json").write_text("{}")

@@ -157,6 +157,7 @@ def generate(xlsx: Path, llm, only: set[str] | None = None, root: Path = AUTOMAT
             f.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"), **event}) + "\n")
 
     graph = build_graph(llm, site, data, root, headed, force, fresh, trace, browser_factory)
+    say(f"Environment: {site.where}")
     results = []
     for case in cases:
         say(f"{case.id} {case.title}")
@@ -171,7 +172,7 @@ def generate(xlsx: Path, llm, only: set[str] | None = None, root: Path = AUTOMAT
         trace({"event": "result", "case": case.id, "status": result.status, "confidence": result.confidence,
                "seconds": result.run.seconds if result.run else 0, "error": data.mask(result.error)})
         if not result.kept and result.status != "Not executed":  # its last record still describes it
-            add_line(ORIGINALS / "runs.jsonl", record(result, stamp, xlsx, root, data))
+            add_line(ORIGINALS / "runs.jsonl", {**record(result, stamp, xlsx, root, data), "env": site.label, "site": site.base_url})
         say(f"  -> {result.status}" + (f": {result.reasons[0]}" if result.status == "Not executed" else "") + (" (unchanged, only run again)" if result.kept else "") + (f", confidence {result.confidence}" if result.script else ""))
         if stopped:
             left = [c.id for c in cases[len(results):]]
@@ -229,6 +230,11 @@ def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force
             return {"result": result}
         if error := run_script(path, s["case"].id, root):
             trace({"event": "old script fails", "case": s["case"].id, "error": data.mask(error)})
+            if old.get("site", site.base_url) != site.base_url:  # R-S43: the environments differ, so this is no reason to rewrite it
+                result.status, result.kept, result.script, result.script_hash = "Failing", True, path, old["script_hash"]
+                result.error, result.confidence = data.mask(error), max(0, old["confidence"] - 50)
+                result.reasons = [f"the script passed on {old['env']} and fails on {site.label}. It was not changed: is the feature or its data "
+                                  f"different on {site.label}? --fresh writes the script anew for {site.label}"]
             return {"result": result}
         result.status, result.kept, result.script, result.script_hash = "Passing", True, path, old["script_hash"]
         result.confidence = old["confidence"]
@@ -314,10 +320,10 @@ def build_graph(llm, site: Site, data: TestData, root: Path, headed: bool, force
     return g.compile()
 
 
-def report(results: list[ScriptResult], warnings: list[str], xlsx: Path, model: str) -> str:
+def report(results: list[ScriptResult], warnings: list[str], xlsx: Path, model: str, where: str = "") -> str:
     """What was made, how sure the agent is, and what a person must look at."""
     count = {s: sum(r.status == s for r in results) for s in dict.fromkeys(r.status for r in results)}
-    out = [f"# Script run {datetime.now():%Y-%m-%d %H:%M}", "", f"- Test cases: {xlsx}", f"- Model: {model}", f"- {spent()}",
+    out = [f"# Script run {datetime.now():%Y-%m-%d %H:%M}", "", f"- Test cases: {xlsx}", *([f"- Environment: {where}"] if where else []), f"- Model: {model}", f"- {spent()}",
            "- Result: " + (", ".join(f"{n} {s.lower()}" for s, n in count.items()) or "no test case is marked Yes"), "",
            "| Test case | Status | Confidence | Feature file |", "|---|---|---|---|"]
     out += [f"| {r.case.id} {r.case.title} | {r.status} | {r.confidence if r.script and (r.run or r.kept) else '-'} | {r.script or '-'} |"
@@ -339,12 +345,12 @@ def report(results: list[ScriptResult], warnings: list[str], xlsx: Path, model: 
     return "\n".join(out) + "\n"
 
 
-def save(results: list[ScriptResult], warnings: list[str], xlsx: Path, model: str, output: Path = Path("output")) -> Path:
+def save(results: list[ScriptResult], warnings: list[str], xlsx: Path, model: str, output: Path = Path("output"), where: str = "") -> Path:
     """Open items into the Excel, report into output/."""
     ran = {r.case.id for r in results if r.status not in ("Edited by a person", "Not executed", "Not run") and not r.kept}
     if ran:
         write_doubts(xlsx, ran, [d for r in results for d in r.doubts])
     path = output / f"scripts-{datetime.now():%Y-%m-%d-%H%M%S}.md"
     path.parent.mkdir(exist_ok=True)
-    path.write_text(report(results, warnings, xlsx, model))
+    path.write_text(report(results, warnings, xlsx, model, where))
     return path

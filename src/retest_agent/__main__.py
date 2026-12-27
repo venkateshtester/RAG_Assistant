@@ -9,6 +9,7 @@ waits for a person's Yes. `select` runs nothing and asks no model.
 
   uv run python -m retest_agent run <bug list>               # select, then run levels 1 and 2 straight away
   uv run python -m retest_agent run output/retest-....xlsx   # run what has Yes and no result yet, e.g. after your Yes for level 3
+  uv run python -m retest_agent run <bug list> --env uat     # retest in another environment: automation/.env.uat
 
 `run` writes the results into the retest Excel: per test case, and per bug "Retest passed", "Still failing" or "Not proven".
 It never closes a bug and never changes the test case Excel.
@@ -23,6 +24,7 @@ from datetime import datetime
 from pathlib import Path
 
 from execution_agent.__main__ import newest
+from rag_assistant import environment
 from rag_assistant.llm import RunStopped
 from retest_agent.bugs import read_bugs
 from retest_agent.data import doubts, load_cases, load_requirements, ways_to_run
@@ -65,9 +67,11 @@ def main() -> int:
     p.add_argument("xlsx", type=Path, nargs="?", help="the test case Excel, only with a bug list")
     p.add_argument("--headed", action="store_true", help="show the browser while Agent 3 works")
     p.add_argument("--again", action="store_true", help="also run the test cases that already have a result")
+    environment.add_option(p)
     args = parser.parse_args()
     try:
         if args.command == "run":
+            environment.use(args.env)  # a wrong name stops here, before anything is written
             chosen = args.file if is_selection(args.file) else select(args.file, args.xlsx or newest())
             return run(chosen, headed=args.headed, again=args.again)
         select(args.bugs, args.xlsx or newest())

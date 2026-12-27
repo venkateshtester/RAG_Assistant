@@ -172,7 +172,7 @@ def job(tmp_path, monkeypatch):
     impacts = [find(Bug("BUG-1", "a", case="TC-01"), cases, REQS), find(Bug("BUG-2", "b", case="TC-03"), cases, REQS), find(Bug("BUG-3", "c"), cases, REQS)]
     path = write(tmp_path / "r.xlsx", impacts, [Bug("BUG-9", status="Open")], together(impacts), lambda i: "", lambda i: "", lambda r: "", x)
     from types import SimpleNamespace as S
-    calls, script_errors, agent = [], {}, {}
+    calls, script_errors, agent, address = [], {}, {}, ["https://sit.test"]
 
     def run_cases(xlsx, llm, only, **_):
         calls.append(("agent", sorted(only)))
@@ -190,9 +190,10 @@ def job(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "feature_path", lambda root, c: tmp_path / "f")
     monkeypatch.setattr(module, "HISTORY", tmp_path / "history.jsonl")
     monkeypatch.setattr(module.TestData, "load", lambda root: S(mask=lambda t: t.replace("secret", "***")))
+    monkeypatch.setattr(module.Site, "load", lambda root: module.Site(address[0], {}, "sit"))
     monkeypatch.setattr(module.scripts, "run_script", run_script)
     monkeypatch.setattr(module.execution, "run_cases", run_cases)
-    return S(run=lambda **k: module.run(path, **k), path=path, calls=calls, script_errors=script_errors, agent=agent, tmp=tmp_path)
+    return S(run=lambda **k: module.run(path, **k), path=path, calls=calls, script_errors=script_errors, agent=agent, tmp=tmp_path, address=address)
 
 
 def sheet(path, name, column):
@@ -276,3 +277,21 @@ def test_a_crash_while_saving_leaves_the_excel_whole(job, monkeypatch):
     with pytest.raises(OSError):
         sel.save()
     assert job.path.read_bytes() == before
+
+
+def test_a_selection_never_mixes_two_environments(job):
+    job.run()
+    assert Selection(job.path).site == "https://sit.test"
+    job.calls.clear()
+    job.address[0] = "https://uat.test"
+    with pytest.raises(ValueError, match="already has results from https://sit.test"):
+        job.run(again=True)
+    assert job.calls == []
+
+
+def test_results_of_an_unknown_environment_are_not_mixed_either(job):
+    sel = Selection(job.path)  # as written before the environment was noted
+    sel.put(sel.cases["TC-01"], {"Result": "Pass"})
+    sel.save()
+    with pytest.raises(ValueError, match="did not note its environment"):
+        job.run()

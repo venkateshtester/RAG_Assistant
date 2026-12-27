@@ -4,6 +4,8 @@
   uv run python -m execution_agent run                         # newest output/testcases-*.xlsx
   uv run python -m execution_agent run output/testcases-....xlsx --cases TC-FR01-01 --headed
 
+  uv run python -m execution_agent run --env uat               # another environment: automation/.env.uat
+
   uv run python -m execution_agent write 2026-12-27-002002    # put the results of an earlier run into the Excel
 
 Only test cases with Functional_Execution = Yes on every step run. Screenshots and the report go to
@@ -23,9 +25,10 @@ from execution_agent.pipeline import run_cases
 from execution_agent.excel import write_results
 from execution_agent.results import HISTORY, save
 from execution_agent.verdict import NOT_RUN
+from rag_assistant import environment
 from rag_assistant.llm import RunStopped
 from rag_assistant.providers import spent
-from script_agent.config import TestData
+from script_agent.config import Site, TestData
 from script_agent.learn import read_lines
 from script_agent.providers import make_client
 
@@ -60,6 +63,7 @@ def main() -> int:
             p.add_argument("--cases", nargs="+", default=[], help="only these test case IDs (they must be marked)")
             p.add_argument("--headed", action="store_true", help="show the browser while the agent works")
             p.add_argument("--no-excel", action="store_true", help="only the report and the history")
+            environment.add_option(p)
     p = sub.add_parser("write", help="put the results of an earlier run into its Excel")
     p.add_argument("run", help="the run time, as in output/execution/<run time>")
     args = parser.parse_args()
@@ -77,9 +81,10 @@ def main() -> int:
                 print(f"{m.case.id}: {m.problem or 'ready'}")
             print(f"{len(marked)} test case(s) marked in {xlsx}")
             return 0
+        environment.use(args.env)
         llm = make_client()
         results, warnings, folder = run_cases(xlsx, llm, set(args.cases), headed=args.headed)
-        print(f"Report: {save(results, warnings, xlsx, llm.model, folder, TestData.load())}\n{spent()}")
+        print(f"Report: {save(results, warnings, xlsx, llm.model, folder, TestData.load(), Site.load().where)}\n{spent()}")
         if results and not args.no_excel:
             write(folder.name)
         return int(any(r.status == NOT_RUN for r in results))  # a Fail is a result, not an error of this program

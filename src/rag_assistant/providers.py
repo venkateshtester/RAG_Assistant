@@ -84,8 +84,14 @@ SECRET_NAME = re.compile(r"(EMAIL|PASSWORD|SECRET|TOKEN|API_KEY|DB_URL)$")
 
 
 def known_secrets(login_file: Path = LOGIN_FILE) -> dict[str, str]:
-    """The test account and every key or token in the environment, by name."""
-    return {k: v for k, v in {**os.environ, **read_env(login_file)}.items() if SECRET_NAME.search(k) and v}
+    """The test accounts of every environment and every key or token in the environment variables, by name."""
+    return {k: v for k, v in {**os.environ, **read_env(login_file), **other_logins(login_file)}.items() if SECRET_NAME.search(k.split(" ")[0]) and v}
+
+
+def other_logins(login_file: Path = LOGIN_FILE) -> dict[str, str]:
+    """The values of automation/.env.uat and the like, as "VALID_PASSWORD (uat)": hidden whichever environment is in use."""
+    return {f"{k} ({f.name.removeprefix('.env.')})": v for f in sorted(login_file.parent.glob(f"{login_file.name}.*"))
+            if f.name != ".env.example" for k, v in read_env(f).items()}
 
 
 def without_keys(env: dict[str, str]) -> dict[str, str]:

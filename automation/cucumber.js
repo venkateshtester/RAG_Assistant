@@ -1,7 +1,7 @@
-const path = require('path');
+const useEnvironment = require('./environment');
 
-// Before any step file is loaded: the login details and BASE_URL.
-require('dotenv').config({ path: path.resolve(__dirname, '.env'), quiet: true });
+// Before any step file is loaded: the login details and BASE_URL of the chosen environment.
+useEnvironment();
 
 const common = {
   requireModule: ['tsx/cjs'], // runs TypeScript directly

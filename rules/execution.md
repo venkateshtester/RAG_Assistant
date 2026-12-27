@@ -18,3 +18,5 @@ Scope: `docs/scope_execution_agent.md`. Doing and checking a step follows the ru
 - **R-E13** [code] A precondition with a recipe in `automation/conventions.json` (`setups`) is set up by code after the sign-in, and counts only when the page proves it. The whole sentence must fit the recipe: "A product over $500 is in the cart" does not get just any product.
 - **R-E14** [code] A recipe that does not work makes the case Pending at most, never Fail, and the report says what went wrong: the feature behind the precondition may itself be broken.
 - **R-E15** [code] After typing, the agent leaves the field (Tab), as a person does. Many pages take a value over only then: the cart total did not change while the cursor was still in the quantity field, which looked like a defect.
+- **R-E16** [code] Every result names the environment it comes from (`Agent run <run> on uat.`). A result from another environment replaces the one in the Excel, and the agent says so, also when a person had reviewed it.
+- **R-E17** [code] A named environment (`--env uat`) uses only its own address and login. A missing value stops the run; it is never taken from another environment.

@@ -122,6 +122,40 @@ uv sync --extra cloud --group eval
 
 ---
 
+## DEV, SIT and UAT (Agents 3, 4 and 5)
+
+**1. One file per environment (you).** Each has its own `BASE_URL` and login. Git ignores them.
+```bash
+cp -n automation/.env.example automation/.env.dev
+cp -n automation/.env.example automation/.env.sit
+cp -n automation/.env.example automation/.env.uat
+```
+`BASE_URL` is only the address of the server, such as `https://uat.example.com`, without a path behind it.
+
+**2. Choose the environment.**
+```bash
+uv run python -m execution_agent run output/testcases-<stamp>.xlsx --env uat        # Agent 3
+uv run python -m script_agent generate output/testcases-<stamp>.xlsx --env uat      # Agent 4
+uv run python -W ignore -m retest_agent run <bug list> --env uat                    # Agent 5
+(cd automation && TEST_ENV=uat npm test)                                            # the scripts, without an agent
+(cd automation && TEST_ENV=uat npm run runner -- "@TC-FR01-01")                     # or set env in runner.js
+```
+- **Always the same one:** put `TEST_ENV=uat` in `automation/.env`. `--env` still wins.
+- **Only one environment:** change `BASE_URL` and the login in `automation/.env`. Nothing else is needed.
+- **Web page:** choose it at the top of Test execution and Test scripts. Agent 5 has no page.
+- **Build server:** set `TEST_ENV`, `BASE_URL`, `VALID_EMAIL` and `VALID_PASSWORD` as variables. No file is needed.
+
+**What to know**
+- Every run prints its environment first. The report, the history and the Excel name it too: `Agent run 2026-12-27-101500 on uat. Pass: ...`
+- The Excel holds one result per test case, the newest. A UAT run replaces a SIT result, also one you had accepted, and the agent says so. A result you typed yourself stays. To keep both, use a copy of the Excel per environment.
+- Agent 4 accepts a reviewed Pass from any environment. A script that passed on SIT and fails on UAT is reported and not rewritten; `--fresh` rewrites it.
+- One retest Excel belongs to one environment. For UAT, run the bug list again with `--env uat`.
+- An environment uses only its own values. When one is missing the run stops, so a SIT login never goes to UAT.
+- The test data must exist there. The set-up steps in `automation/conventions.json` use product 21, and the records from the test database (`TEST_DB_URL`) come from one database.
+- Not supported yet: a sign-in on another server (single sign-on) and a certificate the browser does not trust.
+
+---
+
 ## Using Claude or OpenAI (optional, all agents)
 
 Nothing to do for local gemma. With a client's key:

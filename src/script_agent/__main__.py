@@ -3,6 +3,7 @@
   uv run python -m script_agent generate                          # newest output/testcases-*.xlsx
   uv run python -m script_agent generate output/testcases-....xlsx --cases TC-FR01-01 TC-FR05-01
   uv run python -m script_agent generate --fresh                  # also rewrite scripts of unchanged test cases
+  uv run python -m script_agent generate --env uat                # another environment: automation/.env.uat (review too)
   uv run python -m script_agent check output/testcases-....xlsx   # what is marked, no browser, no model
 
   uv run python -m script_agent pr                                # preview the pull request; --open opens it
@@ -25,10 +26,11 @@ from pathlib import Path
 
 from github import GithubException
 
+from rag_assistant import environment
 from rag_assistant.llm import RunStopped
 from rag_assistant.providers import spent
 from script_agent.cases import check_case, read_cases
-from script_agent.config import AUTOMATION, MAX_STEPS, TestData
+from script_agent.config import AUTOMATION, MAX_STEPS, Site, TestData
 from script_agent.learn import REFRESH_EVERY, TAGS, refresh, tag
 from script_agent.passed import not_passed
 from script_agent.pipeline import generate, run_script, save, type_check
@@ -90,6 +92,7 @@ def main() -> int:
             p.add_argument("--force", action="store_true", help="replace scripts a person has edited")
             p.add_argument("--fresh", action="store_true", help="write every script anew, also for unchanged test cases")
             p.add_argument("--pr", action="store_true", help="open the draft pull request after the run")
+            environment.add_option(p)
     p = sub.add_parser("pr", help="preview the pull request; --open opens it")
     p.add_argument("xlsx", type=Path, nargs="?")
     p.add_argument("--open", action="store_true", help="really open it on GitHub (needs GITHUB_TOKEN)")
@@ -97,12 +100,14 @@ def main() -> int:
     p.add_argument("case")
     p.add_argument("tag", choices=TAGS)
     p.add_argument("--reason", default="", help="what was wrong, in your words")
+    environment.add_option(p)  # a corrected script is run before it is stored
     p = sub.add_parser("examples", help="the example library")
     p.add_argument("--refresh", action="store_true", help=f"rebuild it now, not only every {REFRESH_EVERY} tags")
     p = sub.add_parser("report", help="weekly generation report")
     p.add_argument("--days", type=int, default=7)
     args = parser.parse_args()
     try:
+        environment.use(getattr(args, "env", None))
         if args.command == "review":
             return review(args.case, args.tag, args.reason)
         if args.command == "examples":
@@ -132,7 +137,7 @@ def main() -> int:
         llm = make_client()
         model = llm.model
         results, warnings, trace = generate(xlsx, llm, set(args.cases), headed=args.headed, force=args.force, fresh=args.fresh)
-        print(f"Report: {save(results, warnings, xlsx, model)}\nTrace:  {trace}\n{spent()}")
+        print(f"Report: {save(results, warnings, xlsx, model, where=Site.load().where)}\nTrace:  {trace}\n{spent()}")
         if args.pr:
             pull_request(xlsx, really=True)
         return int(any(r.status in ("Failing", "Not run") for r in results))

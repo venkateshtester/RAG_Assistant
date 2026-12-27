@@ -48,3 +48,4 @@
 - **R-S40** [code] Only a test case with a reviewed Pass is automated: a Pass of the execution agent marked Accepted (or Changed to Pass) in Execution_Review whose steps have not changed since, or a Pass a person entered. Any other case is refused before a browser opens.
 - **R-S41** [code] A step about a downloaded file follows `files.md`, in the agent's exploration and in the script: the script calls the same comparison code. A doubt in the comparison fails the script too, with the words "a person must look".
 - **R-S42** [code] When a whole step says to go to one page the site map knows, code opens it without asking the model.
+- **R-S43** [code] A script that passed on one environment and fails on another is reported as Failing and is not rewritten: the feature or its data may differ there. Only `--fresh` writes it anew.

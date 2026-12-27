@@ -1,5 +1,5 @@
 // Agent 3: test execution. The list shows what is marked and its result; the detail shows each step with its screenshot.
-import { api, attempt, choice, dialog, empty, enc, fill, get, h, head, matches, needPerson, pill, plural, run, search } from "../lib.js";
+import { environmentPicker, api, attempt, choice, dialog, empty, enc, fill, get, h, head, matches, needPerson, pill, plural, run, search } from "../lib.js";
 
 const PENDING = "Pending Result Verification";
 const TONE = { Pass: "good", Fail: "bad", [PENDING]: "warn" };
@@ -29,7 +29,7 @@ export async function show([id]) {
   const row = (c) => h("tr", { test: `execution-${c.id}` },
     h("td", {}, h("input", { type: "checkbox", checked: c.marked, disabled: Boolean(d.missing) || !c.has_steps, "aria-label": `Execute ${c.id}`, onchange: async (e) => { const want = e.target.checked; e.target.checked = !want; await change(d.workbook, c.id, { execute: want }); } })),
     h("td", { class: "id mono" }, c.id), h("td", {}, c.title, (c.problem || !c.has_steps) && h("div", { class: "small quiet" }, c.problem || "Has no steps yet")),
-    h("td", {}, result(c.result), c.date && h("div", { class: "small quiet" }, `${c.date.slice(0, 10)}, ${c.by_agent ? "by the agent" : "by a person"}`)),
+    h("td", {}, result(c.result), c.date && h("div", { class: "small quiet" }, `${c.date.slice(0, 10)}, ${c.by_agent ? `by the agent${c.environment && ` on ${c.environment}`}` : "by a person"}`)),
     h("td", {}, c.review ? pill(c.review, "good") : c.result && c.by_agent ? pill("Needs your review", "warn") : ""),
     h("td", {}, c.has_run && h("a", { href: `#/execution/${c.id}` }, "Open")));
   function draw() {
@@ -39,11 +39,12 @@ export async function show([id]) {
   }
   draw();
   async function execute() {
-    if (await dialog(`Execute ${plural(ready.length, "test case")}`, "The agent does every step in the demo shop, takes a screenshot of each one and writes the results into the Excel. This can take a minute per test case. A result a person entered is never replaced.", "Execute")) run("execute", { workbook: d.workbook });
+    if (await dialog(`Execute ${plural(ready.length, "test case")}`, "The agent does every step in the chosen environment, takes a screenshot of each one and writes the results into the Excel. This can take a minute per test case. A result a person entered is never replaced.", "Execute")) run("execute", { workbook: d.workbook });
   }
   return h("div", { class: "stack" },
     head("Test execution", "Mark the test cases that are fine to execute. The agent runs them in a real browser. Only a Pass you accepted here goes on to the test scripts.",
       h("button", { class: "btn main", disabled: !ready.length, onclick: execute, test: "execute" }, ready.length ? `Execute ${plural(ready.length, "test case")}` : "Mark a test case first")),
+    await environmentPicker(),
     d.missing && h("p", { class: "note warn" }, d.missing),
     h("div", { class: "row" }, h("div", { class: "grow" }, search("", (v) => { filter.text = v; draw(); }, "Search test cases")),
       choice([["marked", "Marked"], ["review", "Needs your review"], ["all", "All test cases"]], filter.which, (v) => { filter.which = v; draw(); }, "Show"),
@@ -58,8 +59,9 @@ async function detail(id) {
   const review = (body, done) => () => change(c.workbook, id, body, done);
   return h("div", { class: "stack" }, h("a", { href: "#/execution" }, "All test cases"),
     head(`${c.id} ${c.title}`, "", c.marked && !c.problem && h("button", { class: "btn main", test: "execute-again", onclick: () => run("execute", { workbook: c.workbook, cases: [id] }) }, r ? "Execute again" : "Execute")),
+    await environmentPicker(),
     !r ? empty("Not executed yet", "Mark the test case and execute it.") : [
-      h("div", { class: "card stack" }, h("div", { class: "row" }, result(r.status), h("span", { class: "small quiet" }, `Run ${r.at.replace("T", " ").slice(0, 16)}, ${Math.round(r.seconds)} s`), c.in_excel && c.result !== r.status && h("span", {}, "Changed by a person to ", result(c.result))),
+      h("div", { class: "card stack" }, h("div", { class: "row" }, result(r.status), h("span", { class: "small quiet" }, `Run ${r.at.replace("T", " ").slice(0, 16)}, ${Math.round(r.seconds)} s${r.env ? `, on ${r.env}` : ""}`), c.in_excel && c.result !== r.status && h("span", {}, "Changed by a person to ", result(c.result))),
         h("p", {}, MEANING[r.status]), r.reason && h("p", { class: "note warn" }, r.reason),
         c.outdated && h("p", { class: "note warn" }, "The test case changed after this run. Execute it again."),
         r.look.length > 0 && h("div", {}, h("h3", {}, "Look here first"), h("ul", {}, r.look.map((x) => h("li", {}, x)))),

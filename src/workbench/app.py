@@ -107,6 +107,12 @@ def create_app(make_assistant: Callable | None = None, hosts: tuple[str, ...] = 
         job = runner.current
         return {"provider": provider, "model": model_name(), "model_ok": ok, "job": runner.get(job["id"], 10**12) if job else None}
 
+    @app.get("/api/environments")
+    def environments() -> dict:
+        from rag_assistant.environment import available
+        now, found = available()
+        return {"now": now, "all": [{"name": n, "address": a} for n, a in found.items()]}
+
     @app.get("/api/overview")
     def overview() -> dict:
         return board.show()

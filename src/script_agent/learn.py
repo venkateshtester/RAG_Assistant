@@ -40,7 +40,8 @@ def add_line(path: Path, record: dict) -> None:
 
 def leaks(text: str, data: TestData) -> bool:
     """Is a login detail written out in this text? (R-S04, R-S25)"""
-    return data.mask(text) != text or any(re.search(rf"[\"'`]{re.escape(data.values[n])}[\"'`]", text) for n in data.secret)
+    return data.mask(text) != text or any(re.search(rf"[\"'`]{re.escape(data.values[n])}[\"'`]", text) for n in data.secret) \
+        or any(re.search(rf"[\"'`]{re.escape(v)}[\"'`]", text) for v in data.others.values())
 
 
 # ---- from TypeScript back to the model's own lines ---------------------------------------------------

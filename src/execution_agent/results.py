@@ -10,7 +10,7 @@ from pathlib import Path
 from execution_agent.verdict import CaseResult
 from rag_assistant.providers import spent
 from script_agent.cases import AutoCase
-from script_agent.config import TestData, digest
+from script_agent.config import Site, TestData, digest
 
 HISTORY = Path("data/execution/runs.jsonl")
 
@@ -20,8 +20,8 @@ def steps_hash(case: AutoCase) -> str:
     return digest(json.dumps([case.preconditions, case.test_data, *([s.action, s.expected] for s in case.steps)]))
 
 
-def record(r: CaseResult, stamp: str, xlsx: Path, folder: Path) -> dict:
-    return {"at": datetime.now().isoformat(timespec="seconds"), "run": stamp, "xlsx": str(xlsx), "case": r.case.id,
+def record(r: CaseResult, stamp: str, xlsx: Path, folder: Path, site: Site) -> dict:
+    return {"at": datetime.now().isoformat(timespec="seconds"), "run": stamp, "env": site.label, "site": site.base_url, "xlsx": str(xlsx), "case": r.case.id,
             "requirement": r.case.requirement_id, "steps_hash": steps_hash(r.case), "status": r.status, "reason": r.reason,
             "look": r.look, "prepared": r.prepared, "seconds": r.seconds,
             "steps": [{"no": s.no, "action": s.action, "expected": s.expected, "status": s.status, "did": s.did, "saw": s.saw,
@@ -34,9 +34,9 @@ def cell(text: str) -> str:
     return " ".join(text.split()).replace("|", "\\|") or "-"
 
 
-def report(results: list[CaseResult], warnings: list[str], xlsx: Path, model: str, folder: Path) -> str:
+def report(results: list[CaseResult], warnings: list[str], xlsx: Path, model: str, folder: Path, where: str = "") -> str:
     count = {s: sum(r.status == s for r in results) for s in dict.fromkeys(r.status for r in results)}
-    out = [f"# Test execution {datetime.now():%Y-%m-%d %H:%M}", "", f"- Test cases: {xlsx}", f"- Model: {model}", f"- {spent()}",
+    out = [f"# Test execution {datetime.now():%Y-%m-%d %H:%M}", "", f"- Test cases: {xlsx}", *([f"- Environment: {where}"] if where else []), f"- Model: {model}", f"- {spent()}",
            "- Result: " + (", ".join(f"{n} {s}" for s, n in count.items()) or "no test case is marked in Functional_Execution"), "",
            "| Test case | Result | Why | Seconds |", "|---|---|---|---|"]
     out += [f"| {r.case.id} {cell(r.case.title)} | **{r.status}** | {cell(r.reason)} | {r.seconds:.0f} |" for r in results]
@@ -58,8 +58,8 @@ def report(results: list[CaseResult], warnings: list[str], xlsx: Path, model: st
     return "\n".join(out) + "\n"
 
 
-def save(results: list[CaseResult], warnings: list[str], xlsx: Path, model: str, folder: Path, data: TestData) -> Path:
+def save(results: list[CaseResult], warnings: list[str], xlsx: Path, model: str, folder: Path, data: TestData, where: str = "") -> Path:
     path = folder / "report.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(data.mask(report(results, warnings, xlsx, model, folder)))
+    path.write_text(data.mask(report(results, warnings, xlsx, model, folder, where)))
     return path

@@ -24,7 +24,7 @@ from script_agent.cases import read_cases
 from script_agent.learn import read_lines
 from testcase_agent.export import FUNCTIONAL_COLUMN, RESULT_STATUS, REVIEWED_COLUMN, automation_list, norm
 
-BY_AGENT = re.compile(r"^Agent run (\S+)\.")
+BY_AGENT = re.compile(r"^Agent run (\S+?)(?: on (\S+))?\.(?=\s|$)")  # the run, and the environment since there is more than one
 RESULT_WIDTH = 45  # the template's Result column is made for one word
 
 
@@ -130,6 +130,9 @@ def write_results(xlsx: Path, records: list[dict], history_file: Path = HISTORY)
             notes.append(f"{case}: {kept} ({status or 'empty'}){differs}. "
                          "To let the agent write, empty its Status, its Execution_Review and the Result of every step")
             continue
+        if (old := BY_AGENT.match(plain(ws.cell(rows[0], col["result"]).value))) and rec.get("env") and old[2] != rec["env"]:  # R-E16
+            notes.append(f"{case}: {rec['env']} gives {rec['status']}. It replaces the {status} from {old[2] or 'a run without a named environment'}"
+                         + (f", which was reviewed ({reviewed})" if reviewed else ""))
         date = ws.cell(row, col["execution date"], datetime.fromisoformat(rec["at"]).date())
         date.number_format = "yyyy-mm-dd"
         ws.cell(row, status_col, rec["status"])
@@ -137,7 +140,7 @@ def write_results(xlsx: Path, records: list[dict], history_file: Path = HISTORY)
         for r in rows:  # a step this run did not reach keeps no older result
             ws.cell(r, col["result"]).value = None
         for n, (r, s) in enumerate(zip(rows, rec["steps"])):
-            head = f"Agent run {rec['run']}. " if n == 0 else ""
+            head = f"Agent run {rec['run']}{f' on {rec['env']}' if rec.get('env') else ''}. " if n == 0 else ""
             c = ws.cell(r, col["result"], head + step_result(s))
             c.alignment = Alignment(wrap_text=True, vertical="top")
         for c in (date, ws.cell(row, status_col)):

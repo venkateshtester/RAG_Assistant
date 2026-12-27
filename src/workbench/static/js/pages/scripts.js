@@ -1,5 +1,5 @@
 // Agent 4: Cucumber scripts. The list shows what is marked and how it went; the detail shows what a script really proves.
-import { api, attempt, caseStatus, choice, dialog, empty, enc, fill, get, h, head, matches, needPerson, pill, plural, resultPill, run, search } from "../lib.js";
+import { environmentPicker, api, attempt, caseStatus, choice, dialog, empty, enc, fill, get, h, head, matches, needPerson, pill, plural, resultPill, run, search } from "../lib.js";
 
 const MEANING = {
   Passing: "The script passed twice and every step is checked. When the test case does something, the script was also shown to fail without its last action.", Incomplete: "The script runs, but part of an expected result has no check, or it would miss a broken feature. Do not rely on it yet.",
@@ -38,13 +38,14 @@ export async function show([id]) {
     const headed = h("input", { type: "checkbox" });
     const fresh = h("input", { type: "checkbox" });
     
-    if (await dialog(`Generate ${plural(ready, "script")}`, h("div", { class: "stack" }, h("p", {}, "The agent runs each marked test case in the demo shop, then writes a Playwright script and tests it. This can take a minute per test case."),
+    if (await dialog(`Generate ${plural(ready, "script")}`, h("div", { class: "stack" }, h("p", {}, "The agent runs each marked test case in the chosen environment, then writes a Playwright script and tests it. This can take a minute per test case."),
       h("label", { class: "check" }, headed, "Show the browser while it works"), h("label", { class: "check" }, fresh, "Write every script anew, also for unchanged test cases")), "Generate")) run("scripts", { workbook: d.workbook, headed: headed.checked, fresh: fresh.checked });
   }
   return h("div", { class: "stack" },
     head("Test scripts", "Mark the test cases you want automated. Only a test case with an accepted Pass (page Test execution) is automated. The agent tries each one in a real browser and writes a Cucumber scenario with step definitions that proves the expected result.",
       h("button", { class: "btn main", disabled: !ready, onclick: generate, test: "generate-scripts" }, ready ? `Generate ${plural(ready, "script")}` : marked.length ? "Accept a Pass first" : "Mark a test case first"),
       h("a", { class: "btn", href: "/api/automation.zip", download: "", test: "download-project" }, "Download project")),
+    await environmentPicker(),
     h("div", { class: "row" }, h("div", { class: "grow" }, search("", (v) => { filter.text = v; draw(); }, "Search test cases")), choice([["marked", "Marked"], ["script", "With a script"], ["all", "All test cases"]], filter.which, (v) => { filter.which = v; draw(); }, "Show"),
       choice(d.all.map((n) => [n, n]), d.workbook, (v) => { chosen = v; dispatchEvent(new Event("refresh")); }, "Excel file"), count),
     h("div", { class: "card flush scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Automate", "ID", "Test case", "Test case status", "Script", ""].map((t) => h("th", {}, t)))), body)),
@@ -60,6 +61,7 @@ async function detail(id) {
   return h("div", { class: "stack" }, h("a", { href: "#/scripts" }, "All scripts"),
     head(`${s.id} ${s.title}`, "", s.has_script && h("button", { class: "btn main", onclick: () => run("run_script", { case: id }), test: "run-script" }, "Run this script"),
       s.marked && h("button", { class: "btn", test: "regenerate", onclick: () => run("scripts", { workbook: s.workbook, cases: [id], fresh: true }) }, "Generate again")),
+    await environmentPicker(),
     h("div", { class: "card stack" }, h("div", { class: "row" }, resultPill(result), s.confidence !== null && s.confidence !== undefined && s.has_script && h("span", {}, `Confidence ${s.confidence} of 100`), s.at && h("span", { class: "small quiet" }, `Written ${s.at.replace("T", " ").slice(0, 16)}`)),
       h("p", {}, (result === "Passing" && !s.on_record ? "The script passed when it was written, but before the agent's stricter checks existed (every step checked, and a proof that it notices a broken feature). Generate it again to get them." : MEANING[result]) || (s.has_script ? "A script exists, but no run of it is on record." : "No script yet.")), s.outdated && h("p", { class: "note warn" }, "The test case changed after this script was written. Generate it again."),
       s.reasons.length > 0 && h("div", {}, h("h3", {}, "Why the confidence is not higher"), h("ul", {}, s.reasons.map((x) => h("li", {}, x)))), s.error && h("div", { class: "stack tight" }, h("h3", {}, "Error"), h("pre", {}, s.error))),

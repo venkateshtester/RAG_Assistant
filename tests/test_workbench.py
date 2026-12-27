@@ -327,6 +327,23 @@ def test_a_script_log_never_shows_the_login(web, folder, monkeypatch):
     assert log.startswith("typed") and "s3cret" not in log
 
 
+def test_the_page_chooses_the_environment_of_a_run(web, folder, monkeypatch):
+    monkeypatch.delenv("TEST_ENV", raising=False)
+    monkeypatch.delenv("BASE_URL", raising=False)
+    auto = folder / "automation"
+    (auto / "data").mkdir(parents=True)
+    (auto / "data" / "test-data.json").write_text(json.dumps({"VALID_PASSWORD": {"env": "VALID_PASSWORD"}}))
+    (auto / ".env.uat").write_text("BASE_URL=https://uat.test\nVALID_PASSWORD=uat-secret\n")  # there is no .env at all
+    assert web.get("/api/environments").json() == {"now": "", "all": [{"name": "", "address": ""}, {"name": "uat", "address": "https://uat.test"}]}
+    code = "import os; print(os.environ.get('TEST_ENV'), 'uat-secret')"
+    monkeypatch.setitem(jobs.KINDS, "run_script", jobs.Kind("Run script", lambda p: [sys.executable, "-c", code], opens_app=True))
+    job = wait(web, web.post("/api/jobs/run_script", json={"env": "uat"}, headers=WHO).json()["id"])
+    assert job["log"].startswith("uat ") and "uat-secret" not in job["log"] and job["command"].startswith("TEST_ENV=uat ")
+    for kind, env in (("run_script", "prod"), ("run_script", "../x"), ("weekly", "uat")):
+        assert web.post(f"/api/jobs/{kind}", json={"env": env}, headers=WHO).status_code == 422
+    assert all(jobs.KINDS[k].opens_app for k in ("execute", "scripts", "tag"))
+
+
 # ---- documents ------------------------------------------------------------------------------------------------------------------
 
 def word_file(path, rid="FR-90"):
