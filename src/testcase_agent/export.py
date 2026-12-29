@@ -29,6 +29,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
+from rag_assistant.ids import module_of
 from testcase_agent.generate import GenerationResult, Step, TestCase
 
 TEMPLATE = Path("docs/tc_template.xlsx")
@@ -78,7 +79,7 @@ def template_value(key: str, tc: TestCase, step: Step | None, first: bool, row_n
         "function to test": f"FSD {tc.section}" if tc.section else "",
         "test condition description": tc.condition_text,
         "test case no": tc.id,
-        "module": tc.section.split(" ", 1)[-1] if tc.section else "",
+        "module": module_of(tc.section),
         "test case description": tc.title,
         "priority (high/medium/low)": PRIORITY.get(tc.priority.lower(), ""),
         "prerequisite activity/condition for this test": "\n".join(

@@ -11,7 +11,6 @@ Sheets: Summary, Requirements (one row per requirement), Criteria (one row per c
 
 from __future__ import annotations
 
-import re
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,6 +19,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
 from rag_assistant.analysis import requires_coverage
+from rag_assistant.ids import is_id
 from rag_assistant.requirements import REQUIREMENT_TYPES  # FR, BR, NFR, CR-added: what "all" covers
 from rag_assistant.review import Approved, ReviewSection
 from testcase_agent.generate import GenerationResult, item_requirements
@@ -58,9 +58,9 @@ class RequirementRow:
     next_step: str = ""  # G12: what a person does next for this requirement
 
 
-def sort_key(req_id: str) -> tuple[int, int]:
+def sort_key(req_id: str) -> tuple[int, int, str]:
     kind, _, num = req_id.partition("-")
-    return (REQUIREMENT_TYPES.index(kind) if kind in REQUIREMENT_TYPES else 9, int(num) if num.isdigit() else 0)
+    return (REQUIREMENT_TYPES.index(kind) if kind in REQUIREMENT_TYPES else 9, int(num) if num.isdigit() else 0, req_id)
 
 
 def build(requirements: dict[str, dict], review: dict[str, ReviewSection], approved: list[Approved],
@@ -267,4 +267,4 @@ def requirement_metadata(facts) -> dict[str, dict]:
     r = facts.r
     folded, withdrawn = getattr(facts, "folded", {}), getattr(facts, "withdrawn", {})
     return {rid: {**r.metas[cid], "withdrawn_by": withdrawn.get(rid, "")} for rid, cid in r.by_req.items()
-            if re.fullmatch(r"[A-Z]+-\d+", rid) and rid not in folded}
+            if is_id(rid) and rid not in folded}

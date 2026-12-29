@@ -14,6 +14,14 @@ wheels/
 .env
 data/llm_usage.jsonl
 
+# Requirement documents of a client: never in git. The three sample documents of this project are tracked already.
+docs/**/*.docx
+docs/**/*.doc
+docs/**/*.pdf
+# What the agents read from them: pictures with their text. (data/review/ and data/context_notes.jsonl are tracked here,
+# because they hold this project's demo review. In a client's copy, take them out of git first: docs/agent_flows.md.)
+data/screenshots/
+
 # Chroma index (rebuilt from docs with: uv run python -m rag_assistant.index)
 data/chroma/
 

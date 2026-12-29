@@ -24,7 +24,7 @@ from workbench.store import OUTPUT, Problem, one_line, output_file
 
 AUTOMATION = norm(AUTOMATION_COLUMN)
 RESULTS = ("Pass", "Fail", "Pending Result Verification")
-FROM_REVIEW = re.compile(r" \(review file, ([A-Z]+-\d+)\)$")  # added by update.apply_review_answers
+FROM_REVIEW = re.compile(r" \(review file, ([A-Z]+-[A-Z0-9-]+)\)$")  # added by update.apply_review_answers
 _cache: dict[Path, tuple[int, dict]] = {}
 
 

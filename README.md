@@ -41,7 +41,7 @@ Requirements (Word) -> Agent 1 -> person -> Agent 2 -> person -> Agent 3 -> pers
 
 ## Quick start
 
-You need macOS or Linux, [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com), and about 11 GB of free memory.
+You need macOS, Linux or Windows ([two settings first](docs/agent_flows.md#client-documents-in-their-own-copy), not tested by us), [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com), and about 11 GB of free memory.
 
 ```bash
 uv sync

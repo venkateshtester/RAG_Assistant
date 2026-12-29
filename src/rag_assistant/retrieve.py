@@ -18,10 +18,10 @@ from dataclasses import dataclass, field
 
 from rank_bm25 import BM25Okapi
 
-# "FR-24", "fr 24", "FR24", "fr-6" in a question -> "FR-24" / "FR-06"
-ID_IN_TEXT = re.compile(r"\b(fr|br|nfr|gap|cr)[\s-]?(\d{1,2})\b", re.IGNORECASE)
-# A token is an ID ("fr-24") or a run of letters/digits. IDs stay in one piece.
-TOKEN = re.compile(r"[a-z]+-\d+|[a-z0-9]+")
+from rag_assistant.ids import ids_in, normalize_ids
+
+# A token is an ID ("fr-24", "uc-ab-002") or a run of letters/digits. IDs stay in one piece.
+TOKEN = re.compile(r"uc(?:-[a-z]{1,6}){0,2}-\d+|[a-z]+-\d+|[a-z0-9]+")
 STOPWORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from",
     "how", "i", "if", "in", "is", "it", "its", "me", "my", "of", "on", "or", "should",
@@ -29,16 +29,6 @@ STOPWORDS = {
 }
 RRF_K = 60  # standard constant from the RRF paper; dampens the weight of top ranks
 RERANK_MODEL = "BAAI/bge-reranker-base"  # chosen over ms-marco-MiniLM-L6-v2 by the Step 2b eval
-
-
-def normalize_ids(text: str) -> str:
-    """Write every ID the same way the document does: 'fr 6' -> 'FR-06'."""
-    return ID_IN_TEXT.sub(lambda m: f"{m[1].upper()}-{int(m[2]):02d}", text)
-
-
-def ids_in(text: str) -> list[str]:
-    """IDs named in a question, normalised, in order, without repeats."""
-    return list(dict.fromkeys(f"{p.upper()}-{int(n):02d}" for p, n in ID_IN_TEXT.findall(text)))
 
 
 def tokenize(text: str) -> list[str]:
@@ -81,11 +71,22 @@ class Hit:
     metadata: dict
     score: float
     ranks: dict[str, int | str] = field(default_factory=dict)  # e.g. {"vector": 1, "bm25": 4}
+    alias: str = ""  # set when two documents have a chunk with the same local id ("t05-r03")
 
     @property
     def local_id(self) -> str:
         """'Shop_demo...::FR-24' -> 'FR-24'."""
-        return self.chunk_id.split("::")[-1]
+        return self.alias or self.chunk_id.split("::")[-1]
+
+
+def tell_apart(hits: list[Hit]) -> list[Hit]:
+    """Two documents both have a table 5 with a row 3: without this, an answer would cite the wrong one."""
+    seen: dict[str, int] = {}
+    for h in hits:
+        n = seen[h.local_id] = seen.get(h.local_id, 0) + 1
+        if n > 1:
+            h.alias = f"{h.local_id}-doc{n}"
+    return hits
 
 
 class Retriever:
@@ -101,6 +102,19 @@ class Retriever:
         self.metas = dict(zip(data["ids"], data["metadatas"]))
         self.bm25 = BM25Okapi([tokenize(self.texts[i]) for i in self.ids])
         self.by_req = {m["req_id"]: i for i, m in self.metas.items() if m.get("req_id")}
+        self.named_by: dict[str, list[str]] = {}  # requirement ID -> the rows that name it
+        for i, m in self.metas.items():
+            for named in m.get("related_ids", []) if m.get("req_id") else []:
+                self.named_by.setdefault(named, []).append(i)
+        # A use case or view has many chunks: all of them in document order, and the first one stands for it.
+        self.members: dict[str, list[str]] = {}
+        self.use_cases: dict[tuple[str, str], list[str]] = {}  # (document, use case) -> its chunks
+        for i in sorted((i for i, m in self.metas.items() if m.get("use_case")), key=lambda i: self.metas[i]["position"]):
+            m = self.metas[i]
+            self.use_cases.setdefault((m["source"], m["use_case"]), []).append(i)
+            if m.get("req_id"):
+                self.members.setdefault(m["req_id"], []).append(i)
+        self.by_req |= {rid: ids[0] for rid, ids in self.members.items()}
 
     def vector(self, question: str, k: int) -> list[str]:
         result = self.collection.query(
@@ -126,8 +140,7 @@ class Retriever:
         if not own:
             return []
         forward = [self.by_req[r] for r in self.metas[chunk_id].get("related_ids", []) if r in self.by_req]
-        backward = [i for i, m in self.metas.items() if m.get("req_id") and own in m.get("related_ids", [])]
-        return list(dict.fromkeys(forward + backward))
+        return list(dict.fromkeys(forward + self.named_by.get(own, [])))
 
     def screenshots_of(self, chunk_id: str) -> list[str]:
         """The screenshots that belong to this row by its ID."""
@@ -192,7 +205,7 @@ class Retriever:
         if where:
             present = {h.chunk_id for h in hits}
             hits += [h for h in self.filtered(where) if h.chunk_id not in present]
-        return hits
+        return tell_apart(hits)
 
     def _hit(self, cid, score, rankings, rerank_scores) -> Hit:
         ranks: dict[str, int | str] = {n: r.index(cid) + 1 for n, r in rankings.items() if cid in r}

@@ -57,7 +57,8 @@ def fingerprint(facts: RequirementFacts) -> str:
     """Changes whenever the facts, links, open questions, notes or criteria split change (R-A18)."""
     criteria = "|".join(f"{c.id}={c.text}" for c in split_criteria(facts))
     # Empty change fields are left out, so requirements no CR touches keep their old fingerprint.
-    unchanged: dict = {f: True for f in (*CHANGE_FIELDS, "screenshots") if not getattr(facts, f)}
+    unchanged: dict = {f: True for f in (*CHANGE_FIELDS, "screenshots", "criteria") if not getattr(facts, f)}
+    unchanged["elsewhere"] = True  # a change in another part of the view is reviewed there
     if facts.screenshots:  # that a person checked the text does not change it
         unchanged["screenshots"] = {"__all__": {"checked"}}
     return hashlib.sha1((facts.model_dump_json(exclude=unchanged) + criteria).encode()).hexdigest()[:10]
@@ -394,12 +395,16 @@ def carry_forward(old: ReviewSection, fresh: RequirementAnalysis, version: int, 
     facts = fresh.facts
     answered = {n.answers: n.id for n in facts.notes if n.type == "answer" and n.answers}
     parsed, gaps, _ = parse_lines("\n".join(old.lines))
+    moved = moved_criteria(old, fresh)
     changed = changed_criteria(old, fresh)
-    dropped = [p for p in parsed if p["covers"].upper() in changed]
+    dropped = [p for p in parsed if p["covers"].upper() in changed - set(moved)]
     parsed = [p for p in parsed if p not in dropped]
     review_notes = [f"Dropped from your v{old.version} review, {p['covers']} changed "
                     f"(was: {old.criteria.get(p['covers'].upper(), 'not recorded')}): {p['condition']}"
                     for p in dropped]
+    for p in parsed:  # R-U09
+        p["covers"] = moved.get(p["covers"].upper(), p["covers"])
+    changed -= set(moved.values())
     marks: dict[str, str] = {}
     for p in parsed:
         marks[key(p["condition"])] = f"Kept from your v{old.version} review."
@@ -440,6 +445,16 @@ def carry_forward(old: ReviewSection, fresh: RequirementAnalysis, version: int, 
         pick(result)
     link_open_items(result)
     return result
+
+
+def moved_criteria(old: ReviewSection, fresh: RequirementAnalysis) -> dict[str, str]:
+    """R-U09: AC3 -> AC4 when the same text has another number now, because a row was added above it.
+    Only when every criterion with this text is unique on both sides; anything else counts as changed."""
+    now = {c.id.upper(): c.text for c in fresh.criteria if c.id.upper().startswith("AC")}
+    where = {text: i for i, text in now.items() if list(now.values()).count(text) == 1}
+    was = list(old.criteria.values())
+    return {i: where[text] for i, text in old.criteria.items()
+            if i.startswith("AC") and now.get(i) != text and text in where and was.count(text) == 1}
 
 
 def changed_criteria(old: ReviewSection, fresh: RequirementAnalysis) -> set[str]:

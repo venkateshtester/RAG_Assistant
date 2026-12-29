@@ -6,10 +6,10 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from rag_assistant.ids import expand, ids_in, module_of
 from retest_agent.bugs import Bug
 
 CASE_ID = re.compile(r"\bTC-[A-Z0-9]+(?:-[A-Z0-9]+)*\b", re.I)
-REQUIREMENT_ID = re.compile(r"\b(?:FR|NFR|BR|CR|GAP)-\d+\b", re.I)
 # Words of module names that say too little on their own.
 COMMON = {"and", "home", "order", "details", "product", "products", "session", "tools", "practice"}
 
@@ -32,7 +32,7 @@ class Requirement:
 
     @property
     def module(self) -> str:
-        return re.sub(r"^[\d.]+\s*", "", self.section)
+        return module_of(self.section)
 
 
 @dataclass
@@ -87,8 +87,9 @@ def find(bug: Bug, cases: list[Case], requirements: dict[str, Requirement]) -> I
     out.notes += [f"{i} is not in the Excel" for i in named if i not in by_id]
     choose([by_id[i] for i in named if i in by_id], 1, "The list names this test case for the bug", own=True)
     choose([c for c in cases if bug.id.upper() in (d.upper() for d in c.defects)], 1, "The Excel has this bug in its Defect ID", own=True)
-    reqs = [i.upper() for i in REQUIREMENT_ID.findall(f"{bug.requirement} {bug.words}")]
-    out.notes += [f"{i} is not in the requirements" for i in dict.fromkeys(reqs) if i not in requirements]
+    said = {i: expand(i, requirements) for i in ids_in(f"{bug.requirement} {bug.words}")}  # "UC-AB-002" is all its views
+    out.notes += [f"{i} is not in the requirements" for i, meant in said.items() if not meant]
+    reqs = [r for meant in said.values() for r in meant]
     out.requirements = list(dict.fromkeys([c.case.requirement for c in out.choices] + [i for i in reqs if i in requirements]))
     if out.requirements and not any(c.own for c in out.choices):
         out.notes.append("no test case is named for this bug, so its fix cannot be proven yet. Name the one that shows it, or write one")
@@ -111,7 +112,7 @@ def find(bug: Bug, cases: list[Case], requirements: dict[str, Requirement]) -> I
     for c in out.choices:
         if c.level == 1:
             modules.setdefault(c.case.module, f"it is the module of {c.case.id}")
-    known = list(dict.fromkeys([c.module for c in cases] + [r.module for r in requirements.values() if r.id.startswith("FR-")]))
+    known = list(dict.fromkeys([c.module for c in cases] + [r.module for r in requirements.values() if r.id.startswith(("FR-", "UC-", "JOB-"))]))
     for m, why in named_modules(bug, known).items():
         modules.setdefault(m, why)
     for m, why in modules.items():
@@ -122,10 +123,10 @@ def find(bug: Bug, cases: list[Case], requirements: dict[str, Requirement]) -> I
     for r in out.requirements:
         out.uncovered[r] = "the bug's own requirement"
     for r, why in linked.items():
-        if r.startswith(("FR-", "BR-", "NFR-")):  # a GAP is tested through its requirement
+        if r.startswith(("FR-", "BR-", "NFR-", "UC-", "JOB-")):  # a GAP is tested through its requirement
             out.uncovered.setdefault(r, why)
     for r in requirements.values():
-        if r.id.startswith("FR-") and r.module in modules:
+        if r.id.startswith(("FR-", "UC-", "JOB-")) and r.module in modules:
             out.uncovered.setdefault(r.id, f"same module, {r.module}")
     out.uncovered = {r: why for r, why in out.uncovered.items() if r not in have}
     if not out.matched:

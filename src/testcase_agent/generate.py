@@ -31,6 +31,7 @@ from rag_assistant.analysis import (PROPOSED_NOTE, QUOTED, Condition, OpenItem, 
                                     clean, key, message_in, numbers_in)
 from rag_assistant.answer import neutralize
 from rag_assistant.config import GRAPH_LIMITS
+from rag_assistant.ids import HEADING_TYPES
 from rag_assistant.llm import LLMError
 from rag_assistant.review import Approved
 from rag_assistant.rules import Rule, prompt_rules
@@ -149,6 +150,8 @@ def sources_block(analysis: RequirementAnalysis, comments: list[str]) -> str:
              f"Requirement: {neutralize(f.requirement)}"]
     lines += [f"{c.id} ({c.source}): {neutralize(c.text)}" for c in analysis.criteria]
     lines.append("</requirement>")
+    if f.elsewhere:  # R-U04: valid values for the other fields of the same screen
+        lines.append(f"<same_screen>{neutralize(f.elsewhere)}</same_screen>")
     if comments:
         lines.append("<review_comments>" + "".join(f"\n<comment>{neutralize(c)}</comment>" for c in comments)
                      + "\n</review_comments>")
@@ -185,7 +188,7 @@ def quotes_message(expected: str, tc: TestCase, a: Approved) -> bool:
 
 
 def source_text(analysis: RequirementAnalysis, comments: list[str]) -> str:
-    return "\n".join([analysis.facts.text, *(c.text for c in analysis.criteria), *comments])
+    return "\n".join([analysis.facts.text, analysis.facts.elsewhere, *(c.text for c in analysis.criteria), *comments])
 
 
 def parse_test_case(text: str) -> dict:
@@ -368,7 +371,8 @@ class TestCaseAgent:
                 self._trace_domain(analysis.facts.id, check)
             written: list[TestCase] = []
             for n, condition in enumerate(analysis.conditions, start=1):
-                tc_id = f"TC-{analysis.facts.id.replace('-', '')}-{n:02d}"
+                rid = analysis.facts.id  # TC-FR24-01, but TC-UC-AB-002-CREATE-01: without its dashes nobody can read it
+                tc_id = f"TC-{rid if rid.startswith(HEADING_TYPES) else rid.replace('-', '')}-{n:02d}"
                 decision = self.decisions.get(condition_key(analysis.facts.id, condition.covers, condition.condition))
                 if decision and decision["decision"] == "unnecessary":  # R-T16: the reviewer said so
                     result.open_items.append(OpenItem(

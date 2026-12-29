@@ -24,7 +24,7 @@ COLUMNS = {
 }
 NOT_FIXED = re.compile(r"\b(open|new|reopened|in progress|to ?do|won'?t fix|rejected|deferred|not (yet )?fixed|unresolved)\b", re.I)
 # A bug's number in running text. Test cases and requirements have numbers too, so those are left out.
-BUG_ID = re.compile(r"(?<![\w-])(?!(?:TC|FR|NFR|BR|CR|GAP|OI|UTF|ISO)-)[A-Z][A-Z0-9]{1,14}-\d+\b|#\d+\b")
+BUG_ID = re.compile(r"(?<![\w-])(?!(?:TC|FR|NFR|BR|CR|GAP|UC|JOB|OI|UTF|ISO)-)[A-Z][A-Z0-9]{1,14}-\d+\b|#\d+\b")
 
 
 @dataclass

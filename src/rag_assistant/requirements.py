@@ -21,14 +21,16 @@ so everything after this layer sees the updated requirement:
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from pathlib import Path
 
 from pydantic import BaseModel
 
 from rag_assistant.answer import Citation, citation_from
+from rag_assistant.ids import expand, ids_in, module_of
 from rag_assistant.notes import ContextNote, load_notes
-from rag_assistant.retrieve import Hit, ids_in
+from rag_assistant.retrieve import Hit
 from rag_assistant.screenshots import READ_MARK
 
 # The line that states the requirement, by row type (FR, BR, NFR, GAP), in order of preference.
@@ -71,6 +73,8 @@ class RequirementFacts(BaseModel):
     section: str
     requirement: str
     acceptance_criteria: str
+    criteria: list[str] = []  # a use case or view: its rules, one per table row or sentence (R-U02)
+    elsewhere: str = ""  # the rules of the other parts of a long view: context, tested there (R-U04)
     basis_status: str  # "Observed" | "Proposed" | ""
     basis: str
     priority: str
@@ -90,8 +94,10 @@ class RequirementFacts(BaseModel):
 
 # What "all" analyses: requirement rows. GAP rows are findings, tested through the requirement
 # they are linked to (R-A30); Modify/Remove CR rows act through the requirement they change.
-REQUIREMENT_TYPES = ("FR", "BR", "NFR", "CR")
+REQUIREMENT_TYPES = ("FR", "BR", "NFR", "CR", "UC", "JOB")
 ALL_TARGETS = ("all", "*", "everything")
+BACKGROUND_CHARS = 2500  # text of screenshots that stand under the use case, not in one of its views
+SHARED_CHARS = 1200  # context sentences of a use case, and of a view, in the requirement statement
 
 CHANGE_FIELDS = ("changed_by", "withdrawn_by", "change_conflict", "change_issue", "answered")
 
@@ -146,9 +152,13 @@ class FactsLookup:
                     for i, s in self.shots.items() if name in s.get("shows", [])]
         own = about(changed_by) if changed_by else []
         own = own or about(req_id, changed_by)
-        return own + [Screenshot(id=i, caption=s["caption"], about="its section", lines=s["lines"], checked=s["checked"], before=changed_by)
+        background = [Screenshot(id=i, caption=s["caption"], about="its section", lines=s["lines"], checked=s["checked"], before=changed_by)
                       for i, s in self.shots.items() if i not in {x.id for x in own} and req_id not in s.get("shows", [])
                       and s["source"] == meta.get("source") and meta.get("section") in s.get("shows_sections", [])]
+        if req_id in self.r.members:  # every view of a use case gets these: only as many as the prompt has room for
+            size = 0
+            background = [b for b in background if (size := size + sum(map(len, b.lines))) <= BACKGROUND_CHARS]
+        return own + background
 
     def load_changes(self) -> None:
         """Read every change request row once, oldest first, so a newer change wins (R-A34)."""
@@ -201,25 +211,61 @@ class FactsLookup:
                 and m["req_id"].split("-")[0] in REQUIREMENT_TYPES and m["req_id"] not in self.folded))
         named = ids_in(target)
         if named:
-            unknown = [i for i in named if i not in self.r.by_req]
+            meant = {i: expand(i, self.r.by_req) for i in named}  # "UC-AB-002" is all its views
+            unknown = [i for i in named if not meant[i]]
             if unknown:
                 raise UnknownTarget(f"Unknown requirement IDs: {unknown}")
+            named = [r for i in named for r in meant[i]]
             # "CR-02" (Modify FR-24) means the requirement it changed: analyse FR-24
             return list(dict.fromkeys(a for i in named for a in self.folded.get(i, [i])))
         wanted = target.strip().lower()
         found = [m["req_id"] for cid in self.r.ids
                  if (m := self.r.metas[cid]).get("req_id") and m["req_id"] not in self.folded
-                 and wanted in (m["section"].lower(), m["section"].lower().split(" ", 1)[-1])]
+                 and wanted in (m["section"].lower(), module_of(m["section"]).lower())]
         if not found:
             raise UnknownTarget(f"No requirement ID or section matches {target!r}")
-        return found
+        return list(dict.fromkeys(found))
+
+    def put_together(self, req_id: str) -> tuple[str, list[str], str]:
+        """R-U02, R-U05: (statement, rules, full text) of a use case or view from its chunks. The context sentences of
+        the use case (actor, precondition) go to each of its views: they stand once in the document."""
+        metas = [self.r.metas[c] for c in self.r.members[req_id]]
+        first = metas[0]
+        shared = [m for c in self.r.use_cases[first["source"], first["use_case"]]
+                  if (m := self.r.metas[c]).get("req_id", "") in ("", first["use_case"]) and m.get("req_id") != req_id]
+        about = " ".join(m["context"] for m in shared if m.get("context"))[:SHARED_CHARS]
+        own = " ".join(m["context"] for m in metas if m.get("context"))[:SHARED_CHARS]
+        rules = [m["criterion"] for m in metas if m.get("criterion")]
+        statement = ". ".join(x.strip(" .") for x in (first["name"], about, own) if x)
+        return statement, rules, "\n".join([f"Section: {first['section_path']}", statement, *rules])
+
+    def other_parts(self, req_id: str) -> str:
+        """'UC-AB-002-CREATE-P2' -> the rules of UC-AB-002-CREATE, cut to what the prompt has room for."""
+        whole = re.sub(r"-P\d+$", "", req_id)
+        rules = [self.r.metas[c]["criterion"] for i in self.r.members if i != req_id and re.sub(r"-P\d+$", "", i) == whole
+                 for c in self.r.members[i] if self.r.metas[c].get("criterion")] if req_id in self.r.members else []
+        return " / ".join(rules)[:SHARED_CHARS]
+
+    def linked_rows(self, req_id: str) -> list[Citation]:
+        """Rows linked by ID. A use case has many chunks, on either side of a link: each requirement comes once."""
+        found: dict[str, Citation] = {}
+        for own in self.r.members.get(req_id) or [self.r.by_req[req_id]]:
+            for c in self.r.linked(own):
+                other = self.r.metas[c].get("req_id", "")
+                if self.r.metas[c].get("change") or other == req_id or other in found:
+                    continue  # a change is applied in apply_change, not context
+                found[other] = citation_from(Hit(c, self.r.texts[c], self.r.metas[c], 0.0))
+                if other in self.r.members:
+                    found[other].id = other
+        return list(found.values())
 
     def facts(self, req_id: str) -> RequirementFacts:
         cid = self.r.by_req[req_id]
         meta, text = self.r.metas[cid], self.r.texts[cid]
-        linked = [citation_from(Hit(c, self.r.texts[c], self.r.metas[c], 0.0))
-                  for c in self.r.linked(cid)
-                  if not self.r.metas[c].get("change")]  # a change is applied below, not context
+        requirement, rules = field_value(text, REQUIREMENT_FIELDS), []
+        if req_id in self.r.members:
+            requirement, rules, text = self.put_together(req_id)
+        linked = self.linked_rows(req_id)
         notes = [n for n in (load_notes(self.notes_file) if self.notes_file else [])
                  if req_id in n.requirement_ids]
         answered = {n.answers for n in notes if n.type == "answer"}  # R-A15
@@ -229,8 +275,8 @@ class FactsLookup:
         questions = [q for q in linked_qs if q.id not in answered]
         facts = RequirementFacts(
             id=req_id, section=meta.get("section", ""),
-            requirement=field_value(text, REQUIREMENT_FIELDS),
-            acceptance_criteria=field_value(text, CHECK_FIELDS),
+            requirement=requirement, criteria=rules, elsewhere=self.other_parts(req_id),
+            acceptance_criteria="; ".join(rules) if rules else field_value(text, CHECK_FIELDS),
             basis_status=meta.get("basis_status", ""), basis=meta.get("basis", ""),
             priority=meta.get("priority", ""), source=meta.get("source", ""), text=text,
             linked=linked, open_questions=questions, notes=notes,
@@ -255,7 +301,7 @@ class FactsLookup:
             facts.change_conflict = (f"{' and '.join(ids)} change {facts.id} differently on the same day "
                                      f"({meta.get('change_date') or 'no date'}). Which one applies?")
         facts.requirement = field_value(text, REQUIREMENT_FIELDS) or facts.requirement
-        facts.acceptance_criteria = field_value(text, CHECK_FIELDS)
+        facts.acceptance_criteria, facts.criteria, facts.elsewhere = field_value(text, CHECK_FIELDS), [], ""
         facts.basis_status, facts.basis = meta.get("basis_status", ""), meta.get("basis", "")
         facts.priority = meta.get("priority") or facts.priority
         facts.source, facts.text = meta.get("source", ""), text

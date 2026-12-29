@@ -33,7 +33,7 @@ function bookBar(book, detail) {
 }
 
 async function generate(id = "") {  // id: the requirement the person came from
-  const target = h("input", { type: "text", value: /^[A-Z]+-\d+$/.test(id) ? id : "", placeholder: "FR-01 FR-24, or 3.5 Cart", test: "target" });
+  const target = h("input", { type: "text", value: /^[A-Z]+-[A-Z0-9-]+$/.test(id) ? id : "", placeholder: "FR-01 FR-24, or 3.5 Cart", test: "target" });
   const fresh = h("input", { type: "checkbox" });
   const ok = await dialog("Generate test cases", h("div", { class: "stack" },
     h("p", {}, "A new Excel is made with only the approved requirements you choose. Your earlier files stay as they are."),

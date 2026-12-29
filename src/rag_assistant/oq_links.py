@@ -30,10 +30,11 @@ from pathlib import Path
 from rag_assistant.answer import neutralize
 from rag_assistant.llm import LLMError
 from rag_assistant.requirements import FactsLookup, RequirementFacts
-from rag_assistant.retrieve import ids_in
+from rag_assistant.ids import ids_in
 
 LINKS_FILE = Path("data/oq_links_auto.json")
-LINKED_TYPES = ("FR", "BR", "NFR", "GAP", "CR")
+LINKED_TYPES = ("FR", "BR", "NFR", "GAP", "CR", "UC", "JOB")
+PER_CALL = 80  # requirements per model call: a set of use-case documents has hundreds
 LINE_CHARS = 220  # one requirement per line in the prompt; ~60 lines fit num_ctx 8192 easily
 
 SYSTEM = """You are a senior software tester. A product owner has not yet answered an open question. \
@@ -100,17 +101,22 @@ def link_open_questions(facts: FactsLookup, llm, path: Path = LINKS_FILE) -> dic
         for rid in ids_in(question):  # named in the question: always linked, no model needed
             if rid in reqs:
                 why.setdefault(rid, "named in the question")
-        todo = [reqs[rid] for rid in reqs if seen.get(rid) != hashes[rid]]
+        # use cases: only those of the question's own document (a question about a shop says nothing about a library)
+        source = facts.r.metas[facts.questions[oq]].get("source")
+        todo = [f for rid, f in reqs.items() if seen.get(rid) != hashes[rid] and (rid not in facts.r.members or f.source == source)]
         warning = old.get("warning", "")
         if todo and llm is None:  # a command that must not call the model: use what is stored
             warning = f"{len(todo)} new or changed requirements not checked yet"
         elif todo:
             try:
-                reply = llm.chat(SYSTEM, prompt(question, todo))
-                found, bad = parse(reply.text, {f.id for f in todo})
-                for rid in found:
-                    why.setdefault(rid, "agent: the answer can change its expected results")
-                seen.update({f.id: hashes[f.id] for f in todo})
+                bad: list[str] = []
+                for n in range(0, len(todo), PER_CALL):
+                    some = todo[n:n + PER_CALL]
+                    found, wrong = parse(llm.chat(SYSTEM, prompt(question, some)).text, {f.id for f in some})
+                    bad += wrong
+                    for rid in found:
+                        why.setdefault(rid, "agent: the answer can change its expected results")
+                    seen.update({f.id: hashes[f.id] for f in some})
                 warning = f"dropped, not a requirement in the list: {bad}" if bad else ""
             except LLMError as e:  # not marked seen: asked again next run
                 warning = f"link step failed, asked again next run: {e}"

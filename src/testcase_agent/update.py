@@ -22,13 +22,13 @@ What it does, in order:
 from __future__ import annotations
 
 import json
-import re
 import shutil
 from datetime import date, datetime
 from pathlib import Path
 
 from openpyxl import load_workbook
 
+from rag_assistant.ids import is_id
 from rag_assistant.llm import RunStopped
 from rag_assistant.review import (REVIEW_FILE, ReviewFile, ReviewSection, gate, import_review_answers,
                                   review_hash, run_analysis)
@@ -36,7 +36,6 @@ from testcase_agent import feedback, register
 from testcase_agent.export import norm, update_excel, update_json
 from testcase_agent.generate import number_open_items, one_entry_per_question
 
-REQUIREMENT = re.compile(r"^(FR|BR|NFR|CR)-\d+$")  # GAP rows come with their requirement
 HISTORY = Path("output/history")
 
 
@@ -51,7 +50,7 @@ def _rows(ws) -> list[dict]:
 
 
 def _ids(cell) -> list[str]:
-    return [x.strip() for x in str(cell or "").split(",") if REQUIREMENT.match(x.strip())]
+    return [x.strip() for x in str(cell or "").split(",") if is_id(x.strip()) and not x.strip().startswith("GAP-")]  # GAP rows come with their requirement
 
 
 def resolved_requirements(xlsx: Path) -> set[str]:

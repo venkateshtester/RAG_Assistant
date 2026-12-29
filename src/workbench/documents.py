@@ -17,12 +17,13 @@ MAX_BYTES = 50_000_000  # screenshots make a document large
 
 def show() -> list[dict]:
     metas = store.facts().r.metas.values()
-    rows = {}
+    rows, counted = {}, set()
     for m in metas:
         d = rows.setdefault(m["source"], {"name": m["source"], "title": m.get("title", ""), "date": m.get("date", ""), "parts": 0,
                                           "ids": Counter(), "loaded": True, "on_disk": (DOCS / m["source"]).exists()})
         d["parts"] += 1
-        if m.get("id_type"):
+        if m.get("id_type") and (m["source"], m["req_id"]) not in counted:  # a use case has many chunks
+            counted.add((m["source"], m["req_id"]))
             d["ids"][m["id_type"]] += 1
     for f in sorted(DOCS.glob("*.docx")):
         if f.name not in rows and not f.name.startswith("~$"):
@@ -56,9 +57,9 @@ def add(name: str, content: bytes, replace: bool, who: dict) -> dict:
             chunks, pictures = parse_docx(copy), len(find_pictures(copy))
         except Exception as e:  # python-docx raises many kinds for a damaged or renamed file
             raise Problem(f"This is not a readable Word file ({type(e).__name__}).")
-        ids = [c.req_id for c in chunks if c.req_id]
+        ids = list(dict.fromkeys(c.req_id for c in chunks if c.req_id))  # a use case has many chunks
         if not ids:
-            raise Problem("No requirement IDs such as FR-01 were found. Requirements must be Word table rows with an ID column.")
+            raise Problem("No requirements were found. They must be Word table rows with an ID column (FR-01), or headings with a use case number (UC-AB-002).")
         lookup = store.facts()
         taken = sorted({i for i in ids if i in lookup.r.by_req and lookup.r.metas[lookup.r.by_req[i]]["source"] != name})
         if taken:

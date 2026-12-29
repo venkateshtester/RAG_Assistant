@@ -33,9 +33,12 @@ from docx.oxml.ns import qn
 from docx.table import Table
 from PIL import Image
 
-from rag_assistant.ingest import BYLINE_PATTERN, Chunk, DocInfo, captions, find_ids, pictures_in
+from rag_assistant.ids import base_of, find_ids
+from rag_assistant.ingest import (BYLINE_PATTERN, Chunk, DocInfo, captions, heading_level, parse_docx, pictures_in,
+                                  read_blocks, read_doc_info)
 from rag_assistant.junk_filter import injection_signals
 from rag_assistant.llm import LLMError
+from rag_assistant.usecases import ROWS, Place
 
 FOLDER = Path("data/screenshots")
 EXAMPLE = "EXAMPLE"  # a sample value: never a requirement (R-V03)
@@ -96,46 +99,68 @@ class Found:
 def find_pictures(path: Path) -> list[Found]:
     """R-V01: every picture in the text and in table cells, in reading order, with where it belongs."""
     document = docx.Document(str(path))
-    blocks = list(document.iter_inner_content())
+    blocks, places = read_blocks(document, read_doc_info(document, path))
     caption_at = captions(blocks)
     found: dict[str, Found] = {}
-    h2 = h3 = before = ""  # before: the last sentence of this section, which often introduces the picture
+    before = ""  # the last sentence of this section, which often introduces the picture
+    parts: dict[str, list[Chunk]] = {}  # use case or view -> its chunks, in all its parts
+    if any(p.req for p in places):
+        for c in parse_docx(path):
+            if c.use_case and c.req_id:
+                parts.setdefault(re.sub(r"-P\d+$", "", c.req_id), []).append(c)
 
-    def add(elements, section: str, caption: str, ids: list[str]) -> None:
+    def belongs(named: list[str], place: Place, position: int) -> list[str]:
+        """R-U06: IDs named for the picture; in a use case also the view it stands in, at the part next to it.
+        "Figure 1 (UC-AB-002)" inside a view of UC-AB-002 is that view."""
+        if views := [i for i in named if i in parts and i != base_of(i)]:
+            return views
+        ids = []
+        for i in named:
+            if i in parts:
+                ids.append(i)
+            elif base_of(i) != place.base:
+                ids += [r for r in parts if base_of(r) == i][:1] or [i]
+        if ids and base_of(ids[0]) != place.base or place.req not in parts:
+            return ids  # it names another requirement, or this place has none of its own
+        here = parts[place.req]
+        return [next((c for c in reversed(here) if c.position <= position), here[0]).req_id]
+
+    def add(elements, place: Place, section: str, caption: str, ids: list[str]) -> None:
         for element in elements:
             blob, crop, problem = _content(document.part, element)
             digest = hashlib.sha256(blob + repr(crop).encode()).hexdigest()[:16]
             if digest not in found:
                 png, problem = (None, problem) if problem else to_png(blob, crop)
-                found[digest] = Found(digest, png, problem, f"{h2} > {section}" if section and section != h2 else h2, caption)
+                at = place.section_path if section == place.section else " > ".join([*place.path[:1], section])
+                found[digest] = Found(digest, png, problem, at, caption)
             f = found[digest]
             f.caption = f.caption or caption
             f.ids += [i for i in ids if i not in f.ids]
             if not ids and section and section not in f.sections:
                 f.sections.append(section)
 
-    for n, block in enumerate(blocks):
+    for n, (block, place) in enumerate(zip(blocks, places)):
         if isinstance(block, Table):
             headers = [c.text.strip() for c in block.rows[0].cells] if block.rows else []
-            for row in block.rows:
+            for row_no, row in enumerate(block.rows):
                 cells = {c._tc: c for c in row.cells}  # a merged cell comes back several times
                 values = dict(zip(headers, (c.text.strip() for c in row.cells)))
                 for tc, cell in cells.items():
                     if pictures := pictures_in(tc):
                         own = find_ids(values.get("ID", "")) or find_ids(" ".join(values.values()))
-                        add(pictures, values.get("Section") or h3 or h2,
+                        if place.base:
+                            own = belongs(own, place, n * ROWS + row_no)
+                        add(pictures, place, values.get("Section") or place.section,
                             " ".join(cell.text.split())[:200] or f"Picture in the row of {', '.join(own)}" * bool(own), own)
             continue
-        text, style = block.text.strip(), block.style.name if block.style is not None else ""
+        text = block.text.strip()
         if pictures := pictures_in(block._p):
             caption = blocks[caption_at[n]].text.strip() if n in caption_at else ""
             named = find_ids(caption) or find_ids(text) or find_ids(before)
             said = caption or text or before * before.endswith(":")
-            add(pictures, h3 or h2, " ".join(said.split())[:200], named)
-        if style == "Heading 2":
-            h2, h3, before = text, "", ""
-        elif style == "Heading 3":
-            h3, before = text, ""
+            add(pictures, place, place.section, " ".join(said.split())[:200], belongs(named, place, n * ROWS) if place.base else named)
+        if heading_level(block):
+            before = ""
         elif text and n not in caption_at.values() and not BYLINE_PATTERN.match(text):
             before = text
     return list(found.values())
@@ -209,10 +234,14 @@ def norm(text: str) -> str:
     return " ".join(re.findall(r"[^\W_]+|[$€£%]", text.lower()))
 
 
+# "[unclear]", and what the model writes for an empty box, which is no text on the screen
+NO_TEXT = re.compile(r"\[?unclear\]?|\[(empty|blank|text|input|drop-?down|check ?box|radio)?\s*(text )?(field|box|area|button|list|input|empty|blank)?\]", re.I)
+
+
 def texts_of(reply: str) -> list[str]:
     """One text per line. "View details | Return items" are two texts; [unclear] is none."""
     found = [re.sub(r"^[-*•]\s+", "", t.strip()) for line in reply.splitlines() for t in line.split("|")]
-    return [t for t in found if t and t.strip("[]").lower() != "unclear" and not t.startswith("```")]
+    return [t for t in found if t and not NO_TEXT.fullmatch(t) and not t.startswith("```")]
 
 
 def read_picture(png: bytes, llm) -> tuple[list[tuple[str, str]], str]:
@@ -356,15 +385,22 @@ def _client():
 
 
 def update(path: Path, make_llm: Callable = _client, folder: Path = FOLDER, fresh: bool = False,
-           say: Callable[[str], None] = print) -> list[Shot]:
+           say: Callable[[str], None] = print, read_new: bool = True) -> list[Shot]:
     """Read the pictures of one document that were not read before. Returns all its screenshots.
-    The model is called for new pictures only, so a document without pictures needs none."""
+    The model is called for new pictures only, so a document without pictures needs none.
+    read_new=False: no model call; only pictures that were read before are returned."""
     pictures = find_pictures(path)
     if hidden := unreachable(path):
         say(f"NOT READ: {hidden} picture(s) in {path.name} stand in a content control. Paste them into the text.")
     if not pictures:
         return []
     file, llm, out = ShotFile(folder), None, []
+    if not read_new:
+        known = {s.hash for s in file.shots.values() if s.source == path.name and (s.read or s.lines)}
+        if later := sum(p.png is not None and p.hash not in known for p in pictures):
+            say(f"{path.name}: {later} pictures not read yet. Load it again without --text-only to read them.")
+        if not (pictures := [p for p in pictures if p.hash in known]):
+            return []
     for p in pictures:
         s = file.shot_for(path.name, p)
         out.append(s)

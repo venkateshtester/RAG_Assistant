@@ -267,12 +267,13 @@ uv run python -m rag_assistant.index docs/Shop_demo_app_software_requirements.do
 ```
 Do this for a new or changed document only. A change request file is loaded the same way ([format](scope_testcase_agent.md#change-request-files-added-2026-12-25-owner-decision)).
 
-**For a new document**, copy it to `docs/` first. Never use employer or personal documents. It must look like this:
-- Sections use the Word styles Heading 1, 2 and 3.
-- The first row of each table holds the column names. `ID`, `Basis`, `Priority` and `Severity` are recognised.
-- IDs look like `FR-01`, `BR-01`, `NFR-01` or `GAP-01`, and no other loaded document uses the same ID.
+**For a new document**, copy it to `docs/` first. Never add employer or personal documents to this project. A client uses their own copy: see [client documents](#client-documents-in-their-own-copy). It must look like this:
+- Sections use the Word heading styles.
+- Requirements are one of these:
+  - **Table rows.** The first row holds the column names. `ID`, `Basis`, `Priority` and `Severity` are recognised, and IDs look like `FR-01`, `BR-01`, `NFR-01` or `GAP-01`. Such a row must be shorter than 512 tokens.
+  - **Use cases**, with headings such as `UC-AB-002: Account Settings`: see the next section.
+- No other loaded document uses the same ID. If one does, `index` says so and does not load the document.
 - Open questions start with `☐`.
-- A row is shorter than 512 tokens. `index` stops with an error if one is longer.
 
 **After loading:**
 - A `QUARANTINED` line is a row that reads like an instruction to the AI. If it is a real requirement, set its decision to `approve` in `data/junk_flags.json` and run `index` again.
@@ -284,6 +285,44 @@ Do this for a new or changed document only. A change request file is loaded the 
 
 There is no command to remove a document yet. Delete `data/chroma` and load the others again.
 
+### Documents with use cases or batch jobs
+| In the document | Becomes |
+|---|---|
+| Heading `UC-AB-002: Account Settings` | A use case. It is a requirement of its own only when rules stand directly under it |
+| A heading below it: `Create View`, `Delete User` | The requirement `UC-AB-002-CREATE`, `UC-AB-002-DELETE-USER` |
+| More than 6 rules in one view | A second requirement, `UC-AB-002-CREATE-P2` |
+| Another heading in a view, such as `Error messages` | Part of that view |
+| A job heading in a file with "batch" or "job" in its name or title | `JOB-DAILY-REPORT` |
+
+**1. Check what the agent sees**, before anything else. This needs no model:
+```bash
+uv run python -m rag_assistant.ingest "docs/Phase1/Back office.docx"
+```
+It lists every requirement with its number of rules. Lines with `NOT READ` name text that has to be changed in Word first, such as tracked changes.
+
+**2. Load the text first, the pictures later.** You can name a file or a whole folder:
+```bash
+uv run python -m rag_assistant.index docs/Phase1 --text-only
+uv run python -m rag_assistant.index "docs/Phase1/Back office.docx"      # later: also reads its pictures
+```
+You can stop while it reads pictures: each one is saved, and the next run goes on.
+
+**3. Analyse one use case**, and check the result before you do more:
+```bash
+uv run python -m rag_assistant.review analyze "UC-AB-002"            # all its views
+uv run python -m rag_assistant.review analyze "UC-AB-002-CREATE"     # one view
+```
+If the application is no web shop, add `--domain none` when you generate test cases.
+
+**Try it** with two invented documents: `uv run python evals/usecase_sample.py docs/usecase_sample`, then use that folder in the commands above.
+
+Rules: [rules/use_cases.md](../rules/use_cases.md). Assumptions and limits: [scope_use_cases.md](scope_use_cases.md).
+
+### Client documents in their own copy
+- Git ignores Word and PDF files in `docs/` and the pictures read from them. The review file and the notes are tracked here, because they hold the demo review. In a client's copy, take them out of git once: `git rm -r --cached data/review data/context_notes.jsonl data/oq_links_auto.json data/junk_flags.json`, and add these four paths to `.git/info/exclude`.
+- gemma runs on the laptop. A coding assistant such as Claude Code sends what it reads to its provider: ask the client before it opens their documents.
+- **On Windows**, set this once in PowerShell and open a new terminal: `setx PYTHONUTF8 1`. Without it, a character such as `☐` or `≥` can stop a run. If `uv` refuses the certificate of a company network: `setx UV_SYSTEM_CERTS true`.
+
 ### Screenshots in the document
 gemma reads every picture in the Word file (PNG, JPG and similar) and its text goes into the same search index as the requirements. A picture takes about 10 seconds, once: an unchanged picture is not read again.
 
@@ -292,6 +331,8 @@ gemma reads every picture in the Word file (PNG, JPG and similar) and its text g
 2. The caption names the ID: `Figure 1: Cart page (FR-24)`.
 3. The sentence before the picture names the ID.
 4. None of these: the picture is background for every requirement in its section.
+
+In a use case it is the view the picture stands in, unless the caption names another requirement.
 
 **YOU: check what was read.** Open `data/screenshots/screenshots.md`, or the requirement on the web page, where the picture stands next to its text.
 - Correct a line if it is wrong, and set `checked: yes`. Then run `index` again. Your correction is kept.

@@ -11,6 +11,7 @@ every run, so a new rule takes effect on the next run without any code change.
 | `scripts.md` | Agent 4, Test Script: how to turn a test case into a Playwright script |
 | `files.md` | Agents 3 and 4: how a downloaded file is compared with the application |
 | `screenshots.md` | Agents 1 and 2, and the assistant: how a screenshot in a requirements document is read and used |
+| `use_cases.md` | Agents 1 and 2: documents whose requirements are use cases, views or batch jobs |
 | `test_data.md` | Agents 1 and 2: records from the test database |
 | `team.md` | All agents. **Add your team's rules here.** |
 
